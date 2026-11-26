@@ -116,3 +116,40 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
         ).aggregate(total=Sum("amount"))
         return agg["total"] or Decimal("0.00")
 
+    def get_month_budget_limit(
+        self, *, user_id: UUID | str, month: int, year: int
+    ) -> Optional[Decimal]:
+        """Lấy hạn mức ngân sách tháng của user (ưu tiên ngân sách tổng `category=None`, trả `None` nếu chưa đặt)."""
+        base_qs = self.get_queryset().filter(user_id=user_id, month=month, year=year)
+        overall = base_qs.filter(category__isnull=True).first()
+        if overall is not None:
+            return overall.allocated_amount
+        agg = base_qs.aggregate(total=Sum("allocated_amount"))
+        return agg["total"]
+
+    def create_anomaly_alert_if_absent(
+        self,
+        *,
+        user_id: UUID | str,
+        transaction_id: UUID | str,
+        message: str,
+        budget_id: Optional[UUID | str] = None,
+    ) -> tuple[BudgetAlertLog, bool]:
+        """Tạo cảnh báo `ANOMALY` gắn `transaction_id` nếu chưa tồn tại (hỗ trợ idempotent scan)."""
+        existing = BudgetAlertLog.objects.filter(
+            user_id=user_id,
+            transaction_id=transaction_id,
+            alert_type=BudgetAlertLog.AlertType.ANOMALY,
+            is_deleted=False,
+        ).first()
+        if existing is not None:
+            return existing, False
+        created = self.create_alert(
+            user_id=user_id,
+            alert_type=BudgetAlertLog.AlertType.ANOMALY,
+            message=message,
+            budget_id=budget_id,
+            transaction_id=transaction_id,
+        )
+        return created, True
+

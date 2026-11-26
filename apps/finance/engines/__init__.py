@@ -13,9 +13,16 @@ from apps.finance.engines.burn_rate_engine import (
 from apps.finance.engines.contracts import (
     AnalysisResult,
     AnalysisStatus,
+    AnomalyCandidateEvaluation,
+    AnomalyFinding,
+    AnomalyGroupStats,
+    AnomalyResult,
     BurnRateResult,
     EngineMeta,
+    HealthComponentScore,
+    HealthScoreResult,
     ModelProvider,
+    RiskLevel,
     VN_TZ,
 )
 from apps.finance.engines.exceptions import InvalidEngineInputError
@@ -24,12 +31,12 @@ from apps.finance.engines.exporters import (
     CSVReportExporter,
     ExcelReportExporter,
 )
+from apps.finance.engines.health_score import FinancialHealthScorer
 from apps.finance.engines.model_registry import MLModelRegistry, ModelRegistry
 from apps.finance.engines.preprocessing import split_fixed_variable, to_local_daily_series
 from apps.finance.engines.risk_classifier import (
     BalancedEarlyMonthStrategy,
     EmergencyEndOfMonthStrategy,
-    RiskClassifier,
     SavingStrategy,
 )
 from apps.finance.engines.validation import DEFAULT_REQUIRED_COLUMNS, validate_transactions
@@ -37,15 +44,23 @@ from apps.finance.engines.validation import DEFAULT_REQUIRED_COLUMNS, validate_t
 __all__ = [
     "AnalysisResult",
     "AnalysisStatus",
+    "AnomalyCandidateEvaluation",
+    "AnomalyFinding",
+    "AnomalyGroupStats",
+    "AnomalyResult",
     "BurnRateResult",
     "BaseFinancialAnalyzer",
     "DEFAULT_REQUIRED_COLUMNS",
     "EngineMeta",
+    "FinancialHealthScorer",
+    "HealthComponentScore",
+    "HealthScoreResult",
     "InvalidEngineInputError",
     "LegacyAnalyzer",
     "ModelProvider",
     "ModelRegistry",
     "MLModelRegistry",
+    "RiskLevel",
     "VN_TZ",
     "split_fixed_variable",
     "to_local_daily_series",
@@ -56,7 +71,6 @@ __all__ = [
     "AnomalyDetectionEngine",
     "SpendingAnomalyDetector",
     "AnomalyDetector",
-    "RiskClassifier",
     "SavingStrategy",
     "BalancedEarlyMonthStrategy",
     "EmergencyEndOfMonthStrategy",

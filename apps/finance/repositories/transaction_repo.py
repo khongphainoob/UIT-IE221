@@ -4,10 +4,11 @@ Handles optimized queries with `select_related`, advanced filtering, and DataFra
 """
 from datetime import date, datetime, time, tzinfo
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional
 from uuid import UUID
 from zoneinfo import ZoneInfo
 from django.db.models import Q, QuerySet, Sum
+from django.utils import timezone
 from apps.finance.models import ExpenseTransaction
 from core.repositories import BaseRepository
 
@@ -163,3 +164,53 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
             qs = qs.filter(category_id=category_id)
         result = qs.aggregate(total=Sum("amount"))
         return result["total"] or Decimal("0.00")
+
+    def get_monthly_income_sum(
+        self,
+        *,
+        user_id: UUID | str,
+        month: int,
+        year: int,
+        end_date: date | None = None,
+        tz: tzinfo = _DEFAULT_TZ,
+    ) -> Decimal:
+        """Tổng thu nhập (`INCOME`) từ đầu tháng tới `end_date` của đúng `user_id` (keyword-only)."""
+        start_dt = datetime(year, month, 1, 0, 0, 0, tzinfo=tz)
+        qs = self.get_queryset().filter(
+            user_id=user_id,
+            transaction_type=ExpenseTransaction.TransactionType.INCOME,
+            transaction_date__gte=start_dt,
+        )
+        if end_date is not None:
+            end_dt = datetime.combine(end_date, time.max, tzinfo=tz)
+            qs = qs.filter(transaction_date__lte=end_dt)
+        else:
+            qs = qs.filter(transaction_date__month=month, transaction_date__year=year)
+        result = qs.aggregate(total=Sum("amount"))
+        return result["total"] or Decimal("0.00")
+
+    def bulk_update_anomaly_flags(
+        self,
+        *,
+        user_id: UUID | str,
+        score_by_tx_id: Mapping[str, float],
+    ) -> int:
+        """Cập nhật hàng loạt `is_anomaly=True` + `anomaly_score` và tự gán `updated_at` (Q8.4)."""
+        if not score_by_tx_id:
+            return 0
+        txs = list(
+            self.get_queryset()
+            .select_for_update()
+            .filter(user_id=user_id, id__in=list(score_by_tx_id.keys()))
+        )
+        now = timezone.now()
+        for tx in txs:
+            tx.is_anomaly = True
+            tx.anomaly_score = float(score_by_tx_id[str(tx.id)])
+            tx.updated_at = now
+        if txs:
+            # bulk_update bỏ qua save()/auto_now nên phải đưa updated_at vào danh sách fields.
+            ExpenseTransaction.objects.bulk_update(
+                txs, ["is_anomaly", "anomaly_score", "updated_at"]
+            )
+        return len(txs)

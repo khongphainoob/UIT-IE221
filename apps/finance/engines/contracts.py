@@ -180,3 +180,108 @@ class BurnRateResult(AnalysisResult):
         )
         object.__setattr__(self, "daily_trend", frozen_trend)
         object.__setattr__(self, "assumptions", tuple(self.assumptions))
+
+
+class RiskLevel(str, Enum):
+    """Mức độ rủi ro tài chính ánh xạ trực tiếp từ dải điểm Financial Health Score (D2)."""
+
+    SAFE = "SAFE"
+    WARNING = "WARNING"
+    HIGH_RISK_BROKE = "HIGH_RISK_BROKE"
+
+
+@dataclass(frozen=True, slots=True)
+class AnomalyGroupStats:
+    """Thống kê cơ sở của một nhóm so sánh (danh mục hoặc toàn bộ user) cho Anomaly Detector."""
+
+    category: str
+    n: int
+    median: Decimal
+    mad: Decimal
+    q1: Decimal
+    q3: Decimal
+    upper_fence: Decimal
+    comparison_group: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnomalyFinding:
+    """Thông tin chi tiết một giao dịch bị gắn cờ bất thường kèm lý do giải thích tiếng Việt."""
+
+    id: str
+    amount: Decimal
+    category: str
+    transaction_date: str
+    robust_z: float | None
+    anomaly_score: float
+    upper_fence: Decimal
+    comparison_group: str
+    reason: str
+
+
+@dataclass(frozen=True, slots=True)
+class AnomalyCandidateEvaluation:
+    """Kết quả chấm điểm real-time một giao dịch ứng viên khi vừa phát sinh (không chứa chính nó trong lịch sử)."""
+
+    is_anomaly: bool
+    anomaly_score: float
+    robust_z: float | None
+    upper_fence: Decimal | None
+    comparison_group: str | None
+    reason: str | None
+    warnings: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "warnings", tuple(self.warnings))
+
+
+@dataclass(frozen=True, slots=True)
+class AnomalyResult(AnalysisResult):
+    """Contract kết quả đầu ra cho `SpendingAnomalyDetector` (W4.03)."""
+
+    total_analyzed: int
+    anomaly_count: int
+    groups: tuple[AnomalyGroupStats, ...]
+    anomalies: tuple[AnomalyFinding, ...]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "groups", tuple(self.groups))
+        object.__setattr__(self, "anomalies", tuple(self.anomalies))
+
+
+@dataclass(frozen=True, slots=True)
+class HealthComponentScore:
+    """Chi tiết một thành phần trong Financial Health Score để minh bạch cách tính điểm."""
+
+    name: str
+    raw_value: float
+    score: float
+    weight: float
+    weighted_contribution: float
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class HealthScoreResult(AnalysisResult):
+    """Contract kết quả đầu ra cho `FinancialHealthScorer` (W4.03)."""
+
+    financial_health_score: int
+    risk_level: RiskLevel
+    components: tuple[HealthComponentScore, ...]
+    spending_structure: Mapping[str, Any]
+    saving_recommendation: Mapping[str, Any]
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "components", tuple(self.components))
+        if not isinstance(self.spending_structure, MappingProxyType):
+            object.__setattr__(
+                self,
+                "spending_structure",
+                MappingProxyType(dict(self.spending_structure)),
+            )
+        if not isinstance(self.saving_recommendation, MappingProxyType):
+            object.__setattr__(
+                self,
+                "saving_recommendation",
+                MappingProxyType(dict(self.saving_recommendation)),
+            )

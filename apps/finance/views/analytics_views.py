@@ -8,14 +8,10 @@ from drf_spectacular.utils import OpenApiParameter, extend_schema
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.finance.engines import (
-    AnomalyDetectionEngine,
     CSVReportExporter,
     ExcelReportExporter,
-    RiskClassifier,
 )
-from apps.finance.models import BudgetAlertLog, ExpenseTransaction
 from apps.finance.repositories import (
-    BudgetRepository,
     TransactionRepository,
     WalletRepository,
 )
@@ -59,122 +55,79 @@ class BurnRateForecastAPIView(APIView):
 
 class AnomalyDetectionAPIView(APIView):
     """
-    API 28 (Module Ăn Điểm 2): Quét & Phát hiện giao dịch bất thường (`IsolationForest` + `Z-Score` + `IQR`).
-    Supports both GET (read-only scan) and POST (scan + persist `is_anomaly=True` & `BudgetAlertLog`).
+    API 28 (Module Ăn Điểm 2): Quét & Phát hiện giao dịch bất thường (`SpendingAnomalyDetector`).
+    Hỗ trợ GET (chỉ đọc) và POST (quét + ghi `is_anomaly` và `BudgetAlertLog` idempotent qua Service).
     """
 
     permission_classes = [IsStudentOwner]
-    transaction_repo = TransactionRepository()
-    budget_repo = BudgetRepository()
 
     @extend_schema(
         responses={200: AnomalyReportResponseSerializer},
         tags=["5. Analytics & ML Serving Engine"],
-        summary="Xem báo cáo các giao dịch chi tiêu bất thường (Z-Score / IQR / IsolationForest)",
+        summary="Xem báo cáo các giao dịch chi tiêu bất thường (Robust Z-Score + IQR theo danh mục)",
     )
     def get(self, request):
-        user_id = request.user.id
-        expense_records = self.transaction_repo.get_expense_records_for_analytics(
-            user_id=user_id
+        result = AnalyticsService().detect_anomalies(user_id=request.user.id)
+        return APIResponse.success(
+            data=result.to_dict(),
+            message="Phát hiện bất thường thành công.",
         )
-        engine = AnomalyDetectionEngine(raw_transactions=expense_records)
-        report = engine.run_inference()
-        return Response({"success": True, "data": report})
 
     @extend_schema(
         request=None,
         responses={200: AnomalyReportResponseSerializer},
         tags=["5. Analytics & ML Serving Engine"],
-        summary="Kích hoạt quét ML (IsolationForest + Z-Score) & tự động gắn cờ is_anomaly vào CSDL",
+        summary="Quét giao dịch bất thường & tự động gắn cờ is_anomaly vào CSDL (idempotent)",
     )
     def post(self, request):
-        user_id = request.user.id
-        expense_records = self.transaction_repo.get_expense_records_for_analytics(
-            user_id=user_id
+        result, newly_flagged = AnalyticsService().scan_anomalies(user_id=request.user.id)
+        payload = result.to_dict()
+        payload["newly_flagged"] = newly_flagged
+        return APIResponse.success(
+            data=payload,
+            message="Quét giao dịch bất thường hoàn tất.",
         )
-        engine = AnomalyDetectionEngine(raw_transactions=expense_records)
-        report = engine.run_inference()
-
-        anomaly_ids = [item["id"] for item in report["anomalies"] if item.get("id")]
-        if anomaly_ids:
-            ExpenseTransaction.objects.filter(
-                user_id=user_id, id__in=anomaly_ids
-            ).update(is_anomaly=True)
-            self.budget_repo.create_alert(
-                user_id=user_id,
-                alert_type=BudgetAlertLog.AlertType.ANOMALY,
-                message=(
-                    f"[QUÉT ML ANOMALY] Phát hiện {len(anomaly_ids)} giao dịch bất thường "
-                    f"vượt ngưỡng Z-Score/IsolationForest."
-                ),
-            )
-
-        return Response({"success": True, "data": report})
 
 
 class FinancialHealthScoreAPIView(APIView):
     """
-    API 29 (Module Ăn Điểm 3): Chấm điểm sức khỏe tài chính (thang 100) & Phân loại rủi ro vỡ ngân sách
-    bằng `RandomForestClassifier` nạp qua `MLModelRegistry` (Singleton) + `SavingStrategy` (Strategy Pattern).
+    API 29 (Module Ăn Điểm 3): Chấm điểm Sức khỏe Tài chính (0–100) theo tháng (`FinancialHealthScorer`)
+    + khuyến nghị từ `SavingStrategy` (Strategy Pattern).
     """
 
     permission_classes = [IsStudentOwner]
-    transaction_repo = TransactionRepository()
-    wallet_repo = WalletRepository()
 
     @extend_schema(
         responses={200: FinancialHealthResponseSerializer},
         tags=["5. Analytics & ML Serving Engine"],
-        summary="Chấm điểm Sức khỏe Tài chính (0-100) & Dự báo rủi ro vỡ ngân sách (RandomForestClassifier)",
+        summary="Chấm điểm Sức khỏe Tài chính (0-100) & Khuyến nghị SavingStrategy",
     )
     def get(self, request):
-        user = request.user
-        total_balance = self.wallet_repo.get_total_balance(user_id=user.id)
-        expense_records = self.transaction_repo.get_expense_records_for_analytics(
-            user_id=user.id
+        result = AnalyticsService().financial_health(user_id=request.user.id)
+        return APIResponse.success(
+            data=result.to_dict(),
+            message="Chấm điểm sức khỏe tài chính thành công.",
         )
-
-        classifier = RiskClassifier(
-            raw_transactions=expense_records,
-            current_balance=total_balance,
-            monthly_budget_limit=getattr(user, "monthly_income_limit", 4500000),
-        )
-        report = classifier.run_inference()
-        return Response({"success": True, "data": report})
 
 
 class SpendingStructureAPIView(APIView):
     """
-    API 30: Thống kê tỷ trọng chi tiêu Thiết yếu (Essential) vs Không thiết yếu (Non-essential)
-    và phân rã theo từng danh mục bằng Pandas.
+    API 30: Thống kê tỷ trọng chi tiêu Thiết yếu (Essential) vs Không thiết yếu (Non-essential).
+    (Sẽ tách riêng thành `AnalyticsService.spending_structure` với groupby/pivot_table tuần ở Pha 4).
     """
 
     permission_classes = [IsStudentOwner]
-    transaction_repo = TransactionRepository()
-    wallet_repo = WalletRepository()
 
     @extend_schema(
         responses={200: OpenApiTypes.OBJECT},
         tags=["5. Analytics & ML Serving Engine"],
-        summary="Thống kê tỷ trọng chi tiêu Essential vs Non-essential theo Danh mục (Pandas)",
+        summary="Thống kê tỷ trọng chi tiêu Essential vs Non-essential",
     )
     def get(self, request):
-        user = request.user
-        total_balance = self.wallet_repo.get_total_balance(user_id=user.id)
-        expense_records = self.transaction_repo.get_expense_records_for_analytics(
-            user_id=user.id
-        )
-        classifier = RiskClassifier(
-            raw_transactions=expense_records,
-            current_balance=total_balance,
-            monthly_budget_limit=getattr(user, "monthly_income_limit", 4500000),
-        )
-        health_report = classifier.run_inference()
-        return Response(
-            {
-                "success": True,
-                "data": health_report["spending_structure"],
-            }
+        result = AnalyticsService().financial_health(user_id=request.user.id)
+        return APIResponse.success(
+            data=result.to_dict()["spending_structure"],
+            message="Thống kê cơ cấu chi tiêu thành công.",
         )
 
 

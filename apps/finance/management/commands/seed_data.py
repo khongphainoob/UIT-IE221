@@ -22,7 +22,12 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 from django.utils import timezone
 
-from apps.finance.engines import AnomalyDetectionEngine, BurnRateAnalyzer, MLModelRegistry
+from apps.finance.engines import (
+    BurnRateForecaster,
+    MLModelRegistry,
+    SpendingAnomalyDetector,
+    VN_TZ,
+)
 from apps.finance.models import (
     BudgetAlertLog,
     ExpenseCategory,
@@ -950,7 +955,7 @@ class Command(BaseCommand):
 
         ExpenseTransaction.objects.bulk_create(tx_objects)
 
-        # 6. Chạy suy luận AnomalyDetectionEngine & BurnRateAnalyzer + tạo MonthlyBudget & BudgetAlertLog cho từng sinh viên
+        # 6. Chạy suy luận SpendingAnomalyDetector & BurnRateForecaster + tạo MonthlyBudget & BudgetAlertLog cho từng sinh viên
         prev_month = 12 if now.month == 1 else now.month - 1
         prev_year = now.year - 1 if now.month == 1 else now.year
         cat_food = categories_by_name["Ăn uống Làng Đại học"]
@@ -959,6 +964,7 @@ class Command(BaseCommand):
 
         total_flagged_anomalies = 0
         primary_flagged_anomalies = 0
+        local_ref_date = timezone.localdate(now, timezone=VN_TZ)
 
         for spec in STUDENT_COHORT_2452:
             stu = students_by_email[spec["email"]]
@@ -968,25 +974,37 @@ class Command(BaseCommand):
                     transaction_type=ExpenseTransaction.TransactionType.EXPENSE,
                 ).select_related("category")
             )
+            fixed_cat_ids = frozenset(
+                str(cid)
+                for cid in RecurringBill.objects.filter(
+                    user=stu, is_active=True, is_deleted=False, category_id__isnull=False
+                ).values_list("category_id", flat=True)
+            )
             payload = [
                 {
                     "id": str(tx.id),
-                    "amount": float(tx.amount),
+                    "amount": tx.amount,
                     "transaction_date": tx.transaction_date,
-                    "category__name": tx.category.name if tx.category else "",
+                    "category_id": str(tx.category_id) if tx.category_id else "UNCATEGORIZED",
+                    "category__name": tx.category.name if tx.category else "UNCATEGORIZED",
+                    "category__is_essential": tx.category.is_essential if tx.category else True,
                     "note": tx.note,
                 }
                 for tx in stu_expenses
             ]
-            anom_report = AnomalyDetectionEngine(raw_transactions=payload).run_inference()
-            z_map = {item["id"]: float(item["z_score"]) for item in anom_report.get("anomalies", [])}
+            anom_res = SpendingAnomalyDetector(
+                reference_date=local_ref_date,
+                tz=VN_TZ,
+                fixed_category_ids=fixed_cat_ids,
+            ).analyze(payload)
+            finding_by_id = {finding.id: finding for finding in anom_res.anomalies}
 
             flagged: List[ExpenseTransaction] = []
             for tx in stu_expenses:
                 tid = str(tx.id)
-                if tid in z_map:
+                if tid in finding_by_id:
                     tx.is_anomaly = True
-                    tx.anomaly_score = z_map[tid]
+                    tx.anomaly_score = finding_by_id[tid].anomaly_score
                     flagged.append(tx)
             if flagged:
                 ExpenseTransaction.objects.bulk_update(flagged, ["is_anomaly", "anomaly_score"])
@@ -1082,18 +1100,19 @@ class Command(BaseCommand):
                 alert_threshold_pct=80,
             )
 
-            # Cảnh báo ANOMALY gắn FK trực tiếp vào giao dịch bất thường
+            # Cảnh báo ANOMALY gắn FK trực tiếp vào giao dịch bất thường kèm version engine
             for idx, a_tx in enumerate(
                 sorted(flagged, key=lambda t: t.transaction_date, reverse=True)[:5]
             ):
+                finding = finding_by_id[str(a_tx.id)]
                 BudgetAlertLog.objects.create(
                     user=stu,
                     budget=overall_b,
                     transaction=a_tx,
                     alert_type=BudgetAlertLog.AlertType.ANOMALY,
                     message=(
-                        f"[AI ANOMALY - {stu.student_code}] Chi tiêu đột biến {a_tx.amount:,.0f} VNĐ "
-                        f"(Z-Score={a_tx.anomaly_score:.2f}): {a_tx.note}"
+                        f"[AI ANOMALY v{anom_res.meta.version} - {stu.student_code}] "
+                        f"{finding.reason} | {a_tx.note}"
                     ),
                     is_read=(idx >= 2),
                 )
@@ -1123,22 +1142,36 @@ class Command(BaseCommand):
                 )
 
             stu_balance = sum(w.balance for w in wallets_by_student[spec["email"]].values())
-            burn_rep = BurnRateAnalyzer(
-                raw_transactions=payload,
+            pending_bills = sum(
+                (
+                    b.amount
+                    for b in RecurringBill.objects.filter(
+                        user=stu,
+                        is_active=True,
+                        is_deleted=False,
+                        status=RecurringBill.BillStatus.PENDING,
+                        due_day__gte=local_ref_date.day,
+                    )
+                ),
+                Decimal("0.00"),
+            )
+            burn_res = BurnRateForecaster(
+                reference_date=local_ref_date,
+                tz=VN_TZ,
                 current_balance=stu_balance,
-                reference_date=now.date(),
-            ).run_inference()
-            ex_str = burn_rep.get("predicted_exhaustion_date")
-            ex_date = date.fromisoformat(ex_str) if ex_str else None
+                pending_fixed_bills=pending_bills,
+                fixed_category_ids=fixed_cat_ids,
+            ).analyze(payload)
             BudgetAlertLog.objects.create(
                 user=stu,
                 budget=overall_b,
                 alert_type=BudgetAlertLog.AlertType.BURN_RATE,
                 message=(
-                    f"[BURN-RATE {stu.student_code}] Tốc độ tiêu ~{burn_rep['daily_burn_rate']:,.0f} VNĐ/ngày; "
-                    f"khuyến nghị an toàn: {burn_rep['safe_daily_allowance']:,.0f} VNĐ/ngày."
+                    f"[BURN-RATE v{burn_res.meta.version} {stu.student_code}] "
+                    f"Tốc độ tiêu biến đổi ~{int(burn_res.daily_burn_rate):,} VNĐ/ngày; "
+                    f"khuyến nghị an toàn: {int(burn_res.recommended_daily_limit):,} VNĐ/ngày."
                 ),
-                predicted_exhaustion_date=ex_date,
+                predicted_exhaustion_date=burn_res.predicted_exhaustion_date,
                 is_read=False,
             )
 

@@ -8,7 +8,8 @@ from typing import Any, Dict, Optional
 from uuid import UUID
 from django.db import transaction
 from django.utils import timezone
-from apps.finance.engines.anomaly_engine import AnomalyDetectionEngine
+from apps.finance.engines.anomaly_engine import SpendingAnomalyDetector
+from apps.finance.engines.contracts import VN_TZ
 from apps.finance.models import BudgetAlertLog, ExpenseTransaction, RecurringBill
 from apps.finance.repositories.budget_repo import BudgetRepository
 from apps.finance.repositories.transaction_repo import TransactionRepository
@@ -70,6 +71,8 @@ class TransactionService:
 
         is_anomaly = False
         anomaly_score = 0.0
+        anomaly_reason: str | None = None
+        detector_version: str = SpendingAnomalyDetector.version
 
         if tx_type == ExpenseTransaction.TransactionType.EXPENSE:
             if locked_wallet.balance < amount:
@@ -77,13 +80,32 @@ class TransactionService:
                     f"Số dư ví '{locked_wallet.name}' ({locked_wallet.balance:,.0f} VNĐ) "
                     f"không đủ để chi tiêu {amount:,.0f} VNĐ."
                 )
-            historical_records = self.transaction_repo.get_expense_records_for_analytics(
-                user_id=user_id
+            historical_records = self.transaction_repo.get_expense_history(
+                user_id=user_id, tz=VN_TZ
             )
-            anomaly_engine = AnomalyDetectionEngine(raw_transactions=historical_records)
-            is_anomaly, anomaly_score = anomaly_engine.evaluate_single_transaction(
-                candidate_amount=amount
+            fixed_category_ids = self.budget_repo.get_fixed_category_ids(user_id=user_id)
+            local_tx_date = (
+                timezone.localdate(tx_date, timezone=VN_TZ)
+                if timezone.is_aware(tx_date)
+                else tx_date.date()
             )
+            detector = SpendingAnomalyDetector(
+                reference_date=local_tx_date,
+                tz=VN_TZ,
+                fixed_category_ids=fixed_category_ids,
+            )
+            candidate = {
+                "id": "pending-candidate",
+                "amount": amount,
+                "transaction_date": tx_date,
+                "category_id": str(category.id) if category else "UNCATEGORIZED",
+                "category__name": category.name if category else "UNCATEGORIZED",
+            }
+            eval_res = detector.evaluate_candidate(historical_records, candidate)
+            is_anomaly = eval_res.is_anomaly
+            anomaly_score = eval_res.anomaly_score
+            anomaly_reason = eval_res.reason
+            detector_version = detector.version
             locked_wallet.balance -= amount
         elif tx_type == ExpenseTransaction.TransactionType.INCOME:
             locked_wallet.balance += amount
@@ -105,14 +127,15 @@ class TransactionService:
         if tx_type == ExpenseTransaction.TransactionType.EXPENSE:
             self.budget_service.sync_budgets_on_expense(expense_tx=tx_instance)
             if is_anomaly:
+                reason_text = anomaly_reason or (
+                    f"Khoản chi {amount:,.0f} VNĐ ({note or 'Không ghi chú'}) "
+                    f"vượt ngưỡng phân phối danh mục (M={anomaly_score:.2f})."
+                )
                 self.budget_repo.create_alert(
                     user_id=user_id,
                     transaction_id=tx_instance.id,
                     alert_type=BudgetAlertLog.AlertType.ANOMALY,
-                    message=(
-                        f"[PHÁT HIỆN BẤT THƯỜNG] Khoản chi {amount:,.0f} VNĐ ({note or 'Không ghi chú'}) "
-                        f"vượt ngưỡng phân phối lịch sử (Z-Score={anomaly_score:.2f})."
-                    ),
+                    message=f"[PHÁT HIỆN BẤT THƯỜNG v{detector_version}] {reason_text}",
                 )
 
         return tx_instance

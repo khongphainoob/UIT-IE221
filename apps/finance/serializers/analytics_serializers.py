@@ -53,38 +53,57 @@ class BurnRateResponseSerializer(serializers.Serializer):
     assumptions = serializers.ListField(child=serializers.CharField())
 
 
-class AnomalyStatisticsSerializer(serializers.Serializer):
-    mean = serializers.FloatField()
-    std = serializers.FloatField()
-    q1 = serializers.FloatField()
-    q3 = serializers.FloatField()
-    iqr = serializers.FloatField()
-    iqr_upper_bound = serializers.FloatField()
+class AnomalyGroupStatsSerializer(serializers.Serializer):
+    category = serializers.CharField()
+    n = serializers.IntegerField()
+    median = serializers.IntegerField()
+    mad = serializers.IntegerField()
+    q1 = serializers.IntegerField()
+    q3 = serializers.IntegerField()
+    upper_fence = serializers.IntegerField()
+    comparison_group = serializers.CharField()
 
 
 class AnomalyItemSerializer(serializers.Serializer):
     id = serializers.CharField()
-    amount = serializers.FloatField()
-    z_score = serializers.FloatField()
+    amount = serializers.IntegerField()
     category = serializers.CharField()
-    note = serializers.CharField()
     transaction_date = serializers.CharField(allow_null=True)
+    robust_z = serializers.FloatField(allow_null=True)
+    anomaly_score = serializers.FloatField()
+    upper_fence = serializers.IntegerField()
+    comparison_group = serializers.CharField()
+    reason = serializers.CharField()
 
 
 class AnomalyReportResponseSerializer(serializers.Serializer):
-    """Schema JSON cho kết quả phát hiện bất thường (Anomaly Detection Engine)."""
+    """Schema JSON cho kết quả phát hiện bất thường (`AnomalyResult.to_dict()`)."""
 
+    status = serializers.CharField()
+    meta = EngineMetaSerializer()
     total_analyzed = serializers.IntegerField()
     anomaly_count = serializers.IntegerField()
-    statistics = AnomalyStatisticsSerializer()
+    groups = AnomalyGroupStatsSerializer(many=True)
     anomalies = AnomalyItemSerializer(many=True)
+    newly_flagged = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class HealthComponentScoreSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    raw_value = serializers.FloatField()
+    score = serializers.FloatField()
+    weight = serializers.FloatField()
+    weighted_contribution = serializers.FloatField()
+    description = serializers.CharField()
 
 
 class FinancialHealthResponseSerializer(serializers.Serializer):
-    """Schema JSON cho kết quả phân loại rủi ro vỡ ngân sách & chấm điểm sức khỏe tài chính."""
+    """Schema JSON cho kết quả Sức khỏe Tài chính (`HealthScoreResult.to_dict()`)."""
 
+    status = serializers.CharField()
+    meta = EngineMetaSerializer()
     financial_health_score = serializers.IntegerField()
     risk_level = serializers.CharField()
-    risk_probabilities = serializers.DictField(child=serializers.FloatField())
+    components = HealthComponentScoreSerializer(many=True)
     spending_structure = serializers.DictField()
     saving_recommendation = serializers.DictField()
