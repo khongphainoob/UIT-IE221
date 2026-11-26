@@ -21,10 +21,14 @@ class TestAnalyticsEngines:
         response = auth_client.get(reverse("analytics-burn-rate-forecast"))
         assert response.status_code == status.HTTP_200_OK
         data = response.data["data"]
-        assert data["current_balance"] == 1500000.0
+        assert data["status"] == "OK"
+        assert data["meta"]["engine"] == "burn_rate_forecaster"
+        assert data["meta"]["version"] == "2.0.0"
+        assert data["meta"]["method"] in ("huber_daily_trend", "mean_baseline")
+        assert data["current_balance"] == 1500000
+        assert data["available_balance"] == 1500000
         assert data["daily_burn_rate"] > 0
-        assert data["rolling_7d_burn_rate"] > 0
-        assert data["safe_daily_allowance"] > 0
+        assert data["method_comparison"]["ewm_baseline"] > 0
         assert data["recommended_daily_limit"] > 0
         assert data["predicted_exhaustion_date"] is not None
         assert len(data["daily_trend"]) > 0
