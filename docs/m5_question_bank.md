@@ -73,13 +73,13 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 **Q1.2 [Thực thi]** Kể đường đi của `GET /api/v1/analytics/burn-rate/?lookback_days=30` từ lúc vào tới lúc trả JSON.
 <details><summary>Đáp án</summary>
 
-1. `urls.py` → `BurnRateForecastAPIView.get` ([analytics_views.py:33-58](../apps/finance/views/analytics_views.py#L33-L58); từ Pha 2 đã nối qua `AnalyticsService`, route mới bổ sung đủ ở Pha 4).
-2. Phân quyền `IsStudentOwner.has_permission`: chỉ cần đã xác thực.
-3. `BurnRateQuerySerializer` kiểm tra `lookback_days` nằm trong 7–90 và `reference_date` (tùy chọn).
-4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)` ([analytics_service.py:38](../apps/finance/services/analytics_service.py#L38)).
-5. Repository lấy: tổng số dư ví (`get_total_balance`), danh mục cố định (`get_fixed_category_ids`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)), hóa đơn chờ (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) và lịch sử chi (`get_expense_history`, [transaction_repo.py:94](../apps/finance/repositories/transaction_repo.py#L94)).
+1. [urls.py:130-134](../apps/finance/urls.py#L130-L134) → `BurnRateForecastAPIView.get` ([analytics_views.py:326-364](../apps/finance/views/analytics_views.py#L326-L364)).
+2. Phân quyền `IsStudentOwner.has_permission`: chỉ cho phép user đã xác thực JWT.
+3. `BurnRateQuerySerializer` ([analytics_serializers.py:56-70](../apps/finance/serializers/analytics_serializers.py#L56-L70)) kiểm tra `lookback_days` trong 7–90 và `reference_date` (tùy chọn).
+4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)` ([analytics_service.py:118-166](../apps/finance/services/analytics_service.py#L118-L166)).
+5. Repository lấy trong 4 câu SQL: tổng số dư ví (`get_total_balance`, [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39)), danh mục cố định (`get_fixed_category_ids`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)), hóa đơn chờ (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) và lịch sử chi (`get_expense_history`, [transaction_repo.py:95](../apps/finance/repositories/transaction_repo.py#L95)).
 6. `BurnRateForecaster(...).analyze(records)` ([burn_rate_engine.py:84](../apps/finance/engines/burn_rate_engine.py#L84)): validate → preprocess → `has_enough_data` → `compute` → `BurnRateResult` ([contracts.py:143](../apps/finance/engines/contracts.py#L143)).
-7. `result.to_dict()` → `APIResponse.success(data=...)` → `{"success": true, "status": "success", "message": ..., "data": {...}}`.
+7. `result.to_dict()` → `APIResponse.success(data=...)` ([responses.py:18-30](../core/responses.py#L18-L30)) → `{"success": true, "status": "success", "message": ..., "data": {...}}`.
 </details>
 
 **Q1.3 [Kỹ thuật]** Làm sao **chứng minh** (không chỉ hứa) rằng engine không phụ thuộc Django?
@@ -100,10 +100,10 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 **Q1.5 [Biên]** Engine ném `InvalidEngineInputError` thì người dùng nhận được gì?
 <details><summary>Đáp án</summary>
 
-Engine định nghĩa sẵn `InvalidEngineInputError(ValueError)` thuần Python tại [exceptions.py:11](../apps/finance/engines/exceptions.py#L11) (chứa `self.errors`). Ở Pha 4, tầng Service sẽ bắt lỗi này và dịch thành `DomainValidationException` → `custom_exception_handler` → HTTP **400**:
+Engine định nghĩa `InvalidEngineInputError(ValueError)` thuần Python tại [exceptions.py:11](../apps/finance/engines/exceptions.py#L11) (chứa `self.errors`). Ở tầng Service (`AnalyticsService`, [analytics_service.py:163](../apps/finance/services/analytics_service.py#L163), [:195](../apps/finance/services/analytics_service.py#L195), [:245](../apps/finance/services/analytics_service.py#L245), [:334](../apps/finance/services/analytics_service.py#L334), [:368](../apps/finance/services/analytics_service.py#L368)), lỗi này được bắt và dịch thành `DomainValidationException` → `custom_exception_handler` ([exceptions.py:146-156](../core/exceptions.py#L146-L156)) → HTTP **400** (`test_service_translates_invalid_input_to_domain_validation` ở [test_analytics_service.py:141](../tests/test_analytics_service.py#L141)):
 
 ```json
-{"success": false, "error_code": "validation_error", "message": "...", "error": {"details": ...}}
+{"success": false, "status": "error", "error_code": "validation_error", "message": "...", "error": {"code": "validation_error", "message": "...", "details": ...}}
 ```
 
 Engine không biết HTTP; việc dịch lỗi là trách nhiệm của Service.
@@ -158,7 +158,7 @@ Ném `TypeError: Can't instantiate abstract class BaseFinancialAnalyzer ...` (ki
 
 - `BaseFinancialAnalyzer` ([base_analyzer.py:57-70](../apps/finance/engines/base_analyzer.py#L57-L70)) chỉ giữ cấu hình read-only `_reference_date` và `_tz`; dữ liệu truyền qua `analyze(records)` ([test_base_analyzer.py:124-128](../tests/engines/test_base_analyzer.py#L124-L128) chứng minh 1 instance dùng lại được cho 2 tập dữ liệu khác nhau).
 - Loại bỏ lỗi gọi sai thứ tự `_is_preprocessed`, an toàn đa luồng, dễ test và khớp chữ ký `analyze(...)` trên Class Diagram.
-- Trong Pha 1, 3 engine cũ tạm kế thừa `LegacyAnalyzer` ([base_analyzer.py:126](../apps/finance/engines/base_analyzer.py#L126)) để 28 test cũ vẫn xanh cho tới khi viết lại ở Pha 2–3.
+- Lớp `LegacyAnalyzer` và các alias cũ (`BurnRateAnalyzer`, `BurnRatePredictor`, `AnomalyDetectionEngine`, `AnomalyDetector`) đã được xóa hoàn toàn ở Pha 4 (quyết định D4).
 </details>
 
 **Q2.8 [Biên]** Danh sách rỗng `[]` và dữ liệu sai kiểu bị xử lý khác nhau. Vì sao?
@@ -431,7 +431,7 @@ Theo phân cấp ở `_annotate_group_stats()` ([anomaly_engine.py:215-249](../a
 **Q5.12 [Thực thi]** Gọi `POST /analytics/anomalies/scan/` hai lần liên tiếp. Bảng `BudgetAlertLog` thay đổi thế nào ở lần thứ hai?
 <details><summary>Đáp án</summary>
 
-**Không thay đổi** (kiểm chứng bởi `test_scan_idempotent`, [test_analytics_engine.py:69](../tests/test_analytics_engine.py#L69)). Trong `AnalyticsService.scan_anomalies()` ([analytics_service.py:122-182](../apps/finance/services/analytics_service.py#L122-L182)): lần 2 `new_ids` = các ID bị gắn cờ trừ đi `already_flagged_ids`, cộng thêm kiểm tra `create_anomaly_alert_if_absent()` ([budget_repo.py:130](../apps/finance/repositories/budget_repo.py#L130)) nên tổng alert không tăng.
+**Không thay đổi** (kiểm chứng bởi `test_scan_idempotent`, [test_analytics_engine.py:69-116](../tests/test_analytics_engine.py#L69-L116)). View `AnomalyScanAPIView.post` ([analytics_views.py:408-449](../apps/finance/views/analytics_views.py#L408-L449)) gọi `AnalyticsService.scan_anomalies()` ([analytics_service.py:200-278](../apps/finance/services/analytics_service.py#L200-L278)): lần 2 `new_ids` = các ID bị gắn cờ trừ đi `already_flagged_ids`, cộng thêm kiểm tra `create_anomaly_alert_if_absent()` ([budget_repo.py:130](../apps/finance/repositories/budget_repo.py#L130)) nên tổng alert không tăng.
 </details>
 
 **Q5.13 [Kỹ thuật]** `df.groupby("category_id")["amount"].transform("median")` khác `.agg("median")` thế nào? Vì sao ở đây dùng `transform`?
@@ -582,63 +582,62 @@ Trả lời thẳng thắn:
 **Q8.1 [Biên]** Gọi `GET /analytics/anomalies/?user_id=<id của B>` khi đang đăng nhập bằng A. Chuyện gì xảy ra?
 <details><summary>Đáp án</summary>
 
-- Serializer không có trường `user_id`, nên tham số này bị **bỏ qua**.
-- Service luôn dùng `request.user.id`, tức A chỉ thấy dữ liệu của A.
-- Có test `test_other_user_data_never_leaks` chứng minh.
+- `DateRangeQuerySerializer` ([analytics_serializers.py:14-49](../apps/finance/serializers/analytics_serializers.py#L14-L49)) và mọi query serializer của Module 5 không khai báo trường `user_id`, nên tham số này bị **bỏ qua**.
+- Cả 6 View ([analytics_views.py:354-568](../apps/finance/views/analytics_views.py#L354-L568)) luôn truyền `user_id=request.user.id` lấy từ JWT token, tức A chỉ thấy dữ liệu của A.
+- Kiểm chứng trực tiếp tại `test_other_user_data_never_leaks` ([test_analytics_api.py:129-215](../tests/test_analytics_api.py#L129-L215)) trên đủ 6 endpoint + CSV export.
 </details>
 
 **Q8.2 [Kỹ thuật]** Vì sao `user_id` trong Repository là tham số **keyword-only** (đứng sau dấu `*`) và không có giá trị mặc định?
 <details><summary>Đáp án</summary>
 
-- Keyword-only buộc người gọi viết rõ `user_id=...`, nên không thể đảo nhầm vị trí tham số.
-- Không có giá trị mặc định nên không thể vô tình gọi mà thiếu `user_id` rồi lấy dữ liệu của cả hệ thống.
+- Keyword-only (`*, user_id: UUID | str`) ở [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39), [transaction_repo.py:64](../apps/finance/repositories/transaction_repo.py#L64), [:95](../apps/finance/repositories/transaction_repo.py#L95), [:168](../apps/finance/repositories/transaction_repo.py#L168), [:192](../apps/finance/repositories/transaction_repo.py#L192), [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92), [:106](../apps/finance/repositories/budget_repo.py#L106), [:119](../apps/finance/repositories/budget_repo.py#L119), [:130](../apps/finance/repositories/budget_repo.py#L130) buộc người gọi viết rõ `user_id=...`, nên không thể đảo nhầm vị trí tham số.
+- Không có giá trị mặc định nên quên truyền `user_id=` sẽ ném `TypeError` ngay lập tức (kiểm chứng tại `test_repository_user_id_is_keyword_only`, [test_analytics_service.py:26-35](../tests/test_analytics_service.py#L26-L35)), không bao giờ lấy nhầm dữ liệu toàn hệ thống.
 </details>
 
 **Q8.3 [Thực thi]** Trong `scan_anomalies` có `@transaction.atomic`. Nếu việc tạo alert thứ 3 bị lỗi thì 2 alert đầu và các cờ `is_anomaly` đã cập nhật sẽ ra sao?
 <details><summary>Đáp án</summary>
 
-**Rollback toàn bộ** ([analytics_service.py:122-182](../apps/finance/services/analytics_service.py#L122-L182)): không còn alert nào được tạo và không cờ nào được lưu trong DB (cả `bulk_update_anomaly_flags` lẫn các `create_anomaly_alert_if_absent` đều bị hoàn tác). Dữ liệu không bao giờ dừng ở trạng thái làm dở một nửa.
+**Rollback toàn bộ** ([analytics_service.py:200-278](../apps/finance/services/analytics_service.py#L200-L278)): không còn alert nào được tạo và không cờ nào được lưu trong DB (cả `bulk_update_anomaly_flags` lẫn các `create_anomaly_alert_if_absent` đều bị hoàn tác). Dữ liệu không bao giờ dừng ở trạng thái làm dở một nửa.
 </details>
 
 **Q8.4 [Kỹ thuật]** `bulk_update` khác vòng lặp `save()` thế nào? Có bẫy gì với `BaseModel`?
 <details><summary>Đáp án</summary>
 
-- `TransactionRepository.bulk_update_anomaly_flags()` ([transaction_repo.py:192-215](../apps/finance/repositories/transaction_repo.py#L192-L215)) cập nhật hàng loạt trong 1 lệnh SQL thay vì N lệnh `save()`.
-- Vì `bulk_update` **không gọi `save()`** nên bỏ qua `auto_now` của trường `updated_at`; do đó phải gán tay `tx.updated_at = timezone.now()` và đưa `"updated_at"` vào danh sách cột cập nhật ([transaction_repo.py:210-213](../apps/finance/repositories/transaction_repo.py#L210-L213)).
+- `TransactionRepository.bulk_update_anomaly_flags()` ([transaction_repo.py:192-216](../apps/finance/repositories/transaction_repo.py#L192-L216)) cập nhật hàng loạt trong 1 lệnh SQL thay vì N lệnh `save()`.
+- Vì `bulk_update` **không gọi `save()`** nên bỏ qua `auto_now` của trường `updated_at`; do đó phải gán tay `tx.updated_at = timezone.now()` và đưa `"updated_at"` vào danh sách cột cập nhật ([transaction_repo.py:210-214](../apps/finance/repositories/transaction_repo.py#L210-L214)).
 </details>
 
 **Q8.5 [Kỹ thuật]** N+1 query là gì? `django_assert_max_num_queries` kiểm tra điều gì?
 <details><summary>Đáp án</summary>
 
 - N+1: lấy N bản ghi bằng 1 truy vấn, rồi mỗi bản ghi lại truy vấn thêm 1 lần để lấy dữ liệu liên quan (ví dụ tên danh mục), tổng cộng N+1 truy vấn.
-- `select_related` hoặc `.values("category__name")` giải quyết bằng JOIN.
-- Fixture `django_assert_max_num_queries` làm test fail nếu số truy vấn vượt ngưỡng đặt ra.
+- `select_related` hoặc `.values("category__name")` trong [transaction_repo.py:120-147](../apps/finance/repositories/transaction_repo.py#L120-L147) giải quyết bằng JOIN.
+- Fixture `django_assert_max_num_queries(5)` kiểm chứng tại `test_query_count_bounded` ([test_analytics_api.py:241-251](../tests/test_analytics_api.py#L241-L251)): toàn bộ `GET /api/v1/analytics/burn-rate/` kèm JWT auth chạy `<= 5` câu SQL (1 auth + 4 repo).
 </details>
 
 **Q8.6 [Mục đích]** Test `test_api_matches_service_output` để làm gì?
 <details><summary>Đáp án</summary>
 
-Đáp ứng đúng tiêu chí "kết quả API khớp service test", và bảo đảm View không biến đổi số liệu trên đường từ Service ra JSON.
+Kiểm chứng tại [test_analytics_api.py:31-72](../tests/test_analytics_api.py#L31-L72) cho 4 API trả JSON (`burn-rate`, `anomalies`, `financial-health`, `spending-structure`): bảo đảm tầng View không tính toán hay biến đổi số liệu trên đường từ `AnalyticsService` ra HTTP JSON.
 </details>
 
 **Q8.7 [Biên]** Các request sau trả về gì: `start_date > end_date`; khoảng thời gian 2 năm; `lookback_days=0`; `export_format=pdf`?
 <details><summary>Đáp án</summary>
 
-Tất cả đều trả HTTP **400** với `error_code = "validation_error"`; phần `details` chỉ rõ trường nào sai và vì sao.
+Tất cả đều bị query serializer ([analytics_serializers.py:14-102](../apps/finance/serializers/analytics_serializers.py#L14-L102)) chặn và trả HTTP **400** với `error_code = "validation_error"`, phần `error.details` chỉ rõ trường sai (kiểm chứng tại `test_invalid_query_returns_400`, [test_analytics_api.py:111-127](../tests/test_analytics_api.py#L111-L127)).
 </details>
 
 **Q8.8 [Kỹ thuật]** Hàm `envelope(serializer)` dùng để làm gì trên Swagger?
 <details><summary>Đáp án</summary>
 
-Để schema trên Swagger thể hiện đúng cấu trúc `{success, status, message, data: {...}}` mà API thật trả về. Không có nó, Swagger mô tả sai response, vi phạm tiêu chí "response đúng schema".
+Cài đặt tại [analytics_serializers.py:272-289](../apps/finance/serializers/analytics_serializers.py#L272-L289) cùng `ErrorEnvelopeSerializer` ([analytics_serializers.py:259-266](../apps/finance/serializers/analytics_serializers.py#L259-L266)): bọc mỗi Data Serializer vào đúng cấu trúc `{"success", "status", "message", "data": {...}}` khớp `APIResponse.success()` ([responses.py:18-30](../core/responses.py#L18-L30)). Kiểm chứng `/api/schema/` không warning bởi `test_schema_generates_without_warnings` ([test_analytics_api.py:306-332](../tests/test_analytics_api.py#L306-L332)) và `manage.py spectacular --validate --fail-on-warn`.
 </details>
 
 **Q8.9 [Phản biện]** "`IsStudentOwner.has_object_permission` có được gọi ở các API analytics không?"
 <details><summary>Đáp án</summary>
 
-- **Không.** `has_object_permission` chỉ chạy khi view gọi `check_object_permissions` (ví dụ qua `get_object()` của `GenericAPIView`). Các `APIView` analytics không lấy một đối tượng cụ thể nào.
-- Lớp bảo vệ thật sự là việc Repository lọc theo `user_id` lấy từ token.
-- Đây là câu hỏi hay để thể hiện hiểu đúng cơ chế của DRF.
+- **Không.** `has_object_permission` chỉ chạy khi view gọi `check_object_permissions` (ví dụ qua `get_object()` của `GenericAPIView`). Các `APIView` analytics ([analytics_views.py:326-568](../apps/finance/views/analytics_views.py#L326-L568)) không lấy một đối tượng đơn lẻ nào và cũng không chứa `Model.objects`.
+- Lớp bảo vệ thật sự là `request.user.id` từ JWT + Repository lọc bắt buộc theo `user_id` keyword-only.
 </details>
 
 ### 2.9. Xuất báo cáo
@@ -646,25 +645,25 @@ Tất cả đều trả HTTP **400** với `error_code = "validation_error"`; ph
 **Q9.1 [Biên]** Ghi chú là `=HYPERLINK("http://x","Bấm")`. File CSV xuất ra ghi gì vào ô đó? Vì sao?
 <details><summary>Đáp án</summary>
 
-Ghi `'=HYPERLINK("http://x","Bấm")`. Dấu `'` ở đầu buộc Excel hiểu ô đó là chữ thường, không chạy công thức. Đây là cách chống CSV/Excel injection.
+Hàm `sanitize_spreadsheet_cell()` ([exporters.py:26-45](../apps/finance/engines/exporters.py#L26-L45)) nhận diện ký tự đầu thuộc `FORMULA_INJECTION_PREFIXES = ("=", "+", "-", "@", "\t", "\r")` ([exporters.py:23](../apps/finance/engines/exporters.py#L23)) và biến ô thành `'=HYPERLINK("http://x","Bấm")`. Dấu `'` ở đầu buộc Excel hiểu là chuỗi văn bản thuần túy, không thực thi công thức (kiểm chứng tại [test_exporters.py:19-36](../tests/engines/test_exporters.py#L19-L36) và `test_export_filename_and_injection` [test_analytics_api.py:253-304](../tests/test_analytics_api.py#L253-L304)).
 </details>
 
 **Q9.2 [Kỹ thuật]** Vì sao CSV được mã hóa `utf-8-sig` (có BOM)?
 <details><summary>Đáp án</summary>
 
-Excel trên Windows dựa vào BOM để nhận ra file là UTF-8. Không có BOM thì tiếng Việt hiển thị thành ký tự lỗi.
+Cài đặt tại `CSVReportExporter.generate()` ([exporters.py:135](../apps/finance/engines/exporters.py#L135)): Excel trên Windows dựa vào UTF-8 BOM (`b"\xef\xbb\xbf"`) để nhận diện đúng bảng mã UTF-8, tránh lỗi font tiếng Việt (kiểm chứng tại [test_exporters.py:61](../tests/engines/test_exporters.py#L61)).
 </details>
 
 **Q9.3 [Kỹ thuật]** Header `filename=` và `filename*=UTF-8''...` khác nhau thế nào?
 <details><summary>Đáp án</summary>
 
-Theo RFC 6266 / 5987: `filename` chỉ an toàn với ASCII và dành cho trình duyệt cũ; `filename*` mang tên Unicode đã mã hóa phần trăm. Trình duyệt hiện đại ưu tiên `filename*`.
+`AnalyticsService.build_export()` ([analytics_service.py:582-591](../apps/finance/services/analytics_service.py#L582-L591)) sinh đồng thời `filename="bao-cao-chi-tieu_<code >_<start>_<end>.<ext>"` (ASCII an toàn cho trình duyệt cũ) và `filename*=UTF-8''...` (RFC 5987 đã `quote` tên có dấu tiếng Việt cho trình duyệt hiện đại), được kiểm chứng tại [test_analytics_api.py:285-299](../tests/test_analytics_api.py#L285-L299).
 </details>
 
 **Q9.4 [Thiết kế]** Muốn thêm xuất PDF thì phải làm gì?
 <details><summary>Đáp án</summary>
 
-Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` và override `generate()`, rồi thêm `"pdf"` vào `ChoiceField`. Không phải sửa hai lớp CSV và Excel (Strategy Pattern, nguyên lý Open/Closed).
+Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` ([exporters.py:68-87](../apps/finance/engines/exporters.py#L68-L87)) và override `generate()`, thêm nhánh chọn trong `AnalyticsService.build_export()` ([analytics_service.py:576-580](../apps/finance/services/analytics_service.py#L576-L580)) và thêm `"pdf"` vào `ExportReportQuerySerializer.export_format` ([analytics_serializers.py:96-101](../apps/finance/serializers/analytics_serializers.py#L96-L101)). Không phải sửa `CSVReportExporter` hay `ExcelReportExporter` (Strategy Pattern, nguyên lý Open/Closed).
 </details>
 
 ### 2.10. Kiểm thử và tái lập
