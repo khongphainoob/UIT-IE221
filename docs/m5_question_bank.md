@@ -73,12 +73,12 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 **Q1.2 [Thực thi]** Kể đường đi của `GET /api/v1/analytics/burn-rate/?lookback_days=30` từ lúc vào tới lúc trả JSON.
 <details><summary>Đáp án</summary>
 
-1. `urls.py` → `BurnRateForecastAPIView.get`.
+1. `urls.py` → `BurnRateForecastAPIView.get` ([analytics_views.py:33-58](../apps/finance/views/analytics_views.py#L33-L58); từ Pha 2 đã nối qua `AnalyticsService`, route mới bổ sung đủ ở Pha 4).
 2. Phân quyền `IsStudentOwner.has_permission`: chỉ cần đã xác thực.
-3. `BurnRateQuerySerializer` kiểm tra `lookback_days` nằm trong 7–90.
-4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)`.
-5. Repository lấy: lịch sử chi trong khoảng thời gian, tổng số dư ví, danh mục cố định, hóa đơn đang chờ.
-6. `BurnRateForecaster(...).analyze(records)`: validate → preprocess → `has_enough_data` → `compute` → `BurnRateResult`.
+3. `BurnRateQuerySerializer` kiểm tra `lookback_days` nằm trong 7–90 và `reference_date` (tùy chọn).
+4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)` ([analytics_service.py:38](../apps/finance/services/analytics_service.py#L38)).
+5. Repository lấy: tổng số dư ví (`get_total_balance`), danh mục cố định (`get_fixed_category_ids`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)), hóa đơn chờ (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) và lịch sử chi (`get_expense_history`, [transaction_repo.py:94](../apps/finance/repositories/transaction_repo.py#L94)).
+6. `BurnRateForecaster(...).analyze(records)` ([burn_rate_engine.py:84](../apps/finance/engines/burn_rate_engine.py#L84)): validate → preprocess → `has_enough_data` → `compute` → `BurnRateResult` ([contracts.py:143](../apps/finance/engines/contracts.py#L143)).
 7. `result.to_dict()` → `APIResponse.success(data=...)` → `{"success": true, "status": "success", "message": ..., "data": {...}}`.
 </details>
 
@@ -198,16 +198,17 @@ Hành vi này được khóa bởi `test_collects_all_errors_across_rows` ([test
 **Q3.2 [Thực thi]** Giải thích chuỗi `tz_convert → normalize → resample("D").sum() → reindex(..., fill_value=0)`: mỗi bước biến dữ liệu thành gì?
 <details><summary>Đáp án</summary>
 
-1. `tz_convert("Asia/Ho_Chi_Minh")`: đổi mốc giờ sang giờ VN, thời điểm tuyệt đối giữ nguyên.
-2. `normalize()`: cắt về 00:00 của ngày đó.
-3. `resample("D").sum()`: gộp thành mỗi ngày một dòng = tổng chi trong ngày. Chỉ có các ngày nằm giữa giao dịch đầu và giao dịch cuối.
-4. `reindex(pd.date_range(start, reference_date), fill_value=0)`: thêm đủ mọi ngày trong cửa sổ, kể cả các ngày **sau** giao dịch cuối, với giá trị 0.
+Cài đặt tại `to_local_daily_series()` ([preprocessing.py:21](../apps/finance/engines/preprocessing.py#L21)):
+1. `tz_convert("Asia/Ho_Chi_Minh")` ([preprocessing.py:72-76](../apps/finance/engines/preprocessing.py#L72-L76)): đổi mốc giờ sang giờ VN, thời điểm tuyệt đối giữ nguyên.
+2. `normalize()` ([preprocessing.py:78](../apps/finance/engines/preprocessing.py#L78)): cắt về 00:00 của ngày đó.
+3. `resample("D").sum()` ([preprocessing.py:79-83](../apps/finance/engines/preprocessing.py#L79-L83)): gộp thành mỗi ngày một dòng = tổng chi trong ngày. Chỉ có các ngày nằm giữa giao dịch đầu và giao dịch cuối.
+4. `reindex(pd.date_range(start, reference_date), fill_value=0)` ([preprocessing.py:88](../apps/finance/engines/preprocessing.py#L88)): thêm đủ mọi ngày trong cửa sổ, kể cả các ngày **sau** giao dịch cuối, với giá trị `0.0`.
 </details>
 
 **Q3.3 [Biên]** Sinh viên chi đều từ ngày 1 đến ngày 15, ngày 16–30 không chi, `reference_date` là ngày 30. Nếu không `reindex` thì burn rate sai thế nào?
 <details><summary>Đáp án</summary>
 
-`resample` dừng ở ngày 15, nên trung bình chỉ tính trên 15 ngày thay vì 30 ngày. Burn rate bị **gấp đôi** và ngày cạn ví đến sớm giả tạo (lỗi G5, case study CS02).
+`resample` dừng ở ngày 15, nên trung bình chỉ tính trên 15 ngày thay vì 30 ngày. Burn rate bị **gấp đôi** (`60.000đ` thay vì `30.000đ`) và ngày cạn ví đến sớm giả tạo (lỗi G5, CS02). Đã có test `test_trailing_idle_days_reduce_burn` ([test_burn_rate.py:91](../tests/engines/test_burn_rate.py#L91)) bảo vệ.
 </details>
 
 **Q3.4 [Kỹ thuật]** Vì sao Repository trả `Decimal` còn engine lại dùng `float`? Có rủi ro không?
@@ -228,18 +229,18 @@ Hành vi này được khóa bởi `test_collects_all_errors_across_rows` ([test
 <details><summary>Đáp án</summary>
 
 - Tiền phòng KTX 450.000đ đóng vào ngày 3 làm burn rate của tuần đầu tháng trông như hơn 100.000đ/ngày, dẫn tới báo động sai.
-- Cách làm: burn rate chỉ đo chi **biến đổi**; hóa đơn sắp đến hạn được **trừ thẳng** vào số dư khả dụng.
-- Kết quả: vừa không thổi phồng tốc độ chi, vừa không quên khoản sắp phải trả (CS03).
+- Cách làm: `split_fixed_variable()` ([preprocessing.py:100](../apps/finance/engines/preprocessing.py#L100)) tách chi cố định sang `fixed_costs_in_window`, burn rate chỉ đo chi **biến đổi**; còn hóa đơn chờ đến hạn (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) được **trừ thẳng** vào `available_balance` bằng `Decimal` ([burn_rate_engine.py:197](../apps/finance/engines/burn_rate_engine.py#L197)).
+- Kiểm chứng qua `test_fixed_ktx_bill_excluded` và `test_pending_bill_reduces_available_balance` ([test_burn_rate.py:108-151](../tests/engines/test_burn_rate.py#L108-L151)).
 </details>
 
 **Q3.7 [Thiết kế]** `is_fixed` được xác định thế nào? Cách đó có hạn chế gì?
 <details><summary>Đáp án</summary>
 
-- Một giao dịch là cố định nếu thuộc danh mục gắn với một `RecurringBill` đang hoạt động.
+- Một giao dịch là cố định nếu cột `is_fixed == True` hoặc `category_id` nằm trong `fixed_category_ids` lấy từ `RecurringBill` đang hoạt động (`is_active=True, is_deleted=False`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)).
 - Hạn chế:
-  1. Mua món khác trong cùng danh mục đó cũng bị coi là cố định.
+  1. Mua món khác trong cùng danh mục gắn với `RecurringBill` cũng bị tách là cố định (vd SV `24520001` có vé xe buýt gắn danh mục `Di chuyển & Xe buýt` nên mọi khoản chi trong danh mục đó được tách cố định).
   2. Sinh viên không khai báo `RecurringBill` thì tiền phòng bị tính vào chi biến đổi.
-- Cả hai hạn chế phải ghi vào phần giới hạn trong tài liệu giải thích.
+- Cả hai hạn chế đã được ghi trong `docs/analytics_engine_explained.md` §3.7.
 </details>
 
 ### 2.4. Burn-Rate Forecaster
@@ -247,19 +248,20 @@ Hành vi này được khóa bởi `test_collects_all_errors_across_rows` ([test
 **Q4.1 [Dự đoán]** 30 ngày, mỗi ngày chi 50.000đ; số dư 1.000.000đ; `reference_date` = 10/11/2026; không có hóa đơn chờ; `safety_buffer` = 0. Tính `daily_burn_rate`, ngày cạn, `recommended_daily_limit`, `is_burn_rate_critical`.
 <details><summary>Đáp án</summary>
 
-- `daily_burn_rate` = **50.000**.
-- 1.000.000 / 50.000 = 20 ngày → cạn ví ngày **2026-11-30**.
-- Từ 10/11 đến 30/11 là **21 ngày** (tính cả hôm nay) → hạn mức = 1.000.000 / 21 ≈ **47.619đ/ngày**.
-- `is_burn_rate_critical` = **False**, vì điều kiện là "cạn **trước** ngày cuối tháng" mà ở đây cạn đúng ngày cuối.
+Kiểm chứng trực tiếp tại `test_constant_spend_exact_forecast` ([test_burn_rate.py:46](../tests/engines/test_burn_rate.py#L46)):
+- `daily_burn_rate` = **50.000** (`huber_daily_trend`).
+- 1.000.000 // 50.000 = 20 ngày → cạn ví ngày **2026-11-30**.
+- Từ 10/11 đến 30/11 là **21 ngày** (`_remaining_days_in_month`, [burn_rate_engine.py:199](../apps/finance/engines/burn_rate_engine.py#L199)) → hạn mức = `round(1.000.000 / 21)` = **47.619đ/ngày**.
+- `is_burn_rate_critical` = **False**, vì điều kiện là `predicted_exhaustion_date < month_end_date` ([burn_rate_engine.py:517](../apps/finance/engines/burn_rate_engine.py#L517)) mà ở đây cạn đúng ngày cuối 30/11.
 </details>
 
 **Q4.2 [Dự đoán]** Như Q4.1, nhưng ngày thứ 16 chi thêm 1.500.000đ. Mean, linear trend và Huber trend (cả hai fit trên chuỗi ngày) cho ra bao nhiêu?
 <details><summary>Đáp án</summary>
 
-Số đã chạy kiểm chứng:
-- mean = **100.000**;
-- linear ≈ **104.839**;
-- Huber ≈ **50.000**.
+Số đã kiểm chứng qua `test_single_spike_huber_robust` ([test_burn_rate.py:153](../tests/engines/test_burn_rate.py#L153)):
+- `mean_baseline` = **100.000**;
+- `linear_daily_trend` = **104.839**;
+- `huber_daily_trend` = **50.000**.
 
 Huber giảm trọng số của ngày đột biến nên giữ được mức chi "điển hình". Khoản 1,5 triệu đó do Anomaly Detector cảnh báo riêng.
 </details>
@@ -267,70 +269,71 @@ Huber giảm trọng số của ngày đột biến nên giữ được mức ch
 **Q4.3 [Mục đích]** Vì sao fit Huber trên chuỗi chi **theo ngày** mà không fit trên chuỗi **lũy kế**?
 <details><summary>Đáp án</summary>
 
-- Một ngày chi đột biến trên chuỗi ngày trở thành một **bậc thang** trên chuỗi lũy kế: mọi điểm sau đó đều bị dịch lên.
-- Vì vậy Huber không còn nhận ra đó là ngoại lai.
-- Số đã chạy: Huber trên lũy kế cho slope **121.995**, linear trên lũy kế cho **125.083**. Cả hai đều xa đáp án 50.000.
+- Một ngày chi đột biến trên chuỗi ngày trở thành một **bậc thang** trên chuỗi lũy kế: mọi điểm sau đó đều bị dịch lên, nên Huber không còn nhận ra đó là ngoại lai.
+- Đã giải thích ngay trong docstring `BurnRateForecaster.compute()` ([burn_rate_engine.py:426-455](../apps/finance/engines/burn_rate_engine.py#L426-L455)) cùng số kiểm chứng: Huber trên lũy kế cho slope **121.995**, linear trên lũy kế cho **125.083**, trong khi chuỗi theo ngày trả về **50.000**.
 </details>
 
 **Q4.4 [Kỹ thuật]** Huber loss khác bình phương sai số (OLS) ở đâu? Tham số `epsilon` làm gì?
 <details><summary>Đáp án</summary>
 
-- Sai số nhỏ (|r| ≤ ε·σ) bị phạt theo **bình phương**, giống OLS.
-- Sai số lớn bị phạt **tuyến tính**, nên một điểm ngoại lai kéo đường hồi quy ít hơn nhiều.
-- scikit-learn mặc định `epsilon = 1.35`: đạt khoảng 95% hiệu quả của OLS khi dữ liệu có phân phối chuẩn, nhưng vẫn kháng nhiễu.
+- Sai số nhỏ (`|r| ≤ ε·σ`) bị phạt theo **bình phương**, giống OLS (`LinearRegression` trong `_estimate_methods`, [burn_rate_engine.py:406](../apps/finance/engines/burn_rate_engine.py#L406)).
+- Sai số lớn bị phạt **tuyến tính**, nên một điểm ngoại lai kéo đường hồi quy ít hơn nhiều (`HuberRegressor`, [burn_rate_engine.py:411](../apps/finance/engines/burn_rate_engine.py#L411)).
+- scikit-learn mặc định `epsilon = 1.35`: đạt khoảng 95% hiệu quả của OLS khi dữ liệu phân phối chuẩn nhưng vẫn kháng nhiễu.
 </details>
 
 **Q4.5 [Phản biện]** "Nhóm từng nói 'load-only, không fit trong luồng serving'. Sao giờ lại fit mỗi khi có request?"
 <details><summary>Đáp án</summary>
 
 - Nguyên tắc load-only áp dụng cho **mô hình học từ dữ liệu của cả cohort**: train tốn thời gian và cần tập huấn luyện.
-- Ở đây là **ước lượng thống kê trên ≤ 60 điểm của chính người dùng**: mất vài mili giây, kết quả xác định (cùng input ra cùng output).
-- Artifact cũ thực chất là trọng số cố định `0.45/0.55` (F1), không học từ dữ liệu nào, nên giữ nó mới là "hình thức".
+- Ở đây `HuberRegressor` fit trên chuỗi chi **≤ 30–90 ngày của chính người dùng** ([burn_rate_engine.py:409-424](../apps/finance/engines/burn_rate_engine.py#L409-L424)): mất vài mili giây, kết quả xác định.
+- Artifact cũ `burn_rate_huber.joblib` thực chất là trọng số cố định `[0.45, 0.55]` (F1), không học từ dữ liệu nào. Ngoài ra backtest trên 6 SV seed ([evaluate_burn_rate.py:116](../scripts/evaluate_burn_rate.py#L116)) cho thấy `huber_daily_trend` thắng MAE ở **4/6 SV** (Mean MAE `282.184đ` vs `mean_baseline` `291.895đ`).
 </details>
 
 **Q4.6 [Biên]** Với mỗi tình huống sau, cho biết `status`, ngày cạn và hạn mức/ngày: (a) chỉ 1 giao dịch; (b) số dư khả dụng ≤ 0; (c) không có chi biến đổi nào trong cửa sổ; (d) ngày cạn tính ra sau hơn 365 ngày. Số dư khả dụng có âm được không?
 <details><summary>Đáp án</summary>
 
-- (a) `INSUFFICIENT_DATA`; ngày cạn = `null`; hạn mức = số dư khả dụng / số ngày còn lại.
-- (b) `NON_POSITIVE_BALANCE`; ngày cạn = `reference_date`; hạn mức = 0.
-- (c) `ZERO_BURN`; ngày cạn = `null`; hạn mức = số dư / số ngày còn lại.
-- (d) `OK` kèm warning `beyond_horizon`; ngày cạn = `null`.
-- Số dư **ví** không thể âm nhờ `CheckConstraint`. Nhưng **số dư khả dụng** = số dư − hóa đơn chờ thì **có thể âm**, khi hóa đơn chờ lớn hơn số dư.
+Cài đặt tại `has_enough_data()` / `insufficient_result()` / `compute()` ([burn_rate_engine.py:314-518](../apps/finance/engines/burn_rate_engine.py#L314-L518)) và khóa bởi `test_edge_statuses` ([test_burn_rate.py:173-298](../tests/engines/test_burn_rate.py#L173-L298)):
+- (a) `INSUFFICIENT_DATA`; ngày cạn = `None`; hạn mức = số dư khả dụng chia số ngày còn lại.
+- (b) `NON_POSITIVE_BALANCE`; ngày cạn = `reference_date`; hạn mức = `0`.
+- (c) `ZERO_BURN`; ngày cạn = `None`; hạn mức = số dư khả dụng chia số ngày còn lại.
+- (d) `OK` kèm warning `beyond_horizon`; ngày cạn = `None` (khi `days_until_exhaustion > 365`).
+- Số dư **ví** không thể âm nhờ `CheckConstraint`. Nhưng **số dư khả dụng** `current_balance - pending_fixed_bills` thì **có thể âm**, khi hóa đơn chờ lớn hơn số dư (`test_edge_statuses[negative_available_balance]`).
 </details>
 
 **Q4.7 [Mục đích]** Vì sao khi `INSUFFICIENT_DATA` vẫn trả hạn mức/ngày nhưng không trả ngày cạn?
 <details><summary>Đáp án</summary>
 
-- Hạn mức chỉ cần số dư và số ngày còn lại trong tháng: hai con số chắc chắn, không cần đoán hành vi.
-- Ngày cạn cần một burn rate đáng tin, mà 1–2 giao dịch thì không đủ để ước lượng.
+- Hạn mức (`_recommended_daily_limit`, [burn_rate_engine.py:207](../apps/finance/engines/burn_rate_engine.py#L207)) chỉ cần số dư khả dụng và số ngày còn lại trong tháng: hai con số chắc chắn, không cần đoán hành vi.
+- Ngày cạn cần burn rate đáng tin, mà 1–2 giao dịch thì `has_enough_data` chặn lại để không dự báo bừa.
 </details>
 
 **Q4.8 [Dự đoán]** Chi xen kẽ: một ngày 50.000đ, một ngày 0đ, trong 30 ngày. Mean và Huber cho ra bao nhiêu? Vì sao khác nhau?
 <details><summary>Đáp án</summary>
 
-- mean = **25.000**; Huber ≈ **22.583** (đã chạy).
-- Cả hai giá trị 50.000 và 0 đều xa tâm, nên Huber giảm trọng số cả hai và kết quả lệch đi.
-- Đây là **hạn chế đã biết**. Backtest trên dữ liệu thật sẽ quyết định phương pháp mặc định.
+Kiểm chứng tại `test_zero_days_are_filled` ([test_burn_rate.py:72](../tests/engines/test_burn_rate.py#L72)):
+- `mean_baseline` = **25.000đ**; `huber_daily_trend` = **22.583đ** (khi chuỗi bắt đầu ở 50.000đ).
+- Cả hai mức 50.000 và 0 đều cách xa đường trung tâm nên Huber hạ trọng số cả hai phía; ngoài ra backtest 6 SV trên seed ([evaluate_burn_rate.py](../scripts/evaluate_burn_rate.py)) vẫn cho kết quả Huber có MAE trung bình tốt nhất nên giữ làm mặc định và ghi nhận rõ đây là **hạn chế đã biết**.
 </details>
 
 **Q4.9 [Kỹ thuật]** `ewm(span=7, adjust=False)` dùng hệ số α bằng bao nhiêu? Viết công thức cập nhật.
 <details><summary>Đáp án</summary>
 
-α = 2 / (span + 1) = **0,25**. Công thức: `s_t = 0,25·x_t + 0,75·s_{t−1}`. Ngày càng gần đây thì trọng số càng lớn.
+α = 2 / (span + 1) = **0,25** (với `EWM_SPAN_DAYS = 7` tại [burn_rate_engine.py:33](../apps/finance/engines/burn_rate_engine.py#L33), tính tại [burn_rate_engine.py:397](../apps/finance/engines/burn_rate_engine.py#L397)). Công thức: `s_t = 0,25·x_t + 0,75·s_{t−1}`. Ngày càng gần `reference_date` thì trọng số càng lớn.
 </details>
 
 **Q4.10 [Thiết kế]** Backtest chia 23 ngày để ước lượng và 7 ngày để kiểm tra. Nó đo cái gì? Vì sao không đo trên chính dữ liệu đã dùng để ước lượng? MAPE có điểm yếu gì?
 <details><summary>Đáp án</summary>
 
-- Backtest đo **khả năng dự báo tương lai**. Đo trên dữ liệu đã thấy sẽ cho kết quả lạc quan giả.
-- MAE = trung bình |dự báo − thực tế|, tính bằng đồng.
-- MAPE tính theo % và **bùng nổ khi giá trị thực gần 0**, mà sinh viên có nhiều ngày chi 0đ. Vì vậy MAE là chỉ số chính.
+Cài đặt trong `evaluate_backtest()` ([evaluate_burn_rate.py:116](../scripts/evaluate_burn_rate.py#L116)):
+- Backtest đo **khả năng dự báo trên tương lai chưa thấy** (walk-forward 23/7). Đo trên chính dữ liệu train sẽ lạc quan giả (in-sample).
+- MAE = trung bình `|dự báo − thực tế|`, tính bằng đồng trên đủ 7 ngày test.
+- MAPE chia cho giá trị thực nên **bùng nổ hoặc chia cho 0** khi gặp ngày chi `0đ` (script phải lọc `nonzero_mask` khi tính MAPE và giữ MAE làm thước đo chính).
 </details>
 
 **Q4.11 [Biên]** Vì sao `days_until_exhaustion` dùng `floor` mà không dùng `round`?
 <details><summary>Đáp án</summary>
 
-Để thận trọng: không "hứa" thêm một ngày mà tiền thực ra không đủ cho trọn ngày đó.
+Thực hiện bằng phép chia nguyên `int(self._available_balance // daily_burn_dec)` ([burn_rate_engine.py:508](../apps/finance/engines/burn_rate_engine.py#L508)): thận trọng để không "hứa" thêm một ngày mà tiền thực ra không đủ tiêu cho trọn ngày đó.
 </details>
 
 ### 2.5. Spending Anomaly Detector
@@ -679,14 +682,16 @@ Chạy nhanh (~1 giây cho toàn bộ `tests/engines/` gồm 21 case không gắ
 **Q10.2 [Kỹ thuật]** `@pytest.mark.parametrize` giúp gì? Cho ví dụ trong module này.
 <details><summary>Đáp án</summary>
 
-Một hàm test chạy với nhiều bộ input, và mỗi bộ được báo cáo riêng. Ví dụ `test_edge_statuses` với 4 tình huống: 1 giao dịch, số dư 0, số dư khả dụng âm, không có chi biến đổi.
+Một hàm test chạy với nhiều bộ input, và mỗi bộ được báo cáo riêng:
+- `test_invalid_rows_raise` ([test_validation.py:132](../tests/engines/test_validation.py#L132)): 11 case input lỗi ở Pha 1.
+- `test_edge_statuses` ([test_burn_rate.py:173-264](../tests/engines/test_burn_rate.py#L173-L264)): 6 kịch bản biên của `BurnRateForecaster` (1 giao dịch, số dư 0, số dư khả dụng âm, chỉ có chi cố định, vượt 365 ngày, Huber fallback).
 </details>
 
 **Q10.3 [Mục đích]** "Tái lập" trong dự án này nghĩa là gì cụ thể? Cần những điều kiện nào?
 <details><summary>Đáp án</summary>
 
-- Cùng seed (`--seed 221`), cùng `reference_date`, cùng phiên bản engine (`meta.version`) thì phải ra cùng output.
-- Điều kiện: engine không gọi `date.today()`; output được sắp xếp (`sorted`); mọi chỗ ngẫu nhiên đều cố định `random_state`.
+- Cùng seed (`--seed 221` trong `seed_data` và [evaluate_burn_rate.py](../scripts/evaluate_burn_rate.py)), cùng `reference_date`, cùng `meta.version` thì output giống hệt 100% (`test_deterministic`, [test_burn_rate.py:331](../tests/engines/test_burn_rate.py#L331)).
+- Điều kiện: engine không gọi `date.today()` (truyền `reference_date` qua constructor); Repository sắp xếp cố định (`order_by("transaction_date", "id")`, [transaction_repo.py:133](../apps/finance/repositories/transaction_repo.py#L133)); mọi chỗ ngẫu nhiên đều cố định seed.
 </details>
 
 **Q10.4 [Biên]** `test_stability_shuffle_and_append_normal` kiểm tra tính chất gì?

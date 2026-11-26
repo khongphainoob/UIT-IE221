@@ -107,8 +107,63 @@ AnalysisResult (frozen=True, slots=True)
   - `available_balance <= 0` -> `NON_POSITIVE_BALANCE` (`predicted_exhaustion_date = reference_date`, `recommended_daily_limit = 0`).
   - `daily_burn_rate <= 0` -> `ZERO_BURN` (`predicted_exhaustion_date = null`, vẫn tính `recommended_daily_limit`).
   - `days_until_exhaustion > 365` -> `OK` + warning `"beyond_horizon"` (`predicted_exhaustion_date = null`).
-- **Ví dụ JSON**:
-  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 2)`
+- **Ví dụ JSON** (output chạy thật từ SV `24520001` trên `data/uit_student_expenses_dataset.csv` tại `reference_date = 2026-11-23`, `current_balance = 2.500.000đ`, `pending_fixed_bills = 0đ`, tách 3 danh mục có `RecurringBill`):
+
+```json
+{
+  "status": "OK",
+  "meta": {
+    "engine": "burn_rate_forecaster",
+    "version": "2.0.0",
+    "method": "huber_daily_trend",
+    "params": {
+      "lookback_days": 30,
+      "min_days_observed": 7,
+      "min_active_days": 3,
+      "huber_min_days": 14,
+      "ewm_span": 7,
+      "max_forecast_horizon_days": 365,
+      "safety_buffer": 0,
+      "n_fixed_categories": 3
+    },
+    "reference_date": "2026-11-23",
+    "window_start": "2026-10-25",
+    "window_end": "2026-11-23",
+    "n_input_rows": 99,
+    "warnings": []
+  },
+  "current_balance": 2500000,
+  "pending_fixed_bills": 0,
+  "available_balance": 2500000,
+  "days_observed": 30,
+  "active_spending_days": 29,
+  "daily_burn_rate": 147870,
+  "fixed_costs_in_window": 1575000,
+  "method_comparison": {
+    "mean_baseline": 283733,
+    "ewm_baseline": 567892,
+    "huber_daily_trend": 147870,
+    "linear_daily_trend": 429630
+  },
+  "days_until_exhaustion": 16,
+  "predicted_exhaustion_date": "2026-12-09",
+  "remaining_days_in_month": 8,
+  "recommended_daily_limit": 312500,
+  "is_burn_rate_critical": false,
+  "daily_trend": [
+    {"date": "2026-11-19", "daily_variable": 137000, "ewm_7": 137437},
+    {"date": "2026-11-20", "daily_variable": 0, "ewm_7": 103077},
+    {"date": "2026-11-21", "daily_variable": 1334000, "ewm_7": 410808},
+    {"date": "2026-11-22", "daily_variable": 1563000, "ewm_7": 698856},
+    {"date": "2026-11-23", "daily_variable": 175000, "ewm_7": 567892}
+  ],
+  "assumptions": [
+    "Chuỗi ngày tính theo múi giờ Việt Nam, đã tách 1,575,000đ chi cố định và trừ 0đ hóa đơn đang chờ vào số dư khả dụng.",
+    "Phương pháp 'huber_daily_trend' đo tốc độ chi sinh hoạt điển hình trên 30 ngày quan sát (khoản mua lớn đột biến do bộ phát hiện bất thường cảnh báo riêng)."
+  ]
+}
+```
+*(Ghi chú: `daily_trend` thực tế trả đủ 14 ngày gần nhất `2026-11-10..2026-11-23`; bảng trên trích 5 ngày cuối để minh họa gọn).*
 
 ---
 

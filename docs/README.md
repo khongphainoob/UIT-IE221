@@ -27,6 +27,7 @@ Tài liệu đặc tả yêu cầu, sơ đồ thiết kế (Draw.io / PNG / PDF)
 | **[`report_draft_ie221.md`](report_draft_ie221.md)** | Khung nội dung dự thảo báo cáo đồ án môn học IE221. |
 | **[`analytics_engine_plan_w4.md`](analytics_engine_plan_w4.md)** | Kế hoạch Module 5 (W4.01–W4.04): gap analysis engine hiện tại, chiến lược kỹ thuật Python/framework, contract engine, Burn-Rate, Anomaly, Health Score, 6 Analytics API và 15 case study. |
 | **[`analytics_engine_contracts.md`](analytics_engine_contracts.md)** | Contract dữ liệu Module 5 (đầu ra W4.01): quy chuẩn input `validate_transactions`, `AnalysisStatus`, `EngineMeta`, `AnalysisResult`, đặc tả 3 engine và quy tắc versioning. |
+| **[`analytics_engine_explained.md`](analytics_engine_explained.md)** | Giải trình kỹ thuật chi tiết Module 5 (Block Model, công thức 4 phương pháp Burn-Rate, bảng backtest MAE/MAPE thật, case study kiểm chứng và giới hạn thuật toán). |
 | **[`handoff_gemini_m5_analytics.md`](handoff_gemini_m5_analytics.md)** | Bàn giao Module 5 cho agent Gemini: prompt khởi động, luật cứng, sự thật đã kiểm chứng, 6 pha (kể cả dữ liệu thật Berka/IBM), chuẩn giải thích, mẫu báo cáo, các bẫy thường gặp. |
 | **[`m5_question_bank.md`](m5_question_bank.md)** | Bộ câu hỏi hiểu sâu Module 5 (Block Model, PRIMM, Bloom, Socratic): 90 câu kèm đáp án đã tính kiểm chứng, mẫu prompt hỏi AI, bài tập PRIMM, checklist tự đánh giá. |
 | **[`demo_script_8_plus_8.md`](demo_script_8_plus_8.md)** | Kịch bản demo trực tiếp API, Dashboard và kịch bản kiểm thử 8+8. |
