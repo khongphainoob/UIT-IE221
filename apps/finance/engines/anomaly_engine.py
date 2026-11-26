@@ -8,11 +8,11 @@ from decimal import Decimal
 from typing import Any, Dict, List, Tuple
 import numpy as np
 import pandas as pd
-from apps.finance.engines.base_analyzer import BaseFinancialAnalyzer
+from apps.finance.engines.base_analyzer import LegacyAnalyzer
 from apps.finance.engines.model_registry import MLModelRegistry
 
 
-class AnomalyDetectionEngine(BaseFinancialAnalyzer):
+class AnomalyDetectionEngine(LegacyAnalyzer):
     """
     Module Ăn Điểm 2: Spending Anomaly Detector (`AnomalyDetectionEngine` / `SpendingAnomalyDetector`).
     Chỉ thực hiện Suy luận thời gian thực (Real-time Inference):

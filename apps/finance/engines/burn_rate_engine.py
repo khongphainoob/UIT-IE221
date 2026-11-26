@@ -10,11 +10,11 @@ from decimal import Decimal
 from typing import Any, Dict, List, Optional
 import numpy as np
 import pandas as pd
-from apps.finance.engines.base_analyzer import BaseFinancialAnalyzer
+from apps.finance.engines.base_analyzer import LegacyAnalyzer
 from apps.finance.engines.model_registry import MLModelRegistry
 
 
-class BurnRateAnalyzer(BaseFinancialAnalyzer):
+class BurnRateAnalyzer(LegacyAnalyzer):
     """
     Module Ăn Điểm 1: Smart Burn-Rate Forecaster (`BurnRateAnalyzer` / `BurnRateForecaster`).
     Đóng gói thuộc tính nội bộ: `_daily_burn_rate`, `_safety_threshold`, `_current_balance`.

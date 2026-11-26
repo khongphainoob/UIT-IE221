@@ -7,7 +7,7 @@ from decimal import Decimal
 from typing import Any, Dict, List
 import numpy as np
 import pandas as pd
-from apps.finance.engines.base_analyzer import BaseFinancialAnalyzer
+from apps.finance.engines.base_analyzer import LegacyAnalyzer
 from apps.finance.engines.burn_rate_engine import BurnRateAnalyzer
 from apps.finance.engines.model_registry import MLModelRegistry
 
@@ -61,7 +61,7 @@ class EmergencyEndOfMonthStrategy(SavingStrategy):
         }
 
 
-class RiskClassifier(BaseFinancialAnalyzer):
+class RiskClassifier(LegacyAnalyzer):
     """
     Module Ăn Điểm 3: Phân loại Rủi ro Vỡ Ngân sách Cuối tháng (`RiskClassifier`).
     - Nạp `RandomForestClassifier` 1 lần qua `MLModelRegistry` (Singleton Pattern).

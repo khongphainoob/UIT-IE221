@@ -1,0 +1,139 @@
+"""Contract dữ liệu dùng chung (đầu vào, trạng thái, metadata, kết quả) cho Module 5 Analytics.
+
+Mọi module trong `apps/finance/engines/` đều là Python thuần (không phụ thuộc Django/DRF)
+và giao tiếp qua các contract bất biến định nghĩa tại đây.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, fields, is_dataclass
+from datetime import date, datetime
+from decimal import Decimal, ROUND_HALF_UP
+from enum import Enum
+from types import MappingProxyType
+from typing import Any, Final, Mapping, Protocol, runtime_checkable
+from zoneinfo import ZoneInfo
+
+# Múi giờ mặc định của ứng dụng được truyền tường minh qua constructor thay vì đọc settings.
+VN_TZ: Final[ZoneInfo] = ZoneInfo("Asia/Ho_Chi_Minh")
+
+
+class AnalysisStatus(str, Enum):
+    """Trạng thái chuẩn hóa kết quả phân tích của mọi Engine tài chính.
+
+    Vì sao kế thừa `(str, Enum)`:
+        1. Giá trị vừa là `Enum` vừa là `str`, nên `json.dumps()` xử lý trực tiếp
+           và phép so sánh `AnalysisStatus.OK == "OK"` cho `True`.
+        2. Thay thế các "chuỗi ma thuật" viết tay dễ gõ sai; IDE gợi ý tên và kiểm tra kiểu tĩnh.
+    Ý nghĩa từng trạng thái:
+        - `OK`: đủ dữ liệu và phép tính hợp lệ.
+        - `INSUFFICIENT_DATA`: dữ liệu rỗng hoặc chưa đạt ngưỡng tối thiểu để kết luận.
+        - `ZERO_BURN`: không phát sinh chi tiêu biến đổi trong cửa sổ phân tích.
+        - `NON_POSITIVE_BALANCE`: số dư khả dụng <= 0 nên không thể dự báo số ngày trụ tiếp.
+    """
+
+    OK = "OK"
+    INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
+    ZERO_BURN = "ZERO_BURN"
+    NON_POSITIVE_BALANCE = "NON_POSITIVE_BALANCE"
+
+
+@runtime_checkable
+class ModelProvider(Protocol):
+    """Giao diện trừu tượng (Protocol) cung cấp mô hình ML đã lưu trên đĩa.
+
+    Vì sao dùng `typing.Protocol`:
+        Engine chỉ phụ thuộc vào hành vi `get_model(model_name)` thay vì phụ thuộc cứng
+        vào lớp `ModelRegistry` cụ thể. Khi viết unit test, có thể truyền vào một
+        `FakeModelProvider` nhẹ mà không cần đọc file `.joblib` thật hay đụng Django.
+    """
+
+    def get_model(self, model_name: str) -> Any:
+        """Trả về mô hình ứng với `model_name`."""
+        ...
+
+
+def _serialize_contract_value(value: Any) -> Any:
+    """Chuyển đệ quy giá trị contract thành dạng an toàn cho JSON (`dict`, `list`, nguyên thủy).
+
+    Vì sao:  `json.dumps()` chuẩn của Python không serialize được `date`, `Decimal`,
+             `MappingProxyType` hay `dataclass`; tiền VNĐ cần làm tròn tới đồng nguyên.
+    Quy tắc:
+        - `Enum` -> `.value` (kiểm tra trước `str`).
+        - `bool` -> giữ nguyên (kiểm tra trước `int` vì `bool` là lớp con của `int`).
+        - `datetime` -> chuỗi ISO-8601 (kiểm tra trước `date` vì `datetime` là lớp con của `date`).
+        - `date` -> chuỗi ISO-8601 `YYYY-MM-DD`.
+        - `Decimal` -> `int` làm tròn `ROUND_HALF_UP` (VNĐ không có xu).
+        - `dataclass` -> `dict` đệ quy theo từng trường.
+        - `Mapping` (gồm `MappingProxyType`) -> `dict`.
+        - `tuple` / `list` / `frozenset` -> `list`.
+    """
+    if isinstance(value, Enum):
+        return value.value
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, datetime):
+        return value.isoformat()
+    if isinstance(value, date):
+        return value.isoformat()
+    if isinstance(value, Decimal):
+        return int(value.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    if is_dataclass(value) and not isinstance(value, type):
+        return {
+            field_info.name: _serialize_contract_value(getattr(value, field_info.name))
+            for field_info in fields(value)
+        }
+    if isinstance(value, Mapping):
+        return {str(key): _serialize_contract_value(val) for key, val in value.items()}
+    if isinstance(value, (tuple, list, frozenset)):
+        return [_serialize_contract_value(item) for item in value]
+    return value
+
+
+@dataclass(frozen=True, slots=True)
+class EngineMeta:
+    """Siêu dữ liệu giải trình đi kèm mọi kết quả phân tích (tái lập & minh bạch ngưỡng).
+
+    Vì sao dùng `@dataclass(frozen=True, slots=True)`:
+        - `frozen=True`: kết quả và metadata bất biến sau khi tạo, tầng View không sửa nhầm
+          và trong test có thể so sánh `==` trực tiếp.
+        - `slots=True`: loại bỏ `__dict__` để chặn thêm thuộc tính lạ lúc chạy và tiết kiệm RAM.
+        - `MappingProxyType` cho `params`: bịt lỗ hổng "bất biến nông" của `frozen=True`,
+          ngăn việc gán `meta.params["k"] = ...` làm biến đổi dict bên trong.
+    """
+
+    engine: str
+    version: str
+    method: str
+    params: Mapping[str, Any]
+    reference_date: date
+    window_start: date | None
+    window_end: date | None
+    n_input_rows: int
+    warnings: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.params, MappingProxyType):
+            object.__setattr__(self, "params", MappingProxyType(dict(self.params)))
+        object.__setattr__(self, "warnings", tuple(self.warnings))
+
+    def to_dict(self) -> dict[str, Any]:
+        """Chuyển `EngineMeta` thành dictionary an toàn cho `json.dumps()`."""
+        return _serialize_contract_value(self)
+
+
+@dataclass(frozen=True, slots=True)
+class AnalysisResult:
+    """Lớp contract kết quả cơ sở mà mọi kết quả engine con đều kế thừa.
+
+    Vì sao:  Đảm bảo mọi engine luôn trả tối thiểu `status` (Enum chuẩn) và `meta`
+             (phiên bản, phương pháp, tham số, cảnh báo) cùng hàm `to_dict()` thống nhất.
+    Input:   `status` (`AnalysisStatus`) và `meta` (`EngineMeta`).
+    Output:  Đối tượng bất biến; gọi `.to_dict()` để xuất `dict` JSON-safe cho API/export/log.
+    """
+
+    status: AnalysisStatus
+    meta: EngineMeta
+
+    def to_dict(self) -> dict[str, Any]:
+        """Serialize đệ quy kết quả phân tích sang dictionary an toàn cho JSON."""
+        return _serialize_contract_value(self)
