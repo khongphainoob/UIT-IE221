@@ -151,13 +151,84 @@ Xem bộ câu hỏi & đáp án có dẫn chứng `file:dòng` tại [m5_questio
 
 ---
 
-## 4. Spending Anomaly Detector (W4.03 — Pha 3)
-`TODO (triển khai ở Pha 3)`
+## 4. Spending Anomaly Detector (`SpendingAnomalyDetector` — W4.03)
 
-## 5. Financial Health Score (W4.03 — Pha 3)
-`TODO (triển khai ở Pha 3)`
+### 4.1. Bài toán & Hạn chế của phiên bản cũ
+Phát hiện các khoản chi tiêu biến đổi tăng đột biến để cảnh báo sớm cho sinh viên, kèm lý do dễ hiểu (đại lượng so sánh, ngưỡng vượt). Phiên bản cũ mắc 3 lỗi nghiêm trọng:
+- Dùng `IsolationForest` 1 chiều không đóng góp thêm thông tin ngoài IQR và gắn cờ cả khoản `5.000đ` (F2/G2).
+- So sánh chung toàn bộ danh mục khiến học phí hay phụ kiện công nghệ bị gắn cờ oan khi đứng cạnh tiền cơm `39.000đ` (G8).
+- Dùng mean/std cổ điển với `ddof=0`: vừa bị hiện tượng *masking (che lấp)* khi có nhiều khoản bất thường (F8), vừa bị chặn trên `|z| <= sqrt(n - 1)` nên mọi nhóm `n <= 7` không bao giờ chạm ngưỡng `2.5` (F5).
 
-## 6. Tổng hợp Case Study (CS01–CS06 xong; CS07–CS15 ở Pha 3–5)
+### 4.2. Nhóm so sánh & Luồng xử lý (vector hóa hoàn toàn)
+
+```text
+records ──► validate_transactions ──► preprocess (lọc <= ref, tách bỏ is_fixed)
+        ──► Phân cấp nhóm bằng groupby().transform("count"):
+              ├─ n_category >= 8      ──► comparison_group = "category"
+              ├─ ngược lại n_user>=20 ──► comparison_group = "user_all"
+              └─ ít hơn nữa           ──► INSUFFICIENT_DATA (không gắn cờ)
+        ──► Vector hóa median, MAD, Q1, Q3, upper_fence = Q3 + 1.5 * IQR
+        ──► Luật gắn cờ (chỉ đuôi trên):
+              ├─ MAD > 0:  M >= 3.5  AND  x > upper_fence  AND  x >= 100.000đ
+              └─ MAD == 0: x > upper_fence  AND  x >= 3 * median  AND  x >= 100.000đ (+ mad_zero_fallback)
+        ──► Sinh câu reason tiếng Việt + sắp xếp (transaction_date, id)
+```
+
+### 4.3. Công thức thống kê & Ví dụ tính tay
+- **Modified Z-Score** (Iglewicz & Hoaglin, 1993):
+  $$M_i = \frac{0{,}6745 \cdot (x_i - \text{median})}{\text{MAD}}, \qquad \text{MAD} = \text{median}(|x_j - \text{median}|)$$
+  Hằng `0,6745` là phân vị `75%` của phân phối chuẩn tắc, giúp `MAD / 0,6745` tương đương độ lệch chuẩn `sigma` khi dữ liệu chuẩn; ngưỡng `3,5` chuẩn hóa khả năng bắt ngoại lai kể cả khi nhiều outlier xuất hiện cùng lúc.
+- **Ví dụ F8 (chống masking, test `test_masking_three_outliers_still_flagged`)**:
+  - 14 khoản cơm `[35..48k]` + 3 khoản bất thường `[900k, 950k, 1.000k]`:
+  - `median = 43.000đ`, `MAD = 4.000đ`, `Q3 = 48.000đ`, `Q1 = 39.000đ`, `upper_fence = 59.000đ`.
+  - Z-score cổ điển (`ddof=0`) của 3 khoản trên chỉ đạt `2,01 / 2,16 / 2,30` (đều `< 2,5`, lọt hết).
+  - Robust Z đạt `144,5 / 152,9 / 161,4` và đều `> 59.000đ`, `>= 100.000đ` → **bắt trọn cả 3**.
+
+### 4.4. Kết quả chạy thật trên 6 SV seed (18 nhãn `INTENTIONAL_ANOMALY`)
+
+Lệnh chạy:
+```powershell
+.\.venv\Scripts\python.exe -X utf8 scripts/evaluate_anomaly_seed.py
+```
+
+| SV | EXPENSE | Biến đổi xét | Nhãn thật | Cờ hệ thống | TP | FP | FN | Precision | Recall |
+| :-- | --: | --: | --: | --: | --: | --: | --: | --: | --: |
+| 24520001 | 195 | 156 | 5 | 5 | 5 | 0 | 0 | 1.000 | 1.000 |
+| 24520002 | 160 | 138 | 1 | 1 | 1 | 0 | 0 | 1.000 | 1.000 |
+| 24520003 | 161 | 144 | 3 | 3 | 3 | 0 | 0 | 1.000 | 1.000 |
+| 24520004 | 161 | 139 | 5 | 5 | 5 | 0 | 0 | 1.000 | 1.000 |
+| 24520005 | 161 | 143 | 3 | 4 | 3 | 1 | 0 | 0.750 | 1.000 |
+| 24520006 | 160 | 141 | 1 | 2 | 1 | 1 | 0 | 0.500 | 1.000 |
+| **Tổng (6 SV)** | **998** | **861** | **18** | **20** | **18** | **2** | **0** | **0.9000** | **1.0000** |
+
+`Precision = 0.9000 (18/20)`, `Recall = 1.0000 (18/18)`, `F1 = 0.9474`.
+- **Phân tích 2 cờ sai (False Positives)**:
+  1. `[24520005]` `117.000đ` danh mục `Giao lưu, CLB & Sự kiện UIT` (median `75.000đ`, rào IQR `106.000đ`, `M=4.05`): nằm sát biên trên `min_amount = 100.000đ`.
+  2. `[24520006]` `104.000đ` danh mục có `< 8` mẫu nên rơi về `user_all` (median `36.000đ`, rào IQR `81.000đ`, `M=4.17`).
+- **Giới hạn**: chưa xét thời điểm giao dịch (đêm khuya) hay tần suất liên tiếp nhiều lần trong ngày; danh mục `< 8` mẫu phải so với mặt bằng chung `user_all`.
+
+---
+
+## 5. Financial Health Score (`FinancialHealthScorer` — W4.03)
+
+### 5.1. Thiết kế 5 thành phần (tính riêng tháng của `reference_date`)
+Khắc phục lỗi G3 (code cũ cộng 60 ngày chi `17.688.000đ` chia cho ngân sách 1 tháng `4.500.000đ` ra `3,93`), `FinancialHealthScorer` chỉ lọc giao dịch trong tháng của `reference_date` và nhận `days_until_exhaustion` từ `BurnRateForecaster` thông qua `AnalyticsService`:
+
+| Thành phần | Trọng số | Công thức quy đổi 0..100 | Khi thiếu dữ liệu |
+| :--- | :-: | :--- | :--- |
+| `budget_pace` | 30% | `pace = spent_mtd / (budget * day / days_in_month)`; `<= 1 -> 100`, tuyến tính về `0` tại `pace = 2` | Loại + chuẩn hóa lại trọng số, ghi warning `missing_monthly_budget` |
+| `runway` | 30% | `min(days_until_exhaustion / remaining_days, 1) * 100`; `NON_POSITIVE_BALANCE -> 0` | Loại + chuẩn hóa lại, ghi `missing_runway_forecast` |
+| `essential_mix` | 20% | `<= 30%` không thiết yếu -> `100`, tuyến tính về `0` tại `>= 70%` | Loại + chuẩn hóa lại khi chưa có chi tháng |
+| `anomaly_rate` | 10% | `100 * (1 - min(anomaly_rate / 0.10, 1))` | Loại + chuẩn hóa lại khi chưa có chi tháng |
+| `cashflow` | 10% | `(income_mtd - spent_mtd) / income_mtd` kẹp `[-1, 0.2]` ánh xạ tuyến tính `0..100` | Loại + chuẩn hóa lại, ghi `missing_monthly_income` |
+
+- **Dải phân loại (D2)**: `>= 75 -> SAFE` (dùng `BalancedEarlyMonthStrategy`), `50–74 -> WARNING`, `< 50 -> HIGH_RISK_BROKE` (hai mức sau dùng `EmergencyEndOfMonthStrategy` siết hạn mức còn `0.75x`).
+- **Số liệu chạy thật SV `24520001` (`reference_date = 2026-11-23`)**: `budget_pace = 0.0` (chi MTD 8.693.000đ vì chứa các khoản anomaly cuối tháng vượt hạn mức 4.500.000đ), `runway = 100.0`, `essential_mix = 22.15`, `anomaly_rate = 61.54`, `cashflow = 39.58` → Tổng điểm **`45/100` (`HIGH_RISK_BROKE`)**.
+- **Giới hạn**: trọng số `30/30/20/10/10` là heuristic chuyên gia (Q6.4), minh bạch qua `components` breakdown nhưng không tự học từ dữ liệu lịch sử.
+
+---
+
+## 6. Tổng hợp Case Study (CS01–CS12 xong; CS13–CS15 ở Pha 4)
 
 | CS | Tình huống | Kết quả kiểm chứng sau khi sửa (test bảo vệ) |
 | :-: | :--- | :--- |
@@ -167,4 +238,10 @@ Xem bộ câu hỏi & đáp án có dẫn chứng `file:dòng` tại [m5_questio
 | CS04 | Số dư `0`/âm, không chi biến đổi, cạn > 365 ngày | Đúng `NON_POSITIVE_BALANCE`, `ZERO_BURN`, `beyond_horizon` ([test_burn_rate.py:194-298](../tests/engines/test_burn_rate.py#L194-L298)) |
 | CS05 | Giao dịch `2026-11-04T23:30:00Z` (06:30 sáng VN 05/11) | Gom vào ngày `2026-11-05` (`daily_variable=50.000`), `2026-11-04` bằng `0` ([test_burn_rate.py:300](../tests/engines/test_burn_rate.py#L300)) |
 | CS06 | 30 × 50k + spike 1.500.000đ ngày 16 | `huber_daily_trend=50.000đ`, `linear=104.839đ`, `mean=100.000đ` ([test_burn_rate.py:153](../tests/engines/test_burn_rate.py#L153)) |
-| CS07–CS15 | Anomaly, Health Score, Scan, IDOR, Export | `TODO (Pha 3–5)` |
+| CS07 | 14 khoản 35–48k + 3 khoản 900k/950k/1tr (z thường < 2,5) | Robust M = `144.5 / 152.9 / 161.4`, rào IQR `59.000đ` → bắt cả 3; nhóm n <= 7 trả `INSUFFICIENT_DATA` ([test_anomaly_detector.py:69-133](../tests/engines/test_anomaly_detector.py#L69-L133)) |
+| CS08 | 15 bữa cơm cố định 40.000đ (MAD = 0) + khoản 200.000đ | Kích hoạt luật dự phòng `x > 40k AND x >= 3*40k AND x >= 100k`, ghi warning `mad_zero_fallback` ([test_anomaly_detector.py:135](../tests/engines/test_anomaly_detector.py#L135)) |
+| CS09 | Học phí ~800k đứng cạnh tiền cơm ~40k | Nhóm so sánh theo danh mục giúp giao dịch 1.050.000đ học phí không bị gắn cờ oan ([test_anomaly_detector.py:91](../tests/engines/test_anomaly_detector.py#L91)) |
+| CS10 | IsolationForest 1 chiều gắn cờ khoản 5.000đ | Gỡ IF 1 chiều, đặt ngưỡng sàn `100.000đ` + chỉ xét đuôi trên ([test_anomaly_detector.py:170](../tests/engines/test_anomaly_detector.py#L170)) |
+| CS11 | Tháng trước chi lớn nhưng tháng này chi tiết kiệm | `FinancialHealthScorer` lọc đúng tháng của `reference_date` (`budget_pace = 100.0`) ([test_health_score.py:101](../tests/engines/test_health_score.py#L101)) |
+| CS12 | Gọi POST quét anomaly 2 lần liên tiếp | `scan_anomalies` idempotent: lần 2 `newly_flagged = []`, tổng alert vẫn giữ `1` ([test_analytics_engine.py:69](../tests/test_analytics_engine.py#L69)) |
+| CS13–CS15 | Bảo mật IDOR, chống CSV injection, cô lập API/Export | `TODO (Pha 4–5)` |

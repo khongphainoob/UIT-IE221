@@ -188,8 +188,71 @@ AnalysisResult (frozen=True, slots=True)
 - **Bảng trạng thái**:
   - Nhóm danh mục `< 8` mẫu và tổng giao dịch biến đổi `< 20` -> `INSUFFICIENT_DATA`, `anomaly_count = 0`.
   - Khi `MAD == 0` -> áp dụng luật dự phòng (`x > Q3 + 1.5*IQR` và `x >= 3 * median` và `x >= min_amount`), `status = OK` + warning `"mad_zero_fallback"`.
-- **Ví dụ JSON**:
-  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 3)`
+- **Ví dụ JSON** (output chạy thật từ SV `24520001` trên `data/uit_student_expenses_dataset.csv` tại `reference_date = 2026-11-23`, tổng 195 khoản `EXPENSE`, tách 39 giao dịch thuộc 3 danh mục cố định -> xét 156 khoản biến đổi):
+
+```json
+{
+  "status": "OK",
+  "meta": {
+    "engine": "spending_anomaly_detector",
+    "version": "2.0.0",
+    "method": "robust_z+iqr",
+    "params": {
+      "z_threshold": 3.5,
+      "iqr_k": 1.5,
+      "min_amount": 100000,
+      "min_group_size": 8,
+      "min_user_fallback_size": 20,
+      "median_multiple": 3.0,
+      "modified_z_scale": 0.6745,
+      "n_fixed_categories": 3
+    },
+    "reference_date": "2026-11-23",
+    "window_start": "2026-09-25",
+    "window_end": "2026-11-23",
+    "n_input_rows": 156,
+    "warnings": []
+  },
+  "total_analyzed": 156,
+  "anomaly_count": 5,
+  "groups": [
+    {
+      "category": "Giải trí & Trà sữa",
+      "n": 32,
+      "median": 49500,
+      "mad": 12000,
+      "q1": 40750,
+      "q3": 81500,
+      "upper_fence": 142625,
+      "comparison_group": "category"
+    },
+    {
+      "category": "Ăn uống Làng Đại học",
+      "n": 63,
+      "median": 39000,
+      "mad": 9000,
+      "q1": 28500,
+      "q3": 47500,
+      "upper_fence": 76000,
+      "comparison_group": "category"
+    }
+  ],
+  "anomalies": [
+    {
+      "id": "24520001-10",
+      "amount": 1450000,
+      "category": "Giải trí & Trà sữa",
+      "transaction_date": "2026-11-22T19:35:00+07:00",
+      "robust_z": 78.72,
+      "anomaly_score": 78.72,
+      "upper_fence": 142625,
+      "comparison_group": "category",
+      "reason": "Khoản 1,450,000đ gấp 29.3 lần trung vị danh mục 'Giải trí & Trà sữa' (49,500đ), vượt ngưỡng IQR 142,625đ (M=78.7 >= 3.5)."
+    }
+  ]
+}
+```
+*(Ghi chú: Bảng `groups` thực tế trả đủ 6 danh mục và `anomalies` trả đủ 5 khoản bất thường của SV `24520001`; trên đây trích mẫu tiêu biểu).*
 
 ---
 
@@ -218,8 +281,90 @@ AnalysisResult (frozen=True, slots=True)
 - **Bảng trạng thái**:
   - Thiếu dữ liệu cho một thành phần (vd chưa đặt ngân sách tháng) -> loại thành phần đó, chuẩn hóa lại trọng số còn lại về tổng `1.0`, ghi warning vào `meta.warnings`.
   - Chưa có giao dịch nào trong tháng của `reference_date` -> `INSUFFICIENT_DATA` (với `runway`/`budget_pace` tính trên phần khả dụng hoặc warning tương ứng).
-- **Ví dụ JSON**:
-  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 3)`
+- **Ví dụ JSON** (output chạy thật từ SV `24520001` tại `reference_date = 2026-11-23`, ngân sách tháng 4.500.000đ, thu nhập MTD 5.700.000đ, runway 16 ngày từ `BurnRateForecaster`):
+
+```json
+{
+  "status": "OK",
+  "meta": {
+    "engine": "financial_health_scorer",
+    "version": "2.0.0",
+    "method": "weighted_health_score",
+    "params": {
+      "weights": {
+        "budget_pace": 0.3,
+        "runway": 0.3,
+        "essential_mix": 0.2,
+        "anomaly_rate": 0.1,
+        "cashflow": 0.1
+      },
+      "safe_min_score": 75,
+      "warning_min_score": 50
+    },
+    "reference_date": "2026-11-23",
+    "window_start": "2026-11-01",
+    "window_end": "2026-11-23",
+    "n_input_rows": 78,
+    "warnings": []
+  },
+  "financial_health_score": 45,
+  "risk_level": "HIGH_RISK_BROKE",
+  "components": [
+    {
+      "name": "budget_pace",
+      "raw_value": 2.5197,
+      "score": 0.0,
+      "weight": 0.3,
+      "weighted_contribution": 0.0,
+      "description": "Tiến độ chi MTD 8,693,000đ so với mức phân bổ ngày 23/30 (pace=2.52)."
+    },
+    {
+      "name": "runway",
+      "raw_value": 2.0,
+      "score": 100.0,
+      "weight": 0.3,
+      "weighted_contribution": 30.0,
+      "description": "Ví dự kiến trụ được 16 ngày / 8 ngày còn lại trong tháng."
+    },
+    {
+      "name": "essential_mix",
+      "raw_value": 0.6114,
+      "score": 22.15,
+      "weight": 0.2,
+      "weighted_contribution": 4.43,
+      "description": "Tỷ trọng chi không thiết yếu tháng này đạt 61.1%."
+    },
+    {
+      "name": "anomaly_rate",
+      "raw_value": 0.0385,
+      "score": 61.54,
+      "weight": 0.1,
+      "weighted_contribution": 6.15,
+      "description": "Tỷ lệ giao dịch bất thường trong tháng là 3.8% (3/78 giao dịch)."
+    },
+    {
+      "name": "cashflow",
+      "raw_value": -0.5251,
+      "score": 39.58,
+      "weight": 0.1,
+      "weighted_contribution": 3.96,
+      "description": "Tỷ lệ giữ lại dòng tiền tháng này đạt -52.5% (thu 5,700,000đ vs chi 8,693,000đ)."
+    }
+  ],
+  "spending_structure": {
+    "total_spent": 8693000,
+    "essential_spent": 3378000,
+    "non_essential_spent": 5315000,
+    "essential_percentage": 38.86,
+    "non_essential_percentage": 61.14
+  },
+  "saving_recommendation": {
+    "strategy_mode": "EMERGENCY_SURVIVAL",
+    "title": "Chế độ Tiết kiệm Khẩn cấp Cuối tháng (Siết chi không thiết yếu)",
+    "recommended_daily_cap": 234375
+  }
+}
+```
 
 ---
 

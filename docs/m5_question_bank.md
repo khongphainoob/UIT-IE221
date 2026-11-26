@@ -341,8 +341,9 @@ Thực hiện bằng phép chia nguyên `int(self._available_balance // daily_bu
 **Q5.1 [Dự đoán]** Một nhóm có các khoản (nghìn đồng) `[37, 38, 39, 40, 40, 41, 42, 43, 950]`. Tính median, MAD, M của khoản 950k, Q1, Q3, rào IQR. Khoản đó có bị gắn cờ không?
 <details><summary>Đáp án</summary>
 
+Kiểm chứng trực tiếp tại `test_single_outlier_flagged_with_reason` ([test_anomaly_detector.py:52](../tests/engines/test_anomaly_detector.py#L52)):
 - median = **40.000**; MAD = **2.000**.
-- M = 0,6745 × 910.000 / 2.000 ≈ **306,9**.
+- M = 0,6745 × 910.000 / 2.000 ≈ **306,90**.
 - Q1 = **39.000**; Q3 = **42.000**; rào IQR = 42.000 + 1,5 × 3.000 = **46.500**.
 - **Có cờ**: M ≥ 3,5; số tiền > 46.500; số tiền ≥ 100.000.
 </details>
@@ -362,95 +363,95 @@ Xét n−1 giá trị bằng a và một giá trị bằng a + d.
 - Phương sai = d²(n−1)/n², nên độ lệch chuẩn = d√(n−1)/n.
 - z = [d(n−1)/n] / [d√(n−1)/n] = **√(n−1)**.
 
-Đây là giá trị cực đại (Shiffler, 1988). Ý nghĩa: điểm ngoại lai kéo **cả** trung bình **lẫn** độ lệch chuẩn về phía nó. Hệ quả: n = 3 cho tối đa 1,41; n = 7 cho 2,45; ngưỡng 2,5 vô dụng khi n ≤ 7 (lỗi G8 của code cũ).
+Đây là giá trị cực đại (Shiffler, 1988). Ý nghĩa: điểm ngoại lai kéo **cả** trung bình **lẫn** độ lệch chuẩn về phía nó. Hệ quả: n = 3 cho tối đa 1,41; n = 7 cho 2,45; ngưỡng 2,5 vô dụng khi n ≤ 7 (lỗi G8 của code cũ; được khóa bằng `test_small_sample_never_flags` tại [test_anomaly_detector.py:123](../tests/engines/test_anomaly_detector.py#L123)).
 </details>
 
 **Q5.4 [Mục đích]** Masking (che lấp) là gì? Cho ví dụ có số liệu.
 <details><summary>Đáp án</summary>
 
 - Masking là khi nhiều khoản bất thường cùng kéo trung bình và độ lệch chuẩn lên, khiến chúng "che" cho nhau.
-- Ví dụ đã chạy: 14 khoản 35.000–48.000đ cộng 900k, 950k, 1.000k:
-  - z cổ điển chỉ đạt 2,01 / 2,16 / 2,30, nên **lọt hết** ở ngưỡng 2,5;
-  - robust M đạt 144,5 / 152,9 / 161,4, rào IQR = 59.000, nên **bắt được cả 3**.
+- Kiểm chứng qua `test_masking_three_outliers_still_flagged` ([test_anomaly_detector.py:69](../tests/engines/test_anomaly_detector.py#L69)): 14 khoản 35.000–48.000đ cộng 900k, 950k, 1.000k:
+  - z cổ điển chỉ đạt `2,01 / 2,16 / 2,30`, nên **lọt hết** ở ngưỡng 2,5;
+  - robust M đạt `144,5 / 152,9 / 161,4`, rào IQR = `59.000`, nên **bắt được cả 3** ([anomaly_engine.py:341-347](../apps/finance/engines/anomaly_engine.py#L341-L347)).
 </details>
 
 **Q5.5 [Kỹ thuật]** Hằng số 0,6745 và ngưỡng 3,5 lấy từ đâu?
 <details><summary>Đáp án</summary>
 
-- 0,6745 là phân vị 75% của phân phối chuẩn tắc. Khi dữ liệu có phân phối chuẩn thì MAD ≈ 0,6745·σ, nên nhân với 0,6745 đưa M về cùng thang với z-score.
-- 3,5 là ngưỡng do Iglewicz & Hoaglin (1993) khuyến nghị cho modified z-score.
+- `MODIFIED_Z_SCALE = 0.6745` ([anomaly_engine.py:34](../apps/finance/engines/anomaly_engine.py#L34)) là phân vị 75% của phân phối chuẩn tắc (`MAD ≈ 0,6745·σ`), đưa M về cùng thang với z-score.
+- `DEFAULT_Z_THRESHOLD = 3.5` ([anomaly_engine.py:35](../apps/finance/engines/anomaly_engine.py#L35)) là ngưỡng do Iglewicz & Hoaglin (1993) khuyến nghị và xuất hiện trong `meta.params`.
 </details>
 
 **Q5.6 [Thiết kế]** Vì sao cần **cả** robust z **và** IQR **và** `min_amount`? Đánh đổi là gì?
 <details><summary>Đáp án</summary>
 
-- Hai phương pháp độc lập cùng đồng ý thì ít báo động giả hơn.
-- `min_amount = 100.000` loại bỏ các khoản nhỏ dù có lệch, ví dụ 60.000đ giữa những khoản 10.000đ: bất thường về thống kê nhưng không đáng làm phiền người dùng.
-- Đánh đổi: precision tăng nhưng **recall giảm**, có thể bỏ sót. Precision/recall đo trên seed và dữ liệu IBM cho biết mức đánh đổi thực tế.
+- Cài đặt tại `SpendingAnomalyDetector.compute()` ([anomaly_engine.py:341-347](../apps/finance/engines/anomaly_engine.py#L341-L347)): hai phép kiểm định độc lập cùng đồng ý giúp ít báo động giả hơn.
+- `DEFAULT_MIN_ANOMALY_AMOUNT = 100.000` ([anomaly_engine.py:37](../apps/finance/engines/anomaly_engine.py#L37), `test_below_min_amount_not_flagged` ở [test_anomaly_detector.py:170](../tests/engines/test_anomaly_detector.py#L170)) loại bỏ khoản nhỏ dù có lệch (vd 60k giữa 10k).
+- Đánh đổi: precision tăng (đạt `0.9000` trên seed) nhưng recall có thể giảm nếu khoản bất thường thấp hơn 100k.
 </details>
 
 **Q5.7 [Biên]** MAD = 0 khi nào? Luật dự phòng là gì? Vì sao không dùng meanAD để thay?
 <details><summary>Đáp án</summary>
 
 - MAD = 0 khi **hơn nửa nhóm có cùng một số tiền**, ví dụ cơm 40.000đ mỗi ngày.
-- Luật dự phòng: `x > Q3 + 1,5·IQR` **và** `x ≥ 3 × median` **và** `x ≥ min_amount`, kèm warning `mad_zero_fallback`.
-- Không dùng meanAD vì nó bị chính các ngoại lai kéo lên. Số đã chạy: 3 khoản 0,9–1 triệu chỉ đạt M = 2,88 / 3,04 / 3,21, dưới ngưỡng 3,5, nên bị bỏ sót.
+- Luật dự phòng cài đặt tại [anomaly_engine.py:349-356](../apps/finance/engines/anomaly_engine.py#L349-L356): `x > Q3 + 1,5·IQR` **và** `x ≥ 3 × median` **và** `x ≥ min_amount`, kèm warning `mad_zero_fallback`.
+- Không dùng meanAD vì ngoại lai kéo meanAD lên khiến M chỉ đạt 2,88–3,21 (< 3,5, bỏ sót).
 </details>
 
 **Q5.8 [Dự đoán]** Nhóm gồm 15 khoản 40.000đ và 1 khoản 200.000đ. Có gắn cờ không? Đi qua nhánh code nào?
 <details><summary>Đáp án</summary>
 
-- MAD = 0 nên đi vào nhánh **dự phòng**.
-- Rào IQR = 40.000 (vì Q1 = Q3 = 40.000).
-- 200.000 > 40.000; 200.000 ≥ 3 × 40.000 = 120.000; 200.000 ≥ 100.000.
-- Kết quả: **có cờ**, kèm warning `mad_zero_fallback`.
+Kiểm chứng tại `test_mad_zero_fallback` ([test_anomaly_detector.py:135](../tests/engines/test_anomaly_detector.py#L135)):
+- `MAD = 0` nên đi vào nhánh `flag_mad_zero` ([anomaly_engine.py:349-356](../apps/finance/engines/anomaly_engine.py#L349-L356)).
+- Rào IQR = `40.000`; `200.000 > 40.000`, `200.000 >= 3 × 40.000 = 120.000`, `200.000 >= 100.000`.
+- Kết quả: **có cờ** (`robust_z = None`), kèm warning `mad_zero_fallback`.
 </details>
 
 **Q5.9 [Mục đích]** Vì sao so sánh trong **cùng danh mục**? Lấy số liệu từ seed làm ví dụ.
 <details><summary>Đáp án</summary>
 
-Với SV 24520001, trung vị mỗi khoản: Ăn uống 39.000đ, Học phí & Giáo trình 78.500đ, Mua sắm công nghệ 96.500đ. Nếu so toàn cục thì mọi lần mua sách hay phụ kiện đều trông "bất thường" so với tiền cơm.
+Với SV `24520001` chạy thật qua `SpendingAnomalyDetector`, trung vị từng nhóm: `Ăn uống Làng Đại học` **39.000đ**, `Học phí & Giáo trình` **78.500đ**, `Mua sắm & Phụ kiện Công nghệ` **96.500đ** (chi tiết ở `test_cross_category_no_false_positive`, [test_anomaly_detector.py:91](../tests/engines/test_anomaly_detector.py#L91)). So toàn cục sẽ báo động giả mọi giao dịch mua sách/phụ kiện.
 </details>
 
 **Q5.10 [Biên]** (a) Danh mục có 5 mẫu, user có tổng 25 giao dịch: so với nhóm nào? (b) Danh mục có 5 mẫu, user có tổng 12 giao dịch thì sao?
 <details><summary>Đáp án</summary>
 
-- (a) So với toàn bộ giao dịch của user, `comparison_group = "user_all"`.
-- (b) `INSUFFICIENT_DATA`, **không gắn cờ**. Thà im lặng một cách minh bạch còn hơn gắn cờ bừa.
+Theo phân cấp ở `_annotate_group_stats()` ([anomaly_engine.py:215-249](../apps/finance/engines/anomaly_engine.py#L215-L249)):
+- (a) So với toàn bộ giao dịch biến đổi của user, `comparison_group = "user_all"` (kiểm chứng ở [test_anomaly_detector.py:121](../tests/engines/test_anomaly_detector.py#L121)).
+- (b) `has_enough_data()` trả `False` ([anomaly_engine.py:251](../apps/finance/engines/anomaly_engine.py#L251)) → `INSUFFICIENT_DATA`, **không gắn cờ** ([test_anomaly_detector.py:123](../tests/engines/test_anomaly_detector.py#L123)).
 </details>
 
 **Q5.11 [Phản biện]** "Sao không dùng IsolationForest cho nghe 'AI' hơn?"
 <details><summary>Đáp án</summary>
 
-- Artifact cũ chỉ có 1 đặc trưng là số tiền, và nó gắn cờ cả khoản 5.000đ (F2). Với 1 chiều, IsolationForest không cho thêm thông tin gì so với IQR, lại khó giải thích hơn.
-- Chỉ nên dùng khi có từ 3 đặc trưng trở lên (số tiền, giờ, thứ trong tuần, tần suất danh mục), đủ mẫu, và có script train cùng đánh giá.
-- "Nghe AI hơn" không phải tiêu chí. Giải thích được mới là tiêu chí.
+- Artifact `anomaly_iforest.joblib` cũ chỉ có 1 đặc trưng `amount` và gắn cờ cả `5.000đ` (F2). Với 1 chiều, IF không hơn IQR mà khó giải thích.
+- Đã gỡ IF 1 chiều khỏi luồng mặc định ở [anomaly_engine.py](../apps/finance/engines/anomaly_engine.py); nếu dùng ở Pha 6 cần đa đặc trưng + đánh giá precision/recall minh bạch.
 </details>
 
 **Q5.12 [Thực thi]** Gọi `POST /analytics/anomalies/scan/` hai lần liên tiếp. Bảng `BudgetAlertLog` thay đổi thế nào ở lần thứ hai?
 <details><summary>Đáp án</summary>
 
-**Không thay đổi.** Lần hai, `new_ids` = các ID bị gắn cờ trừ đi các ID đã có `is_anomaly = True`, nên là tập rỗng. Code cũ thì sinh thêm alert trùng mỗi lần gọi (G11).
+**Không thay đổi** (kiểm chứng bởi `test_scan_idempotent`, [test_analytics_engine.py:69](../tests/test_analytics_engine.py#L69)). Trong `AnalyticsService.scan_anomalies()` ([analytics_service.py:122-182](../apps/finance/services/analytics_service.py#L122-L182)): lần 2 `new_ids` = các ID bị gắn cờ trừ đi `already_flagged_ids`, cộng thêm kiểm tra `create_anomaly_alert_if_absent()` ([budget_repo.py:130](../apps/finance/repositories/budget_repo.py#L130)) nên tổng alert không tăng.
 </details>
 
 **Q5.13 [Kỹ thuật]** `df.groupby("category_id")["amount"].transform("median")` khác `.agg("median")` thế nào? Vì sao ở đây dùng `transform`?
 <details><summary>Đáp án</summary>
 
-- `transform` trả về Series **cùng index với DataFrame gốc**: mỗi dòng nhận median của nhóm mình. Nhờ vậy so sánh từng giao dịch với nhóm của nó được bằng phép vector.
-- `agg` trả về mỗi nhóm một dòng.
+- Trong `_annotate_group_stats()` ([anomaly_engine.py:222-227](../apps/finance/engines/anomaly_engine.py#L222-L227)): `transform` trả về Series **cùng index với DataFrame gốc** để so sánh vector hóa từng dòng với trung vị/MAD của chính nhóm nó mà không phải merge lại.
+- Ngược lại `.agg(...)` dùng lúc xuất bảng tóm tắt `groups` ([anomaly_engine.py:372](../apps/finance/engines/anomaly_engine.py#L372)) khi chỉ cần mỗi danh mục một dòng.
 </details>
 
 **Q5.14 [Biên]** Ở đường real-time (`evaluate_candidate`), vì sao lịch sử **không chứa** chính giao dịch đang xét?
 <details><summary>Đáp án</summary>
 
-Nếu chứa thì giao dịch tự so với chính mình: median và MAD bị kéo về phía nó, nhất là khi nhóm nhỏ, nên dễ lọt. Đây là một dạng rò rỉ dữ liệu.
+`TransactionService.record_transaction()` ([transaction_service.py:81-106](../apps/finance/services/transaction_service.py#L81-L106)) gọi `detector.evaluate_candidate(history, candidate)` **trước khi** gọi `transaction_repo.create(...)`, đồng thời bên trong `evaluate_candidate()` ([anomaly_engine.py:495-496](../apps/finance/engines/anomaly_engine.py#L495-L496)) còn lọc bỏ `candidate["id"]` khỏi `history` để chống rò rỉ dữ liệu nếu caller vô tình truyền kèm.
 </details>
 
 **Q5.15 [Thiết kế]** Precision/recall đo trên 18 nhãn `INTENTIONAL_ANOMALY` nghĩa là gì? Hạn chế của phép đo này?
 <details><summary>Đáp án</summary>
 
-- Precision = số cờ đúng / tổng số cờ. Recall = số nhãn bắt được / 18.
-- Hạn chế: nhãn do chính nhóm tạo trong dữ liệu tổng hợp, nên kết quả dễ lạc quan. Vì vậy cần bổ sung đánh giá trên dữ liệu IBM (Pha 6B), có ghi chú rằng gian lận không đồng nghĩa với chi tiêu bất thường.
+- Kết quả chạy thật từ `scripts/evaluate_anomaly_seed.py` ([evaluate_anomaly_seed.py:55](../scripts/evaluate_anomaly_seed.py#L55)): `TP = 18`, `FP = 2`, `FN = 0` → `Precision = 18/20 = 0.9000`, `Recall = 18/18 = 1.0000`, `F1 = 0.9474`.
+- Hạn chế: nhãn do nhóm sinh trong dữ liệu tổng hợp; ở Pha 6 có thể đối chiếu thêm trên tập IBM Credit Card Transactions để kiểm tra tổng quát hóa.
 </details>
 
 ### 2.6. Financial Health Score và Strategy
@@ -458,6 +459,7 @@ Nếu chứa thì giao dịch tự so với chính mình: median và MAD bị k�
 **Q6.1 [Dự đoán]** Ngân sách 4.500.000đ; hôm nay là ngày 15 của tháng 30 ngày; đã chi 2.700.000đ; `days_until_exhaustion` = 10; còn 16 ngày trong tháng; tỷ lệ chi không thiết yếu 40%; tỷ lệ anomaly 5%; thu từ đầu tháng 4.500.000đ. Tính 5 điểm thành phần, tổng điểm và nhãn.
 <details><summary>Đáp án</summary>
 
+Kiểm chứng trực tiếp tại `test_health_score_components_and_weights` ([test_health_score.py:48](../tests/engines/test_health_score.py#L48)):
 | Thành phần | Cách tính | Điểm |
 | :-- | :-- | :-: |
 | `budget_pace` | pace = 2,7tr / (4,5tr × 15/30) = 1,2 → 100 × (2 − 1,2) / (2 − 1) | **80** |
@@ -466,54 +468,49 @@ Nếu chứa thì giao dịch tự so với chính mình: median và MAD bị k�
 | `anomaly_rate` | 100 × (1 − 0,05/0,10) | **50** |
 | `cashflow` | (4,5 − 2,7) / 4,5 = 0,4 → kẹp còn 0,2 → (0,2 + 1) / 1,2 × 100 | **100** |
 
-Tổng = 0,3·80 + 0,3·62,5 + 0,2·75 + 0,1·50 + 0,1·100 = **72,75 → 73** → **WARNING** (dải 50–74).
+Tổng = 0,3·80 + 0,3·62,5 + 0,2·75 + 0,1·50 + 0,1·100 = **72,75 → 73** → **WARNING** (dải 50–74, chiến lược `EMERGENCY_SURVIVAL`).
 </details>
 
 **Q6.2 [Logic]** Vì sao `budget_pace` dùng **tiến độ** mà không dùng "đã chi / ngân sách"?
 <details><summary>Đáp án</summary>
 
-- Ví dụ ngày 5 đã chi 30% ngân sách. Nhìn tỷ lệ 30% thì có vẻ an toàn.
-- Nhưng theo tiến độ, mới qua 5/30 ≈ 16,7% tháng, nên pace = 0,3 / 0,167 = **1,8**, điểm chỉ còn **20**: nguy hiểm thật sự.
-- Tiến độ công bằng ở mọi thời điểm trong tháng. Đây cũng là cách sửa lỗi G3 (code cũ cộng 60 ngày chi tiêu rồi so với hạn mức 1 tháng, ra tỷ lệ 3,93).
+- Cài đặt tại [health_score.py:232-246](../apps/finance/engines/health_score.py#L232-L246): `expected_to_date = budget_f * (self.reference_date.day / self._days_in_month)`, so sánh `spent_mtd` theo tỷ lệ ngày đã qua trong tháng.
+- Chỉ giữ giao dịch của đúng `(reference_date.year, reference_date.month)` trong `preprocess()` ([health_score.py:194-200](../apps/finance/engines/health_score.py#L194-L200), test `test_health_score_uses_current_month_only` ở [test_health_score.py:101](../tests/engines/test_health_score.py#L101)) để sửa lỗi G3 cộng dồn 60 ngày.
 </details>
 
 **Q6.3 [Biên]** Sinh viên chưa đặt ngân sách tháng. Điểm được tính thế nào?
 <details><summary>Đáp án</summary>
 
-- Bỏ `budget_pace`. Tổng trọng số còn lại là 0,7, nên mỗi trọng số được chia cho 0,7 để tổng lại bằng 1.
-- Thêm warning.
-- **Không** mặc định cho 100 điểm, vì như vậy là thổi phồng sức khỏe tài chính.
+- `BudgetRepository.get_month_budget_limit()` ([budget_repo.py:119](../apps/finance/repositories/budget_repo.py#L119)) trả `None` → `_collect_raw_components` bỏ qua `budget_pace` và thêm warning `missing_monthly_budget` ([health_score.py:259-260](../apps/finance/engines/health_score.py#L259-L260)).
+- Trong `compute()` ([health_score.py:422-436](../apps/finance/engines/health_score.py#L422-L436)), mỗi thành phần còn lại được chia cho `total_base_weight` (`norm_weight = item["base_weight"] / total_base_weight`) để tổng trọng số luôn bằng `1.0` (kiểm chứng ở [test_health_score.py:89-98](../tests/engines/test_health_score.py#L89-L98)).
 </details>
 
 **Q6.4 [Phản biện]** "Trọng số 30/30/20/10/10 ở đâu ra? Có chủ quan không?"
 <details><summary>Đáp án</summary>
 
-- Thừa nhận đây là **trọng số chuyên gia** (heuristic). Hai thành phần ảnh hưởng trực tiếp tới nguy cơ cạn tiền (tiến độ ngân sách, thời gian sống của ví) được trọng số cao nhất.
-- Bù lại: minh bạch, có breakdown từng thành phần, tính tay lại được.
-- Có thể hiệu chỉnh bằng dữ liệu, ví dụ dựa trên độ quan trọng đặc trưng từ Berka ở Pha 6. Nhưng **không giả vờ** đây là học máy.
+- Thừa nhận đây là **trọng số chuyên gia** (hằng số `WEIGHT_*` ở [health_score.py:36-40](../apps/finance/engines/health_score.py#L36-L40), công khai trong `meta.params`), ưu tiên 60% tổng điểm cho nguy cơ vượt tiến độ và cạn tiền.
+- Bù lại: minh bạch qua mảng `components` breakdown, tính tay lại được 100%, không giả vờ là học máy.
 </details>
 
 **Q6.5 [Kỹ thuật]** Strategy Pattern ở `SavingStrategy`: tính đa hình nằm ở đâu? Muốn thêm một chiến lược mới thì phải sửa những gì?
 <details><summary>Đáp án</summary>
 
-- Code gọi `strategy.build_recommendation(...)` trên kiểu trừu tượng `SavingStrategy`. Lúc chạy, phương thức của lớp con cụ thể được gọi.
-- Thêm chiến lược mới: tạo một lớp con mới, rồi sửa chỗ chọn chiến lược. **Không phải sửa** các lớp cũ (nguyên lý Open/Closed).
+- `FinancialHealthScorer.compute()` ([health_score.py:456-464](../apps/finance/engines/health_score.py#L456-L464)) gọi `strategy.build_recommendation(...)` trên kiểu trừu tượng `SavingStrategy` ([risk_classifier.py:16](../apps/finance/engines/risk_classifier.py#L16)); tùy theo `risk_level` sẽ chạy `BalancedEarlyMonthStrategy` ([risk_classifier.py:34](../apps/finance/engines/risk_classifier.py#L34)) hoặc `EmergencyEndOfMonthStrategy` ([risk_classifier.py:53](../apps/finance/engines/risk_classifier.py#L53)).
+- Thêm chiến lược mới chỉ cần thêm lớp con kế thừa `SavingStrategy` và chỉnh nhánh chọn trong `FinancialHealthScorer`.
 </details>
 
 **Q6.6 [Phản biện]** "Có 2 chiến lược thì if/else là đủ, Strategy Pattern có thừa không?"
 <details><summary>Đáp án</summary>
 
 Trả lời thẳng thắn:
-- Nếu mỗi chiến lược chỉ trả về một đoạn văn bản cố định thì if/else đủ dùng.
-- Giữ Strategy vì mỗi chiến lược có **logic tính riêng** (ví dụ chế độ khẩn cấp giới hạn chi = 0,75 × hạn mức) cùng danh sách hành động riêng, và test riêng được từng chiến lược.
-- Nếu nhóm thấy không cần thì gộp lại. Biết khi nào **không** dùng pattern cũng là điểm cộng.
+- Nếu chỉ trả text tĩnh thì if/else đủ dùng. Giữ Strategy vì mỗi chiến lược có công thức trần chi tiêu riêng (`1.0x` vs `EMERGENCY_CAP_FACTOR = 0.75` tại [risk_classifier.py:56](../apps/finance/engines/risk_classifier.py#L56)) cùng bộ `action_items` riêng, và khớp Class Diagram của đồ án.
 </details>
 
 **Q6.7 [Thực thi]** Health Score lấy `days_until_exhaustion` từ đâu? Code cũ làm việc này thế nào, có vấn đề gì?
 <details><summary>Đáp án</summary>
 
-- Code mới: `AnalyticsService` gọi `BurnRateForecaster` trước, rồi truyền kết quả vào `FinancialHealthScorer`. Service đóng vai điều phối.
-- Code cũ: `RiskClassifier` tự tạo một `BurnRateAnalyzer` bên trong nó (engine lồng engine). Hai engine bị gắn chặt với nhau và khó test riêng.
+- Code mới: `AnalyticsService.financial_health()` ([analytics_service.py:184-239](../apps/finance/services/analytics_service.py#L184-L239)) gọi `self.forecast_burn_rate(...)` trước rồi truyền `burn_result.days_until_exhaustion`, `burn_result.status` và `burn_result.recommended_daily_limit` vào `FinancialHealthScorer`.
+- Code cũ (`RiskClassifier`, đã xóa ở Pha 3): tự khởi tạo `BurnRateAnalyzer` bên trong nó (engine lồng engine), khiến hai engine dính chặt khó test riêng lẻ.
 </details>
 
 ### 2.7. Model Registry (Singleton) và dữ liệu thật
@@ -600,15 +597,14 @@ Trả lời thẳng thắn:
 **Q8.3 [Thực thi]** Trong `scan_anomalies` có `@transaction.atomic`. Nếu việc tạo alert thứ 3 bị lỗi thì 2 alert đầu và các cờ `is_anomaly` đã cập nhật sẽ ra sao?
 <details><summary>Đáp án</summary>
 
-**Rollback toàn bộ**: không còn alert nào được tạo và không cờ nào bị đổi. Dữ liệu không bao giờ dừng ở trạng thái làm dở một nửa.
+**Rollback toàn bộ** ([analytics_service.py:122-182](../apps/finance/services/analytics_service.py#L122-L182)): không còn alert nào được tạo và không cờ nào được lưu trong DB (cả `bulk_update_anomaly_flags` lẫn các `create_anomaly_alert_if_absent` đều bị hoàn tác). Dữ liệu không bao giờ dừng ở trạng thái làm dở một nửa.
 </details>
 
 **Q8.4 [Kỹ thuật]** `bulk_update` khác vòng lặp `save()` thế nào? Có bẫy gì với `BaseModel`?
 <details><summary>Đáp án</summary>
 
-- `bulk_update` chạy một câu lệnh (hoặc vài lô) thay vì N câu lệnh.
-- Nhưng nó **không gọi `save()`**: không phát signal và không tự cập nhật trường `auto_now` như `updated_at`.
-- Muốn `updated_at` đúng thì phải tự gán giá trị và đưa `updated_at` vào danh sách `fields`.
+- `TransactionRepository.bulk_update_anomaly_flags()` ([transaction_repo.py:192-215](../apps/finance/repositories/transaction_repo.py#L192-L215)) cập nhật hàng loạt trong 1 lệnh SQL thay vì N lệnh `save()`.
+- Vì `bulk_update` **không gọi `save()`** nên bỏ qua `auto_now` của trường `updated_at`; do đó phải gán tay `tx.updated_at = timezone.now()` và đưa `"updated_at"` vào danh sách cột cập nhật ([transaction_repo.py:210-213](../apps/finance/repositories/transaction_repo.py#L210-L213)).
 </details>
 
 **Q8.5 [Kỹ thuật]** N+1 query là gì? `django_assert_max_num_queries` kiểm tra điều gì?
@@ -697,8 +693,9 @@ Một hàm test chạy với nhiều bộ input, và mỗi bộ được báo c�
 **Q10.4 [Biên]** `test_stability_shuffle_and_append_normal` kiểm tra tính chất gì?
 <details><summary>Đáp án</summary>
 
-- Kết quả **không phụ thuộc thứ tự** dữ liệu đầu vào.
-- **Ổn định** với nhiễu nhỏ: thêm một khoản bình thường thì tập giao dịch bị gắn cờ không đổi.
+Kiểm chứng tại [test_anomaly_detector.py:179](../tests/engines/test_anomaly_detector.py#L179):
+- Kết quả **không phụ thuộc thứ tự** dữ liệu đầu vào (đảo `reversed(base)` vẫn ra cùng danh sách `id` bất thường nhờ sort theo `(_local_iso, id)`).
+- **Ổn định** với nhiễu nhỏ: thêm một khoản bình thường `40.000đ` thì tập giao dịch bị gắn cờ không đổi, và `evaluate_candidate` tự lọc bỏ chính nó nếu vô tình nằm trong `history`.
 </details>
 
 **Q10.5 [Phản biện]** "Test do chính nhóm viết, trên dữ liệu chính nhóm tạo, thì chứng minh được gì?"
