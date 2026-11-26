@@ -2,13 +2,16 @@
 Transaction Repository (Data Access Layer).
 Handles optimized queries with `select_related`, advanced filtering, and DataFrame extraction.
 """
-from datetime import datetime
+from datetime import date, datetime, time, tzinfo
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from uuid import UUID
+from zoneinfo import ZoneInfo
 from django.db.models import Q, QuerySet, Sum
 from apps.finance.models import ExpenseTransaction
 from core.repositories import BaseRepository
+
+_DEFAULT_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 class TransactionRepository(BaseRepository[ExpenseTransaction]):
@@ -74,6 +77,60 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
         )
         return list(
             qs.values(
+                "id",
+                "amount",
+                "transaction_date",
+                "category_id",
+                "category__name",
+                "category__is_essential",
+                "wallet_id",
+                "wallet__name",
+                "note",
+                "is_anomaly",
+                "anomaly_score",
+            )
+        )
+
+    def get_expense_history(
+        self,
+        *,
+        user_id: UUID | str,
+        start: date | datetime | None = None,
+        end: date | datetime | None = None,
+        tz: tzinfo = _DEFAULT_TZ,
+    ) -> List[Dict[str, Any]]:
+        """Lấy lịch sử chi tiêu (`EXPENSE`) theo đúng `user_id` (keyword-only bắt buộc) và khoảng ngày.
+
+        Nếu `start`/`end` là `datetime.date`, tự quy đổi thành 00:00:00 đầu ngày `start`
+        tới 23:59:59.999999 cuối ngày `end` theo múi giờ `tz` để không bỏ sót giao dịch trong ngày cuối.
+        """
+        start_dt: Optional[datetime]
+        if isinstance(start, date) and not isinstance(start, datetime):
+            start_dt = datetime.combine(start, time.min, tzinfo=tz)
+        else:
+            start_dt = start
+
+        end_dt: Optional[datetime]
+        if isinstance(end, date) and not isinstance(end, datetime):
+            end_dt = datetime.combine(end, time.max, tzinfo=tz)
+        else:
+            end_dt = end
+
+        qs = (
+            self.get_queryset()
+            .select_related("wallet", "category")
+            .filter(
+                user_id=user_id,
+                transaction_type=ExpenseTransaction.TransactionType.EXPENSE,
+            )
+        )
+        if start_dt is not None:
+            qs = qs.filter(transaction_date__gte=start_dt)
+        if end_dt is not None:
+            qs = qs.filter(transaction_date__lte=end_dt)
+
+        return list(
+            qs.order_by("transaction_date", "id").values(
                 "id",
                 "amount",
                 "transaction_date",

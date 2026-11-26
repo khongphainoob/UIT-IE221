@@ -13,6 +13,7 @@ from apps.finance.engines.burn_rate_engine import (
 from apps.finance.engines.contracts import (
     AnalysisResult,
     AnalysisStatus,
+    BurnRateResult,
     EngineMeta,
     ModelProvider,
     VN_TZ,
@@ -24,6 +25,7 @@ from apps.finance.engines.exporters import (
     ExcelReportExporter,
 )
 from apps.finance.engines.model_registry import MLModelRegistry, ModelRegistry
+from apps.finance.engines.preprocessing import split_fixed_variable, to_local_daily_series
 from apps.finance.engines.risk_classifier import (
     BalancedEarlyMonthStrategy,
     EmergencyEndOfMonthStrategy,
@@ -35,6 +37,7 @@ from apps.finance.engines.validation import DEFAULT_REQUIRED_COLUMNS, validate_t
 __all__ = [
     "AnalysisResult",
     "AnalysisStatus",
+    "BurnRateResult",
     "BaseFinancialAnalyzer",
     "DEFAULT_REQUIRED_COLUMNS",
     "EngineMeta",
@@ -44,6 +47,8 @@ __all__ = [
     "ModelRegistry",
     "MLModelRegistry",
     "VN_TZ",
+    "split_fixed_variable",
+    "to_local_daily_series",
     "validate_transactions",
     "BurnRateAnalyzer",
     "BurnRateForecaster",

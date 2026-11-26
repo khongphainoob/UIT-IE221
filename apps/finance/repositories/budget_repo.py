@@ -2,9 +2,11 @@
 Budget & Alert Repository (Data Access Layer).
 Handles ORM queries for MonthlyBudget, ExpenseCategory, RecurringBill, and BudgetAlertLog.
 """
+from datetime import date
+from decimal import Decimal
 from typing import Optional
 from uuid import UUID
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, Sum
 from apps.finance.models import (
     BudgetAlertLog,
     ExpenseCategory,
@@ -86,4 +88,31 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
         return RecurringBill.objects.select_related("wallet", "category").filter(
             user_id=user_id, is_active=True, is_deleted=False
         )
+
+    def get_fixed_category_ids(self, *, user_id: UUID | str) -> frozenset[str]:
+        """Lấy tập ID danh mục gắn với `RecurringBill` đang hoạt động của riêng user."""
+        category_ids = (
+            RecurringBill.objects.filter(
+                user_id=user_id,
+                is_active=True,
+                is_deleted=False,
+                category_id__isnull=False,
+            )
+            .values_list("category_id", flat=True)
+            .distinct()
+        )
+        return frozenset(str(cid) for cid in category_ids)
+
+    def get_pending_fixed_bills_total(
+        self, *, user_id: UUID | str, reference_date: date
+    ) -> Decimal:
+        """Tính tổng tiền các hóa đơn định kỳ đang chờ (`PENDING`) có `due_day` từ hôm nay đến cuối tháng."""
+        agg = RecurringBill.objects.filter(
+            user_id=user_id,
+            is_active=True,
+            is_deleted=False,
+            status=RecurringBill.BillStatus.PENDING,
+            due_day__gte=reference_date.day,
+        ).aggregate(total=Sum("amount"))
+        return agg["total"] or Decimal("0.00")
 

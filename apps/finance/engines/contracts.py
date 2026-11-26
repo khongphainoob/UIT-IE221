@@ -137,3 +137,46 @@ class AnalysisResult:
     def to_dict(self) -> dict[str, Any]:
         """Serialize đệ quy kết quả phân tích sang dictionary an toàn cho JSON."""
         return _serialize_contract_value(self)
+
+
+@dataclass(frozen=True, slots=True)
+class BurnRateResult(AnalysisResult):
+    """Contract kết quả đầu ra cho `BurnRateForecaster` (W4.02).
+
+    Vì sao:
+        - Chuẩn hóa toàn bộ số dư, tốc độ chi tiêu, so sánh 4 phương pháp, ngày dự báo
+          và danh sách giả định tiếng Việt thành một cấu trúc bất biến, tự serialize JSON
+          (các trường `Decimal` đổi sang `int` VNĐ qua `to_dict()`).
+    Input / Khởi tạo: do `BurnRateForecaster.compute()` hoặc `.insufficient_result()` tạo.
+    Output: Mọi trường tiền đều có đơn vị VNĐ; `days_until_exhaustion` và
+            `predicted_exhaustion_date` có thể là `None` khi thiếu dữ liệu, `ZERO_BURN`
+            hoặc vượt chân trời dự báo 365 ngày (`beyond_horizon`).
+    """
+
+    current_balance: Decimal
+    pending_fixed_bills: Decimal
+    available_balance: Decimal
+    days_observed: int
+    active_spending_days: int
+    daily_burn_rate: Decimal
+    fixed_costs_in_window: Decimal
+    method_comparison: Mapping[str, Decimal]
+    days_until_exhaustion: int | None
+    predicted_exhaustion_date: date | None
+    remaining_days_in_month: int
+    recommended_daily_limit: Decimal
+    is_burn_rate_critical: bool
+    daily_trend: tuple[Mapping[str, Any], ...]
+    assumptions: tuple[str, ...] = ()
+
+    def __post_init__(self) -> None:
+        if not isinstance(self.method_comparison, MappingProxyType):
+            object.__setattr__(
+                self, "method_comparison", MappingProxyType(dict(self.method_comparison))
+            )
+        frozen_trend = tuple(
+            item if isinstance(item, MappingProxyType) else MappingProxyType(dict(item))
+            for item in self.daily_trend
+        )
+        object.__setattr__(self, "daily_trend", frozen_trend)
+        object.__setattr__(self, "assumptions", tuple(self.assumptions))

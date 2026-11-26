@@ -9,7 +9,6 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from apps.finance.engines import (
     AnomalyDetectionEngine,
-    BurnRateAnalyzer,
     CSVReportExporter,
     ExcelReportExporter,
     RiskClassifier,
@@ -22,40 +21,40 @@ from apps.finance.repositories import (
 )
 from apps.finance.serializers import (
     AnomalyReportResponseSerializer,
+    BurnRateQuerySerializer,
     BurnRateResponseSerializer,
     FinancialHealthResponseSerializer,
 )
+from apps.finance.services import AnalyticsService
 from core.permissions import IsStudentOwner
+from core.responses import APIResponse
 
 
 class BurnRateForecastAPIView(APIView):
     """
     API 27 (Module Ăn Điểm 1): Dự báo tốc độ tiêu tiền & ngày cạn ví (`BurnRateForecaster`).
-    Uses Pandas `.resample('D').sum()`, 7-day rolling moving average, and Scikit-learn `HuberRegressor`.
+    Tầng View chỉ validate query bằng Serializer và ủy quyền toàn bộ cho `AnalyticsService`.
     """
 
     permission_classes = [IsStudentOwner]
-    transaction_repo = TransactionRepository()
-    wallet_repo = WalletRepository()
 
     @extend_schema(
+        parameters=[BurnRateQuerySerializer],
         responses={200: BurnRateResponseSerializer},
         tags=["5. Analytics & ML Serving Engine"],
-        summary="Dự báo tốc độ tiêu tiền & Ngày cạn ví (Pandas + HuberRegressor)",
+        summary="Dự báo tốc độ tiêu tiền biến đổi & Ngày cạn ví (BurnRateForecaster)",
     )
     def get(self, request):
-        user_id = request.user.id
-        total_balance = self.wallet_repo.get_total_balance(user_id=user_id)
-        expense_records = self.transaction_repo.get_expense_records_for_analytics(
-            user_id=user_id
+        query = BurnRateQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        result = AnalyticsService().forecast_burn_rate(
+            user_id=request.user.id,
+            **query.validated_data,
         )
-
-        analyzer = BurnRateAnalyzer(
-            raw_transactions=expense_records,
-            current_balance=total_balance,
+        return APIResponse.success(
+            data=result.to_dict(),
+            message="Dự báo burn-rate thành công.",
         )
-        report = analyzer.run_inference()
-        return Response({"success": True, "data": report})
 
 
 class AnomalyDetectionAPIView(APIView):

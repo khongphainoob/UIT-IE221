@@ -4,9 +4,10 @@ Renders `templates/finance/dashboard.html` with Chart.js visualizations
 for Student Expense Burn-Rate & Anomaly Analytics.
 """
 from django.views.generic import TemplateView
-from apps.finance.engines import AnomalyDetectionEngine, BurnRateAnalyzer, RiskClassifier
+from apps.finance.engines import AnomalyDetectionEngine, RiskClassifier
 from apps.finance.models import UserAccount
 from apps.finance.repositories import TransactionRepository, WalletRepository
+from apps.finance.services import AnalyticsService
 
 
 class StudentDashboardTemplateView(TemplateView):
@@ -44,9 +45,11 @@ class StudentDashboardTemplateView(TemplateView):
         total_balance = wallet_repo.get_total_balance(user_id=student.id)
         expense_records = tx_repo.get_expense_records_for_analytics(user_id=student.id)
 
-        burn_report = BurnRateAnalyzer(
-            raw_transactions=expense_records, current_balance=total_balance
-        ).run_inference()
+        burn_report = (
+            AnalyticsService()
+            .forecast_burn_rate(user_id=student.id)
+            .to_dict()
+        )
         anomaly_report = AnomalyDetectionEngine(
             raw_transactions=expense_records
         ).run_inference()
