@@ -1,0 +1,179 @@
+# Contract Dữ Liệu Module 5 — Analytics Engine
+
+> **Phạm vi**: Giao ước đầu vào, đầu ra, trạng thái và phiên bản giữa tầng Service (`apps/finance/services/`) và các Engine phân tích thuần Python (`apps/finance/engines/`).
+> **Trạng thái**: Khung contract hoàn thành ở **Pha 1 (W4.01)**. Các ví dụ JSON chạy thật của 3 engine được đánh dấu `TODO` và sẽ điền trực tiếp từ output chạy trên dữ liệu SV `24520001` ở Pha 2 và Pha 3.
+
+---
+
+## 1. Nguyên tắc thiết kế contract
+
+1. **Độc lập Django / HTTP**: Engine chỉ nhận `Sequence[Mapping]` hoặc `pandas.DataFrame` cùng các tham số nguyên thủy/`Decimal`/`date`/`tzinfo`; trả về dataclass bất biến (`@dataclass(frozen=True, slots=True)`). Toàn bộ `apps/finance/engines/` không import `django` hay `rest_framework` (được kiểm chứng tự động bằng AST trong [test_engine_isolation.py](../tests/engines/test_engine_isolation.py#L17)).
+2. **Tái lập được (Deterministic)**: Engine không bao giờ tự gọi `date.today()` hay `timezone.now()`. Mọi engine kế thừa `BaseFinancialAnalyzer` đều bắt buộc nhận `reference_date: date` (keyword-only) và `tz: tzinfo = VN_TZ` (`Asia/Ho_Chi_Minh`).
+3. **Biên tiền tệ rõ ràng**: Repository/Service dùng `Decimal`; Engine chuyển sang `float64` để tính toán thống kê; mọi giá trị tiền `Decimal` khi xuất JSON qua `to_dict()` đều được làm tròn tới đồng nguyên (`ROUND_HALF_UP`, VNĐ không có xu). Không dùng `float` để cộng trừ số dư ví.
+4. **Phân biệt "chưa có dữ liệu" và "dữ liệu hỏng"**:
+   - Tập đầu vào rỗng (`[]` hoặc `DataFrame` 0 dòng) **là hợp lệ** -> đi qua pipeline và trả về `status = INSUFFICIENT_DATA`.
+   - Dữ liệu sai kiểu, thiếu cột bắt buộc, `amount <= 0`, `NaN`/`Inf`, ngày không parse được hoặc `id` trùng -> ném `InvalidEngineInputError` liệt kê đủ tất cả dòng/trường lỗi.
+
+---
+
+## 2. Contract đầu vào chung (`TransactionRecord` & `validate_transactions`)
+
+Định nghĩa tại [apps/finance/engines/validation.py](../apps/finance/engines/validation.py#L69).
+
+| Cột | Kiểu đầu vào chấp nhận | Kiểu sau validate | Bắt buộc mặc định | Quy tắc kiểm tra & chuẩn hóa |
+| :--- | :--- | :--- | :---: | :--- |
+| `id` | `str` / `UUID` / `int` | `str` | ✓ | Không rỗng sau `.strip()`, không phải `bool`/NaN, **không trùng lặp** giữa các dòng trong cùng batch. |
+| `amount` | `Decimal` / `int` / `float` / numeric `str` | `float64` | ✓ | Từ chối `bool`, `NaN`, `Inf`, chuỗi không ép được số, và giá trị `<= 0`. |
+| `transaction_date` | Aware `datetime` / naive `datetime` / `date` / chuỗi ISO | `datetime64[ns, tz]` | ✓ | Từ chối số rời rạc (`int`/`float`), `bool`, chuỗi rỗng, ngày sai (`"2026-13-40"`). Naive -> gán múi giờ `tz` và thêm warning `"naive_datetime_assumed_local"`. Aware -> quy đổi `tz_convert(tz)`. |
+| `category_id` | `str` / `UUID` / `None` | `str` | – | Nếu có cột và giá trị rỗng/`None` -> `"UNCATEGORIZED"`. |
+| `category__name` | `str` / `None` | `str` | – | Nếu có cột và giá trị rỗng/`None` -> `"UNCATEGORIZED"`. |
+| `category__is_essential` | `bool` / `None` | `bool` | – | Nếu có cột và thiếu giá trị -> gán `True` (giả định thận trọng) + warning `"missing_is_essential_assumed_true"`. |
+| `is_fixed` | `bool` | `bool` | – | Cột tùy chọn do Service/preprocessing đánh dấu từ danh mục `RecurringBill`. |
+| `is_anomaly` | `bool` | `bool` | – | Cột tùy chọn dùng cho `FinancialHealthScorer`. |
+
+---
+
+## 3. Contract đầu ra chung
+
+Định nghĩa tại [apps/finance/engines/contracts.py](../apps/finance/engines/contracts.py#L20).
+
+### 3.1. `AnalysisStatus(str, Enum)`
+
+| Giá trị | Ý nghĩa nghiệp vụ |
+| :--- | :--- |
+| `OK` | Dữ liệu đủ điều kiện và kết quả tính toán hợp lệ. |
+| `INSUFFICIENT_DATA` | Tập giao dịch rỗng hoặc chưa đạt số ngày/số mẫu tối thiểu để kết luận. |
+| `ZERO_BURN` | Có dữ liệu quan sát nhưng chi tiêu biến đổi trong cửa sổ bằng 0. |
+| `NON_POSITIVE_BALANCE` | Số dư khả dụng (`current_balance - pending_fixed_bills`) nhỏ hơn hoặc bằng 0. |
+
+### 3.2. `EngineMeta` & `AnalysisResult`
+
+```text
+EngineMeta (frozen=True, slots=True)
+├── engine: str                   # Mã định danh engine (vd: "burn_rate_forecaster")
+├── version: str                  # SemVer của thuật toán/ngưỡng (vd: "2.0.0")
+├── method: str                   # Phương pháp chính đã áp dụng
+├── params: Mapping[str, Any]     # MappingProxyType bất biến chứa toàn bộ ngưỡng/tham số
+├── reference_date: date          # Ngày tham chiếu (ISO YYYY-MM-DD khi serialize)
+├── window_start: date | None     # Ngày bắt đầu cửa sổ quan sát thực tế
+├── window_end: date | None       # Ngày kết thúc cửa sổ quan sát thực tế
+├── n_input_rows: int             # Số dòng giao dịch đầu vào sau validate
+└── warnings: tuple[str, ...]     # Danh sách mã cảnh báo (vd: "naive_datetime_assumed_local")
+
+AnalysisResult (frozen=True, slots=True)
+├── status: AnalysisStatus
+├── meta: EngineMeta
+└── to_dict() -> dict[str, Any]   # Đổi Enum->value, date/datetime->ISO, Decimal->int(VND)
+```
+
+---
+
+## 4. Đặc tả từng Engine
+
+### 4.1. `BurnRateForecaster` (triển khai ở Pha 2 — W4.02)
+
+- **Lớp cha**: `BaseFinancialAnalyzer[BurnRateResult]` (`name = "burn_rate_forecaster"`, `version = "2.0.0"`).
+- **Tham số constructor**:
+  - `reference_date: date` (bắt buộc, keyword-only), `tz: tzinfo = VN_TZ`
+  - `current_balance: Decimal` (bắt buộc, VNĐ)
+  - `pending_fixed_bills: Decimal = Decimal("0")`
+  - `fixed_category_ids: frozenset[str] = frozenset()`
+  - `lookback_days: int = 30`, `safety_buffer: Decimal = Decimal("0")`
+  - `min_days_observed: int = 7`, `min_active_days: int = 3`
+- **Cột input**: `id`, `amount`, `transaction_date`; tùy chọn `category_id`, `is_fixed`.
+- **Trường của `BurnRateResult(AnalysisResult)`**:
+
+| Trường | Kiểu | Đơn vị | Cho phép `null` | Mô tả |
+| :--- | :--- | :--- | :---: | :--- |
+| `status`, `meta` | `AnalysisStatus`, `EngineMeta` | — | Không | Theo contract chung §3 |
+| `current_balance` | `Decimal` -> `int` | VNĐ | Không | Tổng số dư ví hiện tại |
+| `pending_fixed_bills` | `Decimal` -> `int` | VNĐ | Không | Tổng hóa đơn định kỳ đang chờ đến cuối tháng |
+| `available_balance` | `Decimal` -> `int` | VNĐ | Không | `current_balance - pending_fixed_bills` |
+| `days_observed` | `int` | ngày | Không | Số ngày trong cửa sổ quan sát |
+| `active_spending_days` | `int` | ngày | Không | Số ngày có phát sinh chi biến đổi `> 0` |
+| `daily_burn_rate` | `Decimal` -> `int` | VNĐ/ngày | Không | Tốc độ đốt tiền biến đổi được chọn |
+| `fixed_costs_in_window` | `Decimal` -> `int` | VNĐ | Không | Tổng chi cố định đã tách riêng trong cửa sổ |
+| `method_comparison` | `Mapping[str, int]` | VNĐ/ngày | Không | Đối chiếu `mean`, `ewm`, `huber` |
+| `days_until_exhaustion` | `int` | ngày | **Có** | `floor(available_balance / daily_burn_rate)`; `null` khi thiếu dữ liệu / burn=0 / vượt 365 ngày |
+| `predicted_exhaustion_date` | `date` -> ISO `str` | ngày | **Có** | `reference_date + days_until_exhaustion`; `null` theo bảng trạng thái |
+| `remaining_days_in_month` | `int` | ngày | Không | Số ngày còn lại trong tháng (tính cả `reference_date`) |
+| `recommended_daily_limit` | `Decimal` -> `int` | VNĐ/ngày | Không | Hạn mức chi biến đổi an toàn mỗi ngày tới cuối tháng |
+| `is_burn_rate_critical` | `bool` | — | Không | `True` nếu `predicted_exhaustion_date` trước ngày cuối tháng |
+| `daily_trend` | `tuple[dict, ...]` | VNĐ | Không | Chuỗi 14 ngày gần nhất (`date`, `daily_variable`, `ewm_7`) |
+| `assumptions` | `tuple[str, ...]` | — | Không | Câu giả định tiếng Việt phục vụ giải thích |
+
+- **Bảng ánh xạ trạng thái**:
+  - `days_observed < 7` hoặc `active_spending_days < 3` -> `INSUFFICIENT_DATA` (`predicted_exhaustion_date = null`, vẫn tính `recommended_daily_limit`).
+  - `available_balance <= 0` -> `NON_POSITIVE_BALANCE` (`predicted_exhaustion_date = reference_date`, `recommended_daily_limit = 0`).
+  - `daily_burn_rate <= 0` -> `ZERO_BURN` (`predicted_exhaustion_date = null`, vẫn tính `recommended_daily_limit`).
+  - `days_until_exhaustion > 365` -> `OK` + warning `"beyond_horizon"` (`predicted_exhaustion_date = null`).
+- **Ví dụ JSON**:
+  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 2)`
+
+---
+
+### 4.2. `SpendingAnomalyDetector` (triển khai ở Pha 3 — W4.03)
+
+- **Lớp cha**: `BaseFinancialAnalyzer[AnomalyResult]` (`name = "spending_anomaly_detector"`, `version = "2.0.0"`).
+- **Tham số constructor**:
+  - `reference_date: date` (bắt buộc, keyword-only), `tz: tzinfo = VN_TZ`
+  - `z_threshold: float = 3.5`, `iqr_k: float = 1.5`
+  - `min_amount: Decimal = Decimal("100000")`, `min_group_size: int = 8`, `min_user_fallback_size: int = 20`, `median_multiple: float = 3.0`
+- **Cột input**: `id`, `amount`, `transaction_date`; tùy chọn `category_id`, `category__name`, `is_fixed`, `note`.
+- **Trường của `AnomalyResult(AnalysisResult)`**:
+
+| Trường | Kiểu | Đơn vị | Cho phép `null` | Mô tả |
+| :--- | :--- | :--- | :---: | :--- |
+| `status`, `meta` | `AnalysisStatus`, `EngineMeta` | — | Không | `method="robust_z+iqr"`, ghi đủ ngưỡng trong `meta.params` |
+| `total_analyzed` | `int` | giao dịch | Không | Tổng giao dịch chi biến đổi được xét (không gồm `is_fixed`) |
+| `anomaly_count` | `int` | giao dịch | Không | Số giao dịch bị gắn cờ (theo đuôi trên) |
+| `groups` | `tuple[GroupBaseline, ...]` | VNĐ | Không | Thống kê theo nhóm (`category`, `n`, `median`, `mad`, `q1`, `q3`, `upper_fence`, `comparison_group`) |
+| `anomalies` | `tuple[AnomalyFinding, ...]` | VNĐ | Không | Danh sách bất thường (`id`, `amount`, `category`, `transaction_date`, `robust_z`, `upper_fence`, `comparison_group`, `reason`) |
+
+- **Bảng trạng thái**:
+  - Nhóm danh mục `< 8` mẫu và tổng giao dịch biến đổi `< 20` -> `INSUFFICIENT_DATA`, `anomaly_count = 0`.
+  - Khi `MAD == 0` -> áp dụng luật dự phòng (`x > Q3 + 1.5*IQR` và `x >= 3 * median` và `x >= min_amount`), `status = OK` + warning `"mad_zero_fallback"`.
+- **Ví dụ JSON**:
+  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 3)`
+
+---
+
+### 4.3. `FinancialHealthScorer` (triển khai ở Pha 3 — W4.03)
+
+- **Lớp cha**: `BaseFinancialAnalyzer[HealthScoreResult]` (`name = "financial_health_scorer"`, `version = "2.0.0"`).
+- **Tham số constructor**:
+  - `reference_date: date` (bắt buộc, keyword-only), `tz: tzinfo = VN_TZ`
+  - `monthly_budget_limit: Decimal | None`
+  - `income_mtd: Decimal | None`
+  - `days_until_exhaustion: int | None` (lấy từ `BurnRateResult` thông qua `AnalyticsService`)
+  - `remaining_days_in_month: int`
+  - `balance_status: AnalysisStatus`
+- **Cột input**: `id`, `amount`, `transaction_date`; tùy chọn `category__is_essential`, `is_anomaly` (chỉ lọc tháng chứa `reference_date`).
+- **Trường của `HealthScoreResult(AnalysisResult)`**:
+
+| Trường | Kiểu | Đơn vị | Cho phép `null` | Mô tả |
+| :--- | :--- | :--- | :---: | :--- |
+| `status`, `meta` | `AnalysisStatus`, `EngineMeta` | — | Không | Ghi bộ trọng số chuẩn hóa trong `meta.params` |
+| `financial_health_score` | `int` | điểm (0–100) | Không | Tổng điểm làm tròn nguyên từ các thành phần khả dụng |
+| `risk_level` | `str` | — | Không | `SAFE` (>=75), `WARNING` (50–74), `HIGH_RISK_BROKE` (<50) |
+| `components` | `tuple[HealthComponentScore, ...]` | điểm | Không | Breakdown từng thành phần (`name`, `raw_value`, `score`, `weight`, `weighted_contribution`) |
+| `spending_structure` | `Mapping[str, Any]` | VNĐ / % | Không | Tổng chi tháng, thiết yếu vs không thiết yếu |
+| `saving_recommendation` | `Mapping[str, Any]` | VNĐ/ngày | Không | Kết quả từ `SavingStrategy` tương ứng |
+
+- **Bảng trạng thái**:
+  - Thiếu dữ liệu cho một thành phần (vd chưa đặt ngân sách tháng) -> loại thành phần đó, chuẩn hóa lại trọng số còn lại về tổng `1.0`, ghi warning vào `meta.warnings`.
+  - Chưa có giao dịch nào trong tháng của `reference_date` -> `INSUFFICIENT_DATA` (với `runway`/`budget_pace` tính trên phần khả dụng hoặc warning tương ứng).
+- **Ví dụ JSON**:
+  - `TODO (điền từ output chạy thật của SV 24520001 ở Pha 3)`
+
+---
+
+## 5. Quy tắc đánh phiên bản (`MAJOR.MINOR.PATCH`)
+
+Mỗi `EngineMeta.version` tuân theo Semantic Versioning và được gắn vào cả output API lẫn message cảnh báo lưu DB:
+
+| Mức tăng | Khi nào tăng | Ví dụ |
+| :--- | :--- | :--- |
+| **MAJOR** (`2.0.0` -> `3.0.0`) | Thay đổi phương pháp lõi hoặc thêm/bớt/đổi tên trường trong dataclass kết quả (phá vỡ schema). | Đổi từ Robust Z-Score sang mô hình đa biến khác, hoặc đổi tên trường JSON output. |
+| **MINOR** (`2.0.0` -> `2.1.0`) | Thay đổi giá trị ngưỡng mặc định hoặc bổ sung mã warning mới mà vẫn giữ nguyên cấu trúc trường output. | Đổi `min_amount` từ `100.000đ` lên `150.000đ`, hoặc đổi `lookback_days` mặc định. |
+| **PATCH** (`2.0.0` -> `2.0.1`) | Sửa lỗi cài đặt, tối ưu hiệu năng vector hóa hoặc sửa câu chữ `assumptions`/`reason` không làm đổi giá trị số. | Sửa lỗi định dạng chuỗi VNĐ trong `reason`. |

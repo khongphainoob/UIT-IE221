@@ -1,0 +1,824 @@
+# Bộ Câu Hỏi Hiểu Sâu — Module 5 Analytics Engine
+
+> **Dùng cho**: cả nhóm IE221 tự kiểm tra trước demo và vấn đáp; Gemini/Claude dùng để soát lại code.
+> **Nguyên tắc**: code chạy được mà không trả lời được các câu dưới đây thì **chưa được coi là hiểu**.
+> **Trạng thái đáp án**: soạn ngày 26/11/2026 từ [analytics_engine_plan_w4.md](analytics_engine_plan_w4.md), với các con số đã chạy kiểm chứng. Sau mỗi pha code, người code (Gemini) phải sửa đáp án cho khớp code thật và thêm dẫn chứng `file:dòng`.
+
+---
+
+## 0. Đặt câu hỏi thế nào cho đúng (phương pháp có nghiên cứu)
+
+Bộ câu hỏi dựa trên 5 khung đã được dùng trong giảng dạy lập trình và tư duy phản biện:
+
+| Khung | Ý chính | Áp dụng ở đây |
+| :-- | :-- | :-- |
+| **Block Model** (Schulte, 2008) | Hiểu một đoạn code gồm 3 chiều: **Text** (code viết gì), **Execution** (khi chạy thì dữ liệu đi thế nào), **Function** (để làm gì). Có 4 cấp độ: Atom (câu lệnh) → Block (khối) → Relation (quan hệ giữa các khối) → Macro (cả chương trình) | Mỗi phần đều có câu hỏi ở cả 3 chiều. Một nghiên cứu về câu hỏi trên chính code của người học cho thấy câu về Text đạt trên 80% trả lời đúng, nhưng câu về **Execution chỉ dưới 50%**. Vì vậy bộ này **ưu tiên câu hỏi thực thi và dự đoán output** |
+| **PRIMM** (Sentance, 2017–2019) | Predict → Run → Investigate → Modify → Make: **đoán output trước** khi chạy, rồi mới chạy, lần vết, sửa nhỏ, cuối cùng tự viết | Câu loại **[Dự đoán]** và bài tập ở mục 3 |
+| **Bloom sửa đổi** (Anderson & Krathwohl, 2001) | 6 mức: Nhớ → Hiểu → Vận dụng → Phân tích → Đánh giá → Sáng tạo | Mỗi phần có câu từ mức Hiểu đến mức Đánh giá (phản biện) |
+| **6 loại câu hỏi Socratic** (Paul & Elder) | Làm rõ · Soi giả định · Đòi bằng chứng · Góc nhìn khác · Hệ quả · Hỏi về chính câu hỏi | Câu **[Phản biện]**, mô phỏng giảng viên vấn đáp |
+| **5 Whys** | Hỏi "vì sao" liên tiếp để chạm tới lý do gốc của một quyết định | Câu **[Thiết kế]**: vì sao chọn A mà không chọn B |
+
+**Nhãn loại câu hỏi**:
+
+| Nhãn | Hỏi về | Chiều trong Block Model |
+| :-- | :-- | :-- |
+| **[Logic]** | Thuật toán, công thức, lập luận | Function / Execution |
+| **[Thực thi]** | Khi chạy thì từng bước làm gì, dữ liệu biến đổi ra sao | Execution |
+| **[Mục đích]** | Đoạn code này tồn tại để giải quyết vấn đề gì | Function |
+| **[Kỹ thuật]** | Tính năng Python / thư viện, cơ chế bên dưới | Text / Execution |
+| **[Thiết kế]** | Vì sao chọn cách này, đánh đổi là gì | Function (Macro) |
+| **[Biên]** | Điều gì xảy ra với input lạ, rỗng, sai | Execution |
+| **[Dự đoán]** | Cho input cụ thể, output chính xác là gì | Execution |
+| **[Phản biện]** | Giảng viên chất vấn | Function (Macro) |
+
+**Tiêu chuẩn "đã hiểu một phần"**: trả lời đúng mà **không nhìn code** ít nhất 1 câu [Thực thi], 1 câu [Mục đích], 1 câu [Biên], 1 câu [Dự đoán] và 1 câu [Phản biện] của phần đó; đồng thời tự giải thích phần đó trong 2 phút.
+
+---
+
+## 1. Mẫu prompt để hỏi AI (Gemini/Claude) mà **học được**, không chỉ chép
+
+Mỗi mẫu đều kết thúc bằng yêu cầu AI **không đưa đáp án trước** khi bạn trả lời, nếu mục tiêu là luyện tập.
+
+| # | Mục đích | Prompt mẫu |
+| :-: | :-- | :-- |
+| P1 | Hiểu 3 tầng | "Giải thích hàm `<tên>` trong `<file>` theo Block Model: (1) Text — từng câu lệnh viết gì; (2) Execution — lấy input `<ví dụ cụ thể>`, đi từng bước và in giá trị biến sau mỗi bước dưới dạng bảng; (3) Function — hàm này giải quyết vấn đề nghiệp vụ nào, nếu bỏ đi thì hỏng gì." |
+| P2 | Lần vết (trace) | "Với input `<...>`, hãy lần vết `<hàm>` và lập bảng: bước / dòng code / biến thay đổi / giá trị. Dừng ở mỗi nhánh `if` và nói vì sao rẽ nhánh đó." |
+| P3 | Luyện dự đoán (PRIMM) | "Cho tôi 3 input cho `<hàm>`, từ dễ đến khó, có 1 input là trường hợp biên. **Đừng nói output.** Chờ tôi đoán, sau đó chấm và giải thích chỗ tôi đoán sai." |
+| P4 | Giảng viên vấn đáp | "Đóng vai giảng viên IE221 vấn đáp phần `<phần>`. Hỏi tôi lần lượt 5 câu, độ khó tăng dần, gồm ít nhất 1 câu soi giả định và 1 câu hỏi về hệ quả. Hỏi từng câu một, chờ tôi trả lời, chấm thang 10 và chỉ ra chỗ thiếu." |
+| P5 | So sánh phương án (5 Whys) | "Vì sao `<phần>` dùng `<A>` mà không dùng `<B>`? Liệt kê đánh đổi theo bảng (độ chính xác, khả năng giải thích, chi phí, phụ thuộc thư viện). Khi nào `<B>` tốt hơn? Hỏi 'vì sao' thêm 3 lần cho tới khi chạm lý do gốc." |
+| P6 | Phá code | "Đưa ra 5 input làm `<hàm>` cho kết quả sai, ném lỗi hoặc chạy chậm. Với mỗi input, để tôi đoán trước code xử lý thế nào, sau đó mới nói code thật làm gì và test nào bảo vệ trường hợp đó." |
+| P7 | Sửa nhỏ (Modify) | "Giao cho tôi một thay đổi nhỏ trong `<phần>` (ví dụ đổi ngưỡng 3,5 thành 2,5). Hỏi tôi: test nào sẽ đỏ, vì sao, và output demo đổi thế nào. Sau đó chạy test để kiểm chứng." |
+| P8 | Giảng lại (teach-back) | "Tôi sẽ giải thích `<phần>` bằng lời của mình. Hãy chỉ ra chỗ sai, chỗ mơ hồ và chỗ tôi bỏ qua trường hợp biên. Không viết lại hộ tôi." |
+
+> **Cảnh báo**: AI có thể sai một cách rất tự tin. Chính plan của dự án này từng sai 2 chỗ (giới hạn z-score theo `ddof`, và Huber trên chuỗi lũy kế). Cả hai chỉ lộ ra khi **chạy code tính số thật** (xem Q10.6). Luôn kiểm chứng bằng lệnh chạy.
+
+---
+
+## 2. Câu hỏi theo từng phần
+
+Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước khi mở.
+
+### 2.1. Kiến trúc tổng thể và phân tầng
+
+**Q1.1 [Mục đích]** Vì sao tách View / Service / Repository / Engine? Nếu dồn hết logic vào View thì mất gì?
+<details><summary>Đáp án</summary>
+
+- **Engine** test được mà không cần HTTP hay DB.
+- **Dùng chung**: API, dashboard (`web_views.py`) và `TransactionService` cùng gọi một engine. Code cũ để `web_views` tự khởi tạo engine, dẫn tới logic bị lặp.
+- **Repository** gom mọi truy vấn về một chỗ, nên việc lọc theo `user_id` được kiểm soát tập trung.
+- **View** chỉ lo HTTP: đọc query, phân quyền, trả JSON.
+- Dồn hết vào View thì mất cả 4 lợi ích trên, và không chứng minh được tiêu chí "engine độc lập với HTTP".
+</details>
+
+**Q1.2 [Thực thi]** Kể đường đi của `GET /api/v1/analytics/burn-rate/?lookback_days=30` từ lúc vào tới lúc trả JSON.
+<details><summary>Đáp án</summary>
+
+1. `urls.py` → `BurnRateForecastAPIView.get`.
+2. Phân quyền `IsStudentOwner.has_permission`: chỉ cần đã xác thực.
+3. `BurnRateQuerySerializer` kiểm tra `lookback_days` nằm trong 7–90.
+4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)`.
+5. Repository lấy: lịch sử chi trong khoảng thời gian, tổng số dư ví, danh mục cố định, hóa đơn đang chờ.
+6. `BurnRateForecaster(...).analyze(records)`: validate → preprocess → `has_enough_data` → `compute` → `BurnRateResult`.
+7. `result.to_dict()` → `APIResponse.success(data=...)` → `{"success": true, "status": "success", "message": ..., "data": {...}}`.
+</details>
+
+**Q1.3 [Kỹ thuật]** Làm sao **chứng minh** (không chỉ hứa) rằng engine không phụ thuộc Django?
+<details><summary>Đáp án</summary>
+
+- Test `test_engines_do_not_import_django` ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) đọc mã nguồn mọi file `apps/finance/engines/*.py`, phân tích bằng `ast.parse`, duyệt `ast.walk` để tìm nút `Import`/`ImportFrom` có root module là `django` hoặc `rest_framework`.
+- Thêm vào đó, toàn bộ thư mục `tests/engines/` chạy **không** có `@pytest.mark.django_db`.
+- Ở Pha 1 đã gỡ bỏ `from django.conf import settings` khỏi [model_registry.py](../apps/finance/engines/model_registry.py) và thay bằng `DEFAULT_ARTIFACT_DIR` + constructor `artifact_dir` ([model_registry.py:17-34](../apps/finance/engines/model_registry.py#L17-L34)) nên test AST xanh 100%.
+</details>
+
+**Q1.4 [Phản biện]** "Đồ án nhỏ mà chia nhiều tầng như vậy có phải over-engineering không?"
+<details><summary>Đáp án</summary>
+
+- Đúng là tốn thêm file. Nhưng mỗi tầng đều có lý do **kiểm chứng được**: test cô lập engine, lọc `user_id` ở đúng một chỗ, engine được dùng lại ở 3 nơi.
+- Ngược lại, nhóm **chủ động không dùng** Factory, Observer hay registry tự đăng ký lớp con vì không có vấn đề nào cần chúng (plan §2.3). Đây chính là tiêu chí "không dùng pattern cho có".
+</details>
+
+**Q1.5 [Biên]** Engine ném `InvalidEngineInputError` thì người dùng nhận được gì?
+<details><summary>Đáp án</summary>
+
+Engine định nghĩa sẵn `InvalidEngineInputError(ValueError)` thuần Python tại [exceptions.py:11](../apps/finance/engines/exceptions.py#L11) (chứa `self.errors`). Ở Pha 4, tầng Service sẽ bắt lỗi này và dịch thành `DomainValidationException` → `custom_exception_handler` → HTTP **400**:
+
+```json
+{"success": false, "error_code": "validation_error", "message": "...", "error": {"details": ...}}
+```
+
+Engine không biết HTTP; việc dịch lỗi là trách nhiệm của Service.
+</details>
+
+### 2.2. `BaseFinancialAnalyzer` và contract dữ liệu
+
+**Q2.1 [Kỹ thuật]** Gọi `BaseFinancialAnalyzer(reference_date=date(2026,11,1))` thì chuyện gì xảy ra? Vì sao?
+<details><summary>Đáp án</summary>
+
+Ném `TypeError: Can't instantiate abstract class BaseFinancialAnalyzer ...` (kiểm chứng tại [test_base_analyzer.py:84](../tests/engines/test_base_analyzer.py#L84)). Lớp kế thừa `ABC` ([base_analyzer.py:25](../apps/finance/engines/base_analyzer.py#L25)) và có 4 phương thức `@abstractmethod` chưa được cài đặt (`preprocess`, `has_enough_data`, `insufficient_result`, `compute`), nên Python chặn ngay lúc tạo đối tượng.
+</details>
+
+**Q2.2 [Thực thi]** Lớp con quên cài `compute`. Lỗi xuất hiện lúc nào: lúc định nghĩa class, lúc import, hay lúc tạo đối tượng?
+<details><summary>Đáp án</summary>
+
+**Lúc tạo đối tượng.** Định nghĩa class và import vẫn chạy bình thường, chỉ đến khi gọi `IncompleteAnalyzer(reference_date=...)` mới ném `TypeError` (nhắc `compute` ở [base_analyzer.py:120-123](../apps/finance/engines/base_analyzer.py#L120-L123)). Được kiểm chứng bởi `test_subclass_missing_compute_raises_type_error` ([test_base_analyzer.py:90](../tests/engines/test_base_analyzer.py#L90)).
+</details>
+
+**Q2.3 [Mục đích]** Template Method trong `analyze()` là gì? Vì sao lớp con không nên override `analyze()`?
+<details><summary>Đáp án</summary>
+
+- `analyze()` ([base_analyzer.py:87-99](../apps/finance/engines/base_analyzer.py#L87-L99)) cố định thứ tự `validate_transactions → preprocess → has_enough_data → insufficient_result / compute`. Lớp con chỉ điền các hook cụ thể.
+- Nhờ vậy không engine nào "quên" validate hay quên kiểm tra thiếu dữ liệu (sửa lỗi G6: 1 giao dịch đã dự báo ngày cạn ví). Hàm cũng giữ lại `validation_warnings` trên `df.attrs` nếu `preprocess()` tạo DataFrame mới.
+- Python không cưỡng chế `final` lúc chạy (`typing.final` là cảnh báo cho type checker). Việc bảo vệ dựa vào quy ước `@final` cộng với test thứ tự hook `test_analyze_calls_hooks_in_order` ([test_base_analyzer.py:110](../tests/engines/test_base_analyzer.py#L110)).
+</details>
+
+**Q2.4 [Kỹ thuật]** `Generic[TResult]` với `TypeVar("TResult", bound=AnalysisResult)` giúp gì? Lúc chạy Python có kiểm tra không?
+<details><summary>Đáp án</summary>
+
+- Khai báo tại [base_analyzer.py:22-25](../apps/finance/engines/base_analyzer.py#L22-L25) với `AnalysisResult` ([contracts.py:125](../apps/finance/engines/contracts.py#L125)). Giúp IDE và mypy biết mỗi engine con (như `BurnRateForecaster(BaseFinancialAnalyzer[BurnRateResult])`) trả về đúng kiểu kết quả cụ thể. `bound=AnalysisResult` bảo đảm mọi kết quả đều có `status`, `meta`, `to_dict()`.
+- **Lúc chạy Python không kiểm tra kiểu trả về** — đây là type hint phục vụ đọc hiểu, IDE và static check.
+</details>
+
+**Q2.5 [Kỹ thuật]** `@dataclass(frozen=True, slots=True)` nghĩa là gì? Gán `result.status = AnalysisStatus.OK` thì sao? Có "lỗ hổng" nào không?
+<details><summary>Đáp án</summary>
+
+- `frozen=True` ([contracts.py:93](../apps/finance/engines/contracts.py#L93), [contracts.py:125](../apps/finance/engines/contracts.py#L125)): gán lại trường có sẵn như `result.status = ...` ném `dataclasses.FrozenInstanceError`, ngăn View sửa nhầm kết quả và cho phép so sánh `==` trong test.
+- `slots=True` (Python 3.10+): đối tượng không có `__dict__` (`hasattr(result, "__dict__") == False`), tiết kiệm RAM và không gắn thêm thuộc tính tự do.
+- **Lỗ hổng & cách khóa**: `frozen` chỉ "nông" — nếu `params` là `dict` thường thì vẫn sửa phần tử bên trong được. `EngineMeta.__post_init__` ([contracts.py:114-117](../apps/finance/engines/contracts.py#L114-L117)) bọc `params` vào `types.MappingProxyType` nên gán `result.meta.params[...] = ...` ném `TypeError` (kiểm chứng tại [test_base_analyzer.py:144](../tests/engines/test_base_analyzer.py#L144)).
+</details>
+
+**Q2.6 [Kỹ thuật]** Vì sao `class AnalysisStatus(str, Enum)` mà không chỉ `Enum`?
+<details><summary>Đáp án</summary>
+
+- Định nghĩa tại [contracts.py:20-38](../apps/finance/engines/contracts.py#L20-L38): giá trị vừa là `Enum` vừa là `str`, nên `AnalysisStatus.OK == "OK"` là `True` và chuyển sang JSON giữ được chuỗi `"OK"`.
+- Frontend nhận được 1 trong 4 chuỗi ổn định (`OK`, `INSUFFICIENT_DATA`, `ZERO_BURN`, `NON_POSITIVE_BALANCE`), tránh gõ nhầm chuỗi ma thuật.
+</details>
+
+**Q2.7 [Thiết kế]** Engine mới **stateless** (cấu hình ở constructor, dữ liệu truyền vào `analyze`). Engine cũ **stateful** (`_raw_data`, `_is_preprocessed`, `_last_report`). Cách mới lợi gì?
+<details><summary>Đáp án</summary>
+
+- `BaseFinancialAnalyzer` ([base_analyzer.py:57-70](../apps/finance/engines/base_analyzer.py#L57-L70)) chỉ giữ cấu hình read-only `_reference_date` và `_tz`; dữ liệu truyền qua `analyze(records)` ([test_base_analyzer.py:124-128](../tests/engines/test_base_analyzer.py#L124-L128) chứng minh 1 instance dùng lại được cho 2 tập dữ liệu khác nhau).
+- Loại bỏ lỗi gọi sai thứ tự `_is_preprocessed`, an toàn đa luồng, dễ test và khớp chữ ký `analyze(...)` trên Class Diagram.
+- Trong Pha 1, 3 engine cũ tạm kế thừa `LegacyAnalyzer` ([base_analyzer.py:126](../apps/finance/engines/base_analyzer.py#L126)) để 28 test cũ vẫn xanh cho tới khi viết lại ở Pha 2–3.
+</details>
+
+**Q2.8 [Biên]** Danh sách rỗng `[]` và dữ liệu sai kiểu bị xử lý khác nhau. Vì sao?
+<details><summary>Đáp án</summary>
+
+- **Rỗng** (`[]` hoặc `pd.DataFrame()` rỗng, [validation.py:100-105](../apps/finance/engines/validation.py#L100-L105)): hợp lệ (người dùng mới chưa có giao dịch) -> trả DataFrame rỗng đúng cột, đi qua `has_enough_data()` -> `INSUFFICIENT_DATA` (kiểm chứng ở [test_base_analyzer.py:131](../tests/engines/test_base_analyzer.py#L131)).
+- **Sai kiểu / sai schema** ([validation.py:108-116](../apps/finance/engines/validation.py#L108-L116)): ném `InvalidEngineInputError` -> Service dịch sang HTTP 400 ở Pha 4. Tách biệt hai trường hợp tránh che giấu bug dữ liệu.
+</details>
+
+**Q2.9 [Dự đoán]** `records = [{"id": "1", "amount": "abc", "transaction_date": "2026-11-01"}, {"id": "1", "amount": -5, "transaction_date": "2026-11-02"}]`. Kết quả là gì?
+<details><summary>Đáp án</summary>
+
+`validate_transactions()` ([validation.py:123-290](../apps/finance/engines/validation.py#L123-L290)) duyệt hết toàn bộ dòng và ném `InvalidEngineInputError` ([exceptions.py:11-44](../apps/finance/engines/exceptions.py#L11-L44)) với `errors` chứa đủ cả 3 lỗi:
+- `(row=0, field="amount")`: `'abc'` không ép được sang số;
+- `(row=1, field="amount")`: `-5.0 <= 0`;
+- `(row=1, field="id")`: `id '1'` bị trùng với dòng 0.
+
+Hành vi này được khóa bởi `test_collects_all_errors_across_rows` ([test_validation.py:149](../tests/engines/test_validation.py#L149)).
+</details>
+
+**Q2.10 [Phản biện]** "Sao không dùng Pydantic cho contract?"
+<details><summary>Đáp án</summary>
+
+- Dùng Pydantic phải thêm gói vào `requirements.txt` (vi phạm Luật cứng #6).
+- Output contract dùng `@dataclass(frozen=True, slots=True)` + `_serialize_contract_value` trong [contracts.py:55-139](../apps/finance/engines/contracts.py#L55-L139) hoàn toàn bằng stdlib.
+- Đầu vào giao dịch dạng bảng được kiểm tra trực tiếp trong [validation.py:69](../apps/finance/engines/validation.py#L69) rồi trả về `pd.DataFrame` sẵn cho Pandas/NumPy.
+</details>
+
+### 2.3. Validation và tiền xử lý dữ liệu
+
+**Q3.1 [Dự đoán]** Giao dịch có `transaction_date = 2026-11-04T23:30:00Z`. Sau tiền xử lý, nó thuộc ngày nào?
+<details><summary>Đáp án</summary>
+
+**2026-11-05**, vì đó là 06:30 sáng giờ Việt Nam (UTC+7). Trong `validate_transactions()` ([validation.py:278-283](../apps/finance/engines/validation.py#L278-L283)), datetime aware được gọi `.tz_convert(tz)` (mặc định `VN_TZ = ZoneInfo("Asia/Ho_Chi_Minh")`), được kiểm chứng bởi `test_naive_datetime_assumed_local_with_warning` ([test_validation.py:165](../tests/engines/test_validation.py#L165)). Code cũ chia ngày theo UTC nên xếp nhầm sang 04/11 (lỗi F4).
+</details>
+
+**Q3.2 [Thực thi]** Giải thích chuỗi `tz_convert → normalize → resample("D").sum() → reindex(..., fill_value=0)`: mỗi bước biến dữ liệu thành gì?
+<details><summary>Đáp án</summary>
+
+1. `tz_convert("Asia/Ho_Chi_Minh")`: đổi mốc giờ sang giờ VN, thời điểm tuyệt đối giữ nguyên.
+2. `normalize()`: cắt về 00:00 của ngày đó.
+3. `resample("D").sum()`: gộp thành mỗi ngày một dòng = tổng chi trong ngày. Chỉ có các ngày nằm giữa giao dịch đầu và giao dịch cuối.
+4. `reindex(pd.date_range(start, reference_date), fill_value=0)`: thêm đủ mọi ngày trong cửa sổ, kể cả các ngày **sau** giao dịch cuối, với giá trị 0.
+</details>
+
+**Q3.3 [Biên]** Sinh viên chi đều từ ngày 1 đến ngày 15, ngày 16–30 không chi, `reference_date` là ngày 30. Nếu không `reindex` thì burn rate sai thế nào?
+<details><summary>Đáp án</summary>
+
+`resample` dừng ở ngày 15, nên trung bình chỉ tính trên 15 ngày thay vì 30 ngày. Burn rate bị **gấp đôi** và ngày cạn ví đến sớm giả tạo (lỗi G5, case study CS02).
+</details>
+
+**Q3.4 [Kỹ thuật]** Vì sao Repository trả `Decimal` còn engine lại dùng `float`? Có rủi ro không?
+<details><summary>Đáp án</summary>
+
+- `Decimal` chính xác tuyệt đối cho cộng trừ tiền và lưu DB. Pandas, NumPy, scikit-learn làm việc với `float64` -> ở biên vào `validate_transactions()` ép sang `float64` ([validation.py:206-236](../apps/finance/engines/validation.py#L206-L236), [validation.py:294](../apps/finance/engines/validation.py#L294)).
+- Ở đầu ra JSON qua `to_dict()` ([contracts.py:72-73](../apps/finance/engines/contracts.py#L72-L73)), mọi `Decimal` được làm tròn tới đồng nguyên bằng `ROUND_HALF_UP` -> `int` (VNĐ không có xu).
+- **Cấm** dùng float để cộng/trừ số dư ví ở Service/Repository.
+</details>
+
+**Q3.5 [Dự đoán]** `Decimal("0.1") + Decimal("0.2")` và `0.1 + 0.2` cho ra gì?
+<details><summary>Đáp án</summary>
+
+`Decimal('0.3')` và `0.30000000000000004`. Đây là lý do tiền phải dùng `Decimal` ở tầng nghiệp vụ.
+</details>
+
+**Q3.6 [Mục đích]** Vì sao phải tách khoản cố định (`is_fixed`) khỏi chi tiêu biến đổi?
+<details><summary>Đáp án</summary>
+
+- Tiền phòng KTX 450.000đ đóng vào ngày 3 làm burn rate của tuần đầu tháng trông như hơn 100.000đ/ngày, dẫn tới báo động sai.
+- Cách làm: burn rate chỉ đo chi **biến đổi**; hóa đơn sắp đến hạn được **trừ thẳng** vào số dư khả dụng.
+- Kết quả: vừa không thổi phồng tốc độ chi, vừa không quên khoản sắp phải trả (CS03).
+</details>
+
+**Q3.7 [Thiết kế]** `is_fixed` được xác định thế nào? Cách đó có hạn chế gì?
+<details><summary>Đáp án</summary>
+
+- Một giao dịch là cố định nếu thuộc danh mục gắn với một `RecurringBill` đang hoạt động.
+- Hạn chế:
+  1. Mua món khác trong cùng danh mục đó cũng bị coi là cố định.
+  2. Sinh viên không khai báo `RecurringBill` thì tiền phòng bị tính vào chi biến đổi.
+- Cả hai hạn chế phải ghi vào phần giới hạn trong tài liệu giải thích.
+</details>
+
+### 2.4. Burn-Rate Forecaster
+
+**Q4.1 [Dự đoán]** 30 ngày, mỗi ngày chi 50.000đ; số dư 1.000.000đ; `reference_date` = 10/11/2026; không có hóa đơn chờ; `safety_buffer` = 0. Tính `daily_burn_rate`, ngày cạn, `recommended_daily_limit`, `is_burn_rate_critical`.
+<details><summary>Đáp án</summary>
+
+- `daily_burn_rate` = **50.000**.
+- 1.000.000 / 50.000 = 20 ngày → cạn ví ngày **2026-11-30**.
+- Từ 10/11 đến 30/11 là **21 ngày** (tính cả hôm nay) → hạn mức = 1.000.000 / 21 ≈ **47.619đ/ngày**.
+- `is_burn_rate_critical` = **False**, vì điều kiện là "cạn **trước** ngày cuối tháng" mà ở đây cạn đúng ngày cuối.
+</details>
+
+**Q4.2 [Dự đoán]** Như Q4.1, nhưng ngày thứ 16 chi thêm 1.500.000đ. Mean, linear trend và Huber trend (cả hai fit trên chuỗi ngày) cho ra bao nhiêu?
+<details><summary>Đáp án</summary>
+
+Số đã chạy kiểm chứng:
+- mean = **100.000**;
+- linear ≈ **104.839**;
+- Huber ≈ **50.000**.
+
+Huber giảm trọng số của ngày đột biến nên giữ được mức chi "điển hình". Khoản 1,5 triệu đó do Anomaly Detector cảnh báo riêng.
+</details>
+
+**Q4.3 [Mục đích]** Vì sao fit Huber trên chuỗi chi **theo ngày** mà không fit trên chuỗi **lũy kế**?
+<details><summary>Đáp án</summary>
+
+- Một ngày chi đột biến trên chuỗi ngày trở thành một **bậc thang** trên chuỗi lũy kế: mọi điểm sau đó đều bị dịch lên.
+- Vì vậy Huber không còn nhận ra đó là ngoại lai.
+- Số đã chạy: Huber trên lũy kế cho slope **121.995**, linear trên lũy kế cho **125.083**. Cả hai đều xa đáp án 50.000.
+</details>
+
+**Q4.4 [Kỹ thuật]** Huber loss khác bình phương sai số (OLS) ở đâu? Tham số `epsilon` làm gì?
+<details><summary>Đáp án</summary>
+
+- Sai số nhỏ (|r| ≤ ε·σ) bị phạt theo **bình phương**, giống OLS.
+- Sai số lớn bị phạt **tuyến tính**, nên một điểm ngoại lai kéo đường hồi quy ít hơn nhiều.
+- scikit-learn mặc định `epsilon = 1.35`: đạt khoảng 95% hiệu quả của OLS khi dữ liệu có phân phối chuẩn, nhưng vẫn kháng nhiễu.
+</details>
+
+**Q4.5 [Phản biện]** "Nhóm từng nói 'load-only, không fit trong luồng serving'. Sao giờ lại fit mỗi khi có request?"
+<details><summary>Đáp án</summary>
+
+- Nguyên tắc load-only áp dụng cho **mô hình học từ dữ liệu của cả cohort**: train tốn thời gian và cần tập huấn luyện.
+- Ở đây là **ước lượng thống kê trên ≤ 60 điểm của chính người dùng**: mất vài mili giây, kết quả xác định (cùng input ra cùng output).
+- Artifact cũ thực chất là trọng số cố định `0.45/0.55` (F1), không học từ dữ liệu nào, nên giữ nó mới là "hình thức".
+</details>
+
+**Q4.6 [Biên]** Với mỗi tình huống sau, cho biết `status`, ngày cạn và hạn mức/ngày: (a) chỉ 1 giao dịch; (b) số dư khả dụng ≤ 0; (c) không có chi biến đổi nào trong cửa sổ; (d) ngày cạn tính ra sau hơn 365 ngày. Số dư khả dụng có âm được không?
+<details><summary>Đáp án</summary>
+
+- (a) `INSUFFICIENT_DATA`; ngày cạn = `null`; hạn mức = số dư khả dụng / số ngày còn lại.
+- (b) `NON_POSITIVE_BALANCE`; ngày cạn = `reference_date`; hạn mức = 0.
+- (c) `ZERO_BURN`; ngày cạn = `null`; hạn mức = số dư / số ngày còn lại.
+- (d) `OK` kèm warning `beyond_horizon`; ngày cạn = `null`.
+- Số dư **ví** không thể âm nhờ `CheckConstraint`. Nhưng **số dư khả dụng** = số dư − hóa đơn chờ thì **có thể âm**, khi hóa đơn chờ lớn hơn số dư.
+</details>
+
+**Q4.7 [Mục đích]** Vì sao khi `INSUFFICIENT_DATA` vẫn trả hạn mức/ngày nhưng không trả ngày cạn?
+<details><summary>Đáp án</summary>
+
+- Hạn mức chỉ cần số dư và số ngày còn lại trong tháng: hai con số chắc chắn, không cần đoán hành vi.
+- Ngày cạn cần một burn rate đáng tin, mà 1–2 giao dịch thì không đủ để ước lượng.
+</details>
+
+**Q4.8 [Dự đoán]** Chi xen kẽ: một ngày 50.000đ, một ngày 0đ, trong 30 ngày. Mean và Huber cho ra bao nhiêu? Vì sao khác nhau?
+<details><summary>Đáp án</summary>
+
+- mean = **25.000**; Huber ≈ **22.583** (đã chạy).
+- Cả hai giá trị 50.000 và 0 đều xa tâm, nên Huber giảm trọng số cả hai và kết quả lệch đi.
+- Đây là **hạn chế đã biết**. Backtest trên dữ liệu thật sẽ quyết định phương pháp mặc định.
+</details>
+
+**Q4.9 [Kỹ thuật]** `ewm(span=7, adjust=False)` dùng hệ số α bằng bao nhiêu? Viết công thức cập nhật.
+<details><summary>Đáp án</summary>
+
+α = 2 / (span + 1) = **0,25**. Công thức: `s_t = 0,25·x_t + 0,75·s_{t−1}`. Ngày càng gần đây thì trọng số càng lớn.
+</details>
+
+**Q4.10 [Thiết kế]** Backtest chia 23 ngày để ước lượng và 7 ngày để kiểm tra. Nó đo cái gì? Vì sao không đo trên chính dữ liệu đã dùng để ước lượng? MAPE có điểm yếu gì?
+<details><summary>Đáp án</summary>
+
+- Backtest đo **khả năng dự báo tương lai**. Đo trên dữ liệu đã thấy sẽ cho kết quả lạc quan giả.
+- MAE = trung bình |dự báo − thực tế|, tính bằng đồng.
+- MAPE tính theo % và **bùng nổ khi giá trị thực gần 0**, mà sinh viên có nhiều ngày chi 0đ. Vì vậy MAE là chỉ số chính.
+</details>
+
+**Q4.11 [Biên]** Vì sao `days_until_exhaustion` dùng `floor` mà không dùng `round`?
+<details><summary>Đáp án</summary>
+
+Để thận trọng: không "hứa" thêm một ngày mà tiền thực ra không đủ cho trọn ngày đó.
+</details>
+
+### 2.5. Spending Anomaly Detector
+
+**Q5.1 [Dự đoán]** Một nhóm có các khoản (nghìn đồng) `[37, 38, 39, 40, 40, 41, 42, 43, 950]`. Tính median, MAD, M của khoản 950k, Q1, Q3, rào IQR. Khoản đó có bị gắn cờ không?
+<details><summary>Đáp án</summary>
+
+- median = **40.000**; MAD = **2.000**.
+- M = 0,6745 × 910.000 / 2.000 ≈ **306,9**.
+- Q1 = **39.000**; Q3 = **42.000**; rào IQR = 42.000 + 1,5 × 3.000 = **46.500**.
+- **Có cờ**: M ≥ 3,5; số tiền > 46.500; số tiền ≥ 100.000.
+</details>
+
+**Q5.2 [Dự đoán]** Cũng nhóm đó, z-score cổ điển (`np.std`, `ddof=0`) của khoản 950k bằng bao nhiêu? Điều gì đáng chú ý?
+<details><summary>Đáp án</summary>
+
+z = **2,83**, đúng bằng √8 = √(n−1): giới hạn trên tuyệt đối khi n = 9. Khoản đó lớn gấp hơn 23 lần trung vị, nhưng z cổ điển **không thể** vượt 2,83. Nếu ngưỡng đặt là 3 thì khoản này lọt.
+</details>
+
+**Q5.3 [Logic]** Vì sao |z| ≤ √(n−1) khi dùng `ddof=0`? Hãy chứng minh cho trường hợp xấu nhất.
+<details><summary>Đáp án</summary>
+
+Xét n−1 giá trị bằng a và một giá trị bằng a + d.
+- Trung bình = a + d/n.
+- Độ lệch của điểm khác biệt = d(n−1)/n.
+- Phương sai = d²(n−1)/n², nên độ lệch chuẩn = d√(n−1)/n.
+- z = [d(n−1)/n] / [d√(n−1)/n] = **√(n−1)**.
+
+Đây là giá trị cực đại (Shiffler, 1988). Ý nghĩa: điểm ngoại lai kéo **cả** trung bình **lẫn** độ lệch chuẩn về phía nó. Hệ quả: n = 3 cho tối đa 1,41; n = 7 cho 2,45; ngưỡng 2,5 vô dụng khi n ≤ 7 (lỗi G8 của code cũ).
+</details>
+
+**Q5.4 [Mục đích]** Masking (che lấp) là gì? Cho ví dụ có số liệu.
+<details><summary>Đáp án</summary>
+
+- Masking là khi nhiều khoản bất thường cùng kéo trung bình và độ lệch chuẩn lên, khiến chúng "che" cho nhau.
+- Ví dụ đã chạy: 14 khoản 35.000–48.000đ cộng 900k, 950k, 1.000k:
+  - z cổ điển chỉ đạt 2,01 / 2,16 / 2,30, nên **lọt hết** ở ngưỡng 2,5;
+  - robust M đạt 144,5 / 152,9 / 161,4, rào IQR = 59.000, nên **bắt được cả 3**.
+</details>
+
+**Q5.5 [Kỹ thuật]** Hằng số 0,6745 và ngưỡng 3,5 lấy từ đâu?
+<details><summary>Đáp án</summary>
+
+- 0,6745 là phân vị 75% của phân phối chuẩn tắc. Khi dữ liệu có phân phối chuẩn thì MAD ≈ 0,6745·σ, nên nhân với 0,6745 đưa M về cùng thang với z-score.
+- 3,5 là ngưỡng do Iglewicz & Hoaglin (1993) khuyến nghị cho modified z-score.
+</details>
+
+**Q5.6 [Thiết kế]** Vì sao cần **cả** robust z **và** IQR **và** `min_amount`? Đánh đổi là gì?
+<details><summary>Đáp án</summary>
+
+- Hai phương pháp độc lập cùng đồng ý thì ít báo động giả hơn.
+- `min_amount = 100.000` loại bỏ các khoản nhỏ dù có lệch, ví dụ 60.000đ giữa những khoản 10.000đ: bất thường về thống kê nhưng không đáng làm phiền người dùng.
+- Đánh đổi: precision tăng nhưng **recall giảm**, có thể bỏ sót. Precision/recall đo trên seed và dữ liệu IBM cho biết mức đánh đổi thực tế.
+</details>
+
+**Q5.7 [Biên]** MAD = 0 khi nào? Luật dự phòng là gì? Vì sao không dùng meanAD để thay?
+<details><summary>Đáp án</summary>
+
+- MAD = 0 khi **hơn nửa nhóm có cùng một số tiền**, ví dụ cơm 40.000đ mỗi ngày.
+- Luật dự phòng: `x > Q3 + 1,5·IQR` **và** `x ≥ 3 × median` **và** `x ≥ min_amount`, kèm warning `mad_zero_fallback`.
+- Không dùng meanAD vì nó bị chính các ngoại lai kéo lên. Số đã chạy: 3 khoản 0,9–1 triệu chỉ đạt M = 2,88 / 3,04 / 3,21, dưới ngưỡng 3,5, nên bị bỏ sót.
+</details>
+
+**Q5.8 [Dự đoán]** Nhóm gồm 15 khoản 40.000đ và 1 khoản 200.000đ. Có gắn cờ không? Đi qua nhánh code nào?
+<details><summary>Đáp án</summary>
+
+- MAD = 0 nên đi vào nhánh **dự phòng**.
+- Rào IQR = 40.000 (vì Q1 = Q3 = 40.000).
+- 200.000 > 40.000; 200.000 ≥ 3 × 40.000 = 120.000; 200.000 ≥ 100.000.
+- Kết quả: **có cờ**, kèm warning `mad_zero_fallback`.
+</details>
+
+**Q5.9 [Mục đích]** Vì sao so sánh trong **cùng danh mục**? Lấy số liệu từ seed làm ví dụ.
+<details><summary>Đáp án</summary>
+
+Với SV 24520001, trung vị mỗi khoản: Ăn uống 39.000đ, Học phí & Giáo trình 78.500đ, Mua sắm công nghệ 96.500đ. Nếu so toàn cục thì mọi lần mua sách hay phụ kiện đều trông "bất thường" so với tiền cơm.
+</details>
+
+**Q5.10 [Biên]** (a) Danh mục có 5 mẫu, user có tổng 25 giao dịch: so với nhóm nào? (b) Danh mục có 5 mẫu, user có tổng 12 giao dịch thì sao?
+<details><summary>Đáp án</summary>
+
+- (a) So với toàn bộ giao dịch của user, `comparison_group = "user_all"`.
+- (b) `INSUFFICIENT_DATA`, **không gắn cờ**. Thà im lặng một cách minh bạch còn hơn gắn cờ bừa.
+</details>
+
+**Q5.11 [Phản biện]** "Sao không dùng IsolationForest cho nghe 'AI' hơn?"
+<details><summary>Đáp án</summary>
+
+- Artifact cũ chỉ có 1 đặc trưng là số tiền, và nó gắn cờ cả khoản 5.000đ (F2). Với 1 chiều, IsolationForest không cho thêm thông tin gì so với IQR, lại khó giải thích hơn.
+- Chỉ nên dùng khi có từ 3 đặc trưng trở lên (số tiền, giờ, thứ trong tuần, tần suất danh mục), đủ mẫu, và có script train cùng đánh giá.
+- "Nghe AI hơn" không phải tiêu chí. Giải thích được mới là tiêu chí.
+</details>
+
+**Q5.12 [Thực thi]** Gọi `POST /analytics/anomalies/scan/` hai lần liên tiếp. Bảng `BudgetAlertLog` thay đổi thế nào ở lần thứ hai?
+<details><summary>Đáp án</summary>
+
+**Không thay đổi.** Lần hai, `new_ids` = các ID bị gắn cờ trừ đi các ID đã có `is_anomaly = True`, nên là tập rỗng. Code cũ thì sinh thêm alert trùng mỗi lần gọi (G11).
+</details>
+
+**Q5.13 [Kỹ thuật]** `df.groupby("category_id")["amount"].transform("median")` khác `.agg("median")` thế nào? Vì sao ở đây dùng `transform`?
+<details><summary>Đáp án</summary>
+
+- `transform` trả về Series **cùng index với DataFrame gốc**: mỗi dòng nhận median của nhóm mình. Nhờ vậy so sánh từng giao dịch với nhóm của nó được bằng phép vector.
+- `agg` trả về mỗi nhóm một dòng.
+</details>
+
+**Q5.14 [Biên]** Ở đường real-time (`evaluate_candidate`), vì sao lịch sử **không chứa** chính giao dịch đang xét?
+<details><summary>Đáp án</summary>
+
+Nếu chứa thì giao dịch tự so với chính mình: median và MAD bị kéo về phía nó, nhất là khi nhóm nhỏ, nên dễ lọt. Đây là một dạng rò rỉ dữ liệu.
+</details>
+
+**Q5.15 [Thiết kế]** Precision/recall đo trên 18 nhãn `INTENTIONAL_ANOMALY` nghĩa là gì? Hạn chế của phép đo này?
+<details><summary>Đáp án</summary>
+
+- Precision = số cờ đúng / tổng số cờ. Recall = số nhãn bắt được / 18.
+- Hạn chế: nhãn do chính nhóm tạo trong dữ liệu tổng hợp, nên kết quả dễ lạc quan. Vì vậy cần bổ sung đánh giá trên dữ liệu IBM (Pha 6B), có ghi chú rằng gian lận không đồng nghĩa với chi tiêu bất thường.
+</details>
+
+### 2.6. Financial Health Score và Strategy
+
+**Q6.1 [Dự đoán]** Ngân sách 4.500.000đ; hôm nay là ngày 15 của tháng 30 ngày; đã chi 2.700.000đ; `days_until_exhaustion` = 10; còn 16 ngày trong tháng; tỷ lệ chi không thiết yếu 40%; tỷ lệ anomaly 5%; thu từ đầu tháng 4.500.000đ. Tính 5 điểm thành phần, tổng điểm và nhãn.
+<details><summary>Đáp án</summary>
+
+| Thành phần | Cách tính | Điểm |
+| :-- | :-- | :-: |
+| `budget_pace` | pace = 2,7tr / (4,5tr × 15/30) = 1,2 → 100 × (2 − 1,2) / (2 − 1) | **80** |
+| `runway` | min(10/16, 1) × 100 | **62,5** |
+| `essential_mix` | 100 × (70 − 40) / (70 − 30) | **75** |
+| `anomaly_rate` | 100 × (1 − 0,05/0,10) | **50** |
+| `cashflow` | (4,5 − 2,7) / 4,5 = 0,4 → kẹp còn 0,2 → (0,2 + 1) / 1,2 × 100 | **100** |
+
+Tổng = 0,3·80 + 0,3·62,5 + 0,2·75 + 0,1·50 + 0,1·100 = **72,75 → 73** → **WARNING** (dải 50–74).
+</details>
+
+**Q6.2 [Logic]** Vì sao `budget_pace` dùng **tiến độ** mà không dùng "đã chi / ngân sách"?
+<details><summary>Đáp án</summary>
+
+- Ví dụ ngày 5 đã chi 30% ngân sách. Nhìn tỷ lệ 30% thì có vẻ an toàn.
+- Nhưng theo tiến độ, mới qua 5/30 ≈ 16,7% tháng, nên pace = 0,3 / 0,167 = **1,8**, điểm chỉ còn **20**: nguy hiểm thật sự.
+- Tiến độ công bằng ở mọi thời điểm trong tháng. Đây cũng là cách sửa lỗi G3 (code cũ cộng 60 ngày chi tiêu rồi so với hạn mức 1 tháng, ra tỷ lệ 3,93).
+</details>
+
+**Q6.3 [Biên]** Sinh viên chưa đặt ngân sách tháng. Điểm được tính thế nào?
+<details><summary>Đáp án</summary>
+
+- Bỏ `budget_pace`. Tổng trọng số còn lại là 0,7, nên mỗi trọng số được chia cho 0,7 để tổng lại bằng 1.
+- Thêm warning.
+- **Không** mặc định cho 100 điểm, vì như vậy là thổi phồng sức khỏe tài chính.
+</details>
+
+**Q6.4 [Phản biện]** "Trọng số 30/30/20/10/10 ở đâu ra? Có chủ quan không?"
+<details><summary>Đáp án</summary>
+
+- Thừa nhận đây là **trọng số chuyên gia** (heuristic). Hai thành phần ảnh hưởng trực tiếp tới nguy cơ cạn tiền (tiến độ ngân sách, thời gian sống của ví) được trọng số cao nhất.
+- Bù lại: minh bạch, có breakdown từng thành phần, tính tay lại được.
+- Có thể hiệu chỉnh bằng dữ liệu, ví dụ dựa trên độ quan trọng đặc trưng từ Berka ở Pha 6. Nhưng **không giả vờ** đây là học máy.
+</details>
+
+**Q6.5 [Kỹ thuật]** Strategy Pattern ở `SavingStrategy`: tính đa hình nằm ở đâu? Muốn thêm một chiến lược mới thì phải sửa những gì?
+<details><summary>Đáp án</summary>
+
+- Code gọi `strategy.build_recommendation(...)` trên kiểu trừu tượng `SavingStrategy`. Lúc chạy, phương thức của lớp con cụ thể được gọi.
+- Thêm chiến lược mới: tạo một lớp con mới, rồi sửa chỗ chọn chiến lược. **Không phải sửa** các lớp cũ (nguyên lý Open/Closed).
+</details>
+
+**Q6.6 [Phản biện]** "Có 2 chiến lược thì if/else là đủ, Strategy Pattern có thừa không?"
+<details><summary>Đáp án</summary>
+
+Trả lời thẳng thắn:
+- Nếu mỗi chiến lược chỉ trả về một đoạn văn bản cố định thì if/else đủ dùng.
+- Giữ Strategy vì mỗi chiến lược có **logic tính riêng** (ví dụ chế độ khẩn cấp giới hạn chi = 0,75 × hạn mức) cùng danh sách hành động riêng, và test riêng được từng chiến lược.
+- Nếu nhóm thấy không cần thì gộp lại. Biết khi nào **không** dùng pattern cũng là điểm cộng.
+</details>
+
+**Q6.7 [Thực thi]** Health Score lấy `days_until_exhaustion` từ đâu? Code cũ làm việc này thế nào, có vấn đề gì?
+<details><summary>Đáp án</summary>
+
+- Code mới: `AnalyticsService` gọi `BurnRateForecaster` trước, rồi truyền kết quả vào `FinancialHealthScorer`. Service đóng vai điều phối.
+- Code cũ: `RiskClassifier` tự tạo một `BurnRateAnalyzer` bên trong nó (engine lồng engine). Hai engine bị gắn chặt với nhau và khó test riêng.
+</details>
+
+### 2.7. Model Registry (Singleton) và dữ liệu thật
+
+**Q7.1 [Mục đích]** Singleton `MLModelRegistry` giải quyết vấn đề gì? Khi nào **không** nên dùng?
+<details><summary>Đáp án</summary>
+
+- `joblib.load` tốn công đọc đĩa và unpickle. Mô hình chỉ đọc, không đổi, nên chia sẻ một bản qua RAM cache `_models` ([model_registry.py:40-57](../apps/finance/engines/model_registry.py#L40-L57)) giữa các request là an toàn và tiết kiệm.
+- Ở Pha 1, [model_registry.py](../apps/finance/engines/model_registry.py) đã tách lớp `ModelRegistry(artifact_dir=...)` thuần Python (nhận `Path`, thỏa `ModelProvider` Protocol) và giữ `MLModelRegistry(ModelRegistry)` kế thừa để code cũ chạy không vỡ.
+- **Không** nên giữ Singleton nếu sau Pha 6 không còn artifact thật nào cần nạp (quyết định D3), hoặc khi đối tượng có trạng thái thay đổi theo từng request.
+</details>
+
+**Q7.2 [Kỹ thuật]** Double-checked locking với `threading.Lock` trong `__new__` dùng để làm gì? `functools.cache` thay được không? Singleton có phải "duy nhất toàn hệ thống" không?
+<details><summary>Đáp án</summary>
+
+- Khóa `_singleton_lock` trong `__new__` ([model_registry.py:77-84](../apps/finance/engines/model_registry.py#L77-L84)) và `_cache_lock` trong `get_model` ([model_registry.py:45-57](../apps/finance/engines/model_registry.py#L45-L57)) ngăn hai luồng cùng lúc khởi tạo 2 đối tượng hoặc load cùng file `.joblib` hai lần.
+- Khi tách cấu hình khỏi `settings`, có thể tạo `ModelRegistry(artifact_dir=...)` hoặc dùng hàm helper bọc `@functools.cache` ở tầng Service nếu giữ D3.
+- Singleton chỉ duy nhất **trong một process**. Chạy nhiều worker (ví dụ gunicorn với 4 worker) thì có 4 bản riêng.
+</details>
+
+**Q7.3 [Biên]** Thiếu file artifact thì chuyện gì xảy ra? Hệ thống nên phản ứng thế nào?
+<details><summary>Đáp án</summary>
+
+- `ModelRegistry.get_model()` ném `FileNotFoundError` rõ đường dẫn thiếu ([model_registry.py:51-54](../apps/finance/engines/model_registry.py#L51-L54), kiểm chứng tại [test_engine_isolation.py:55-56](../tests/engines/test_engine_isolation.py#L55-L56)).
+- Hệ thống ở tầng Service nên bắt trường hợp không có artifact (nếu dùng ở Pha 6) để báo tín hiệu ML không khả dụng, còn Health Score dựa trên quy tắc vẫn trả về bình thường — không được làm sập cả endpoint.
+</details>
+
+**Q7.4 [Mục đích]** Vì sao nói Berka là dữ liệu **thật**, còn Student Spending Habits thì không?
+<details><summary>Đáp án</summary>
+
+- Mô tả trên Kaggle của Student Spending Habits ghi *"all data is entirely fictional"*. Daily Transactions ghi *"dummy transactions"*.
+- Berka (PKDD'99) là dữ liệu thật của một ngân hàng Séc, đã ẩn danh, được công bố cho cuộc thi khám phá tri thức.
+</details>
+
+**Q7.5 [Logic]** Rò rỉ thời gian (temporal leakage) trong Berka là gì?
+<details><summary>Đáp án</summary>
+
+- Nếu dùng cả giao dịch **sau** ngày vay để dự đoán khoản vay có trả được không, thì chỉ một luật `min(balance) ≥ 0` đã tách tốt/xấu gần như hoàn hảo, vì người nợ đọng thì số dư âm.
+- Mô hình như vậy "biết trước tương lai" và vô dụng khi dùng thật.
+- Đúng là phải chỉ dùng giao dịch **trước** ngày vay.
+</details>
+
+**Q7.6 [Phản biện]** "Mô hình học từ người vay ở Séc thập niên 1990 thì áp cho sinh viên Việt Nam được không?"
+<details><summary>Đáp án</summary>
+
+- Không áp trực tiếp được: đây là **lệch miền dữ liệu** (domain shift).
+- Cách giảm thiểu: chỉ dùng đặc trưng dạng **tỷ lệ**, không phụ thuộc đơn vị tiền tệ (chi/thu, số dư nhỏ nhất / thu nhập, hệ số biến thiên). Kết quả hiển thị là "tham khảo".
+- Quyết định chính vẫn dựa vào Health Score minh bạch.
+- Nói rõ hạn chế này thì thuyết phục hơn là giấu đi.
+</details>
+
+**Q7.7 [Kỹ thuật]** Dữ liệu có khoảng 606 khoản tốt và 76 khoản xấu. Vì sao dùng `StratifiedKFold` và PR-AUC thay vì accuracy?
+<details><summary>Đáp án</summary>
+
+- Lớp xấu chỉ chiếm khoảng 11%. Một mô hình đoán tất cả là "tốt" đã đạt accuracy **88,9%** (606/682) mà không có giá trị gì.
+- `StratifiedKFold` giữ nguyên tỷ lệ tốt/xấu trong mọi fold.
+- PR-AUC tập trung vào khả năng bắt lớp thiểu số, là lớp cần quan tâm.
+</details>
+
+**Q7.8 [Mục đích]** Chronos-Bolt dùng để làm gì? Vì sao không đưa vào app?
+<details><summary>Đáp án</summary>
+
+- Chronos-Bolt là mô hình dự báo chuỗi thời gian pre-trained, dùng được zero-shot. Ở đây nó chỉ làm **mốc so sánh** trong backtest offline.
+- Không đưa vào app vì phải kéo theo PyTorch (vài trăm MB) chỉ để dự báo một chuỗi khoảng 30 điểm.
+</details>
+
+### 2.8. Service, Repository, View, API và bảo mật
+
+**Q8.1 [Biên]** Gọi `GET /analytics/anomalies/?user_id=<id của B>` khi đang đăng nhập bằng A. Chuyện gì xảy ra?
+<details><summary>Đáp án</summary>
+
+- Serializer không có trường `user_id`, nên tham số này bị **bỏ qua**.
+- Service luôn dùng `request.user.id`, tức A chỉ thấy dữ liệu của A.
+- Có test `test_other_user_data_never_leaks` chứng minh.
+</details>
+
+**Q8.2 [Kỹ thuật]** Vì sao `user_id` trong Repository là tham số **keyword-only** (đứng sau dấu `*`) và không có giá trị mặc định?
+<details><summary>Đáp án</summary>
+
+- Keyword-only buộc người gọi viết rõ `user_id=...`, nên không thể đảo nhầm vị trí tham số.
+- Không có giá trị mặc định nên không thể vô tình gọi mà thiếu `user_id` rồi lấy dữ liệu của cả hệ thống.
+</details>
+
+**Q8.3 [Thực thi]** Trong `scan_anomalies` có `@transaction.atomic`. Nếu việc tạo alert thứ 3 bị lỗi thì 2 alert đầu và các cờ `is_anomaly` đã cập nhật sẽ ra sao?
+<details><summary>Đáp án</summary>
+
+**Rollback toàn bộ**: không còn alert nào được tạo và không cờ nào bị đổi. Dữ liệu không bao giờ dừng ở trạng thái làm dở một nửa.
+</details>
+
+**Q8.4 [Kỹ thuật]** `bulk_update` khác vòng lặp `save()` thế nào? Có bẫy gì với `BaseModel`?
+<details><summary>Đáp án</summary>
+
+- `bulk_update` chạy một câu lệnh (hoặc vài lô) thay vì N câu lệnh.
+- Nhưng nó **không gọi `save()`**: không phát signal và không tự cập nhật trường `auto_now` như `updated_at`.
+- Muốn `updated_at` đúng thì phải tự gán giá trị và đưa `updated_at` vào danh sách `fields`.
+</details>
+
+**Q8.5 [Kỹ thuật]** N+1 query là gì? `django_assert_max_num_queries` kiểm tra điều gì?
+<details><summary>Đáp án</summary>
+
+- N+1: lấy N bản ghi bằng 1 truy vấn, rồi mỗi bản ghi lại truy vấn thêm 1 lần để lấy dữ liệu liên quan (ví dụ tên danh mục), tổng cộng N+1 truy vấn.
+- `select_related` hoặc `.values("category__name")` giải quyết bằng JOIN.
+- Fixture `django_assert_max_num_queries` làm test fail nếu số truy vấn vượt ngưỡng đặt ra.
+</details>
+
+**Q8.6 [Mục đích]** Test `test_api_matches_service_output` để làm gì?
+<details><summary>Đáp án</summary>
+
+Đáp ứng đúng tiêu chí "kết quả API khớp service test", và bảo đảm View không biến đổi số liệu trên đường từ Service ra JSON.
+</details>
+
+**Q8.7 [Biên]** Các request sau trả về gì: `start_date > end_date`; khoảng thời gian 2 năm; `lookback_days=0`; `export_format=pdf`?
+<details><summary>Đáp án</summary>
+
+Tất cả đều trả HTTP **400** với `error_code = "validation_error"`; phần `details` chỉ rõ trường nào sai và vì sao.
+</details>
+
+**Q8.8 [Kỹ thuật]** Hàm `envelope(serializer)` dùng để làm gì trên Swagger?
+<details><summary>Đáp án</summary>
+
+Để schema trên Swagger thể hiện đúng cấu trúc `{success, status, message, data: {...}}` mà API thật trả về. Không có nó, Swagger mô tả sai response, vi phạm tiêu chí "response đúng schema".
+</details>
+
+**Q8.9 [Phản biện]** "`IsStudentOwner.has_object_permission` có được gọi ở các API analytics không?"
+<details><summary>Đáp án</summary>
+
+- **Không.** `has_object_permission` chỉ chạy khi view gọi `check_object_permissions` (ví dụ qua `get_object()` của `GenericAPIView`). Các `APIView` analytics không lấy một đối tượng cụ thể nào.
+- Lớp bảo vệ thật sự là việc Repository lọc theo `user_id` lấy từ token.
+- Đây là câu hỏi hay để thể hiện hiểu đúng cơ chế của DRF.
+</details>
+
+### 2.9. Xuất báo cáo
+
+**Q9.1 [Biên]** Ghi chú là `=HYPERLINK("http://x","Bấm")`. File CSV xuất ra ghi gì vào ô đó? Vì sao?
+<details><summary>Đáp án</summary>
+
+Ghi `'=HYPERLINK("http://x","Bấm")`. Dấu `'` ở đầu buộc Excel hiểu ô đó là chữ thường, không chạy công thức. Đây là cách chống CSV/Excel injection.
+</details>
+
+**Q9.2 [Kỹ thuật]** Vì sao CSV được mã hóa `utf-8-sig` (có BOM)?
+<details><summary>Đáp án</summary>
+
+Excel trên Windows dựa vào BOM để nhận ra file là UTF-8. Không có BOM thì tiếng Việt hiển thị thành ký tự lỗi.
+</details>
+
+**Q9.3 [Kỹ thuật]** Header `filename=` và `filename*=UTF-8''...` khác nhau thế nào?
+<details><summary>Đáp án</summary>
+
+Theo RFC 6266 / 5987: `filename` chỉ an toàn với ASCII và dành cho trình duyệt cũ; `filename*` mang tên Unicode đã mã hóa phần trăm. Trình duyệt hiện đại ưu tiên `filename*`.
+</details>
+
+**Q9.4 [Thiết kế]** Muốn thêm xuất PDF thì phải làm gì?
+<details><summary>Đáp án</summary>
+
+Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` và override `generate()`, rồi thêm `"pdf"` vào `ChoiceField`. Không phải sửa hai lớp CSV và Excel (Strategy Pattern, nguyên lý Open/Closed).
+</details>
+
+### 2.10. Kiểm thử và tái lập
+
+**Q10.1 [Mục đích]** Vì sao test engine không cần DB?
+<details><summary>Đáp án</summary>
+
+Chạy nhanh (~1 giây cho toàn bộ `tests/engines/` gồm 21 case không gắn `@pytest.mark.django_db`), cô lập được lỗi logic/validation, và bản thân việc chạy không cần DB kết hợp test AST ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) là bằng chứng engine độc lập với Django.
+</details>
+
+**Q10.2 [Kỹ thuật]** `@pytest.mark.parametrize` giúp gì? Cho ví dụ trong module này.
+<details><summary>Đáp án</summary>
+
+Một hàm test chạy với nhiều bộ input, và mỗi bộ được báo cáo riêng. Ví dụ `test_edge_statuses` với 4 tình huống: 1 giao dịch, số dư 0, số dư khả dụng âm, không có chi biến đổi.
+</details>
+
+**Q10.3 [Mục đích]** "Tái lập" trong dự án này nghĩa là gì cụ thể? Cần những điều kiện nào?
+<details><summary>Đáp án</summary>
+
+- Cùng seed (`--seed 221`), cùng `reference_date`, cùng phiên bản engine (`meta.version`) thì phải ra cùng output.
+- Điều kiện: engine không gọi `date.today()`; output được sắp xếp (`sorted`); mọi chỗ ngẫu nhiên đều cố định `random_state`.
+</details>
+
+**Q10.4 [Biên]** `test_stability_shuffle_and_append_normal` kiểm tra tính chất gì?
+<details><summary>Đáp án</summary>
+
+- Kết quả **không phụ thuộc thứ tự** dữ liệu đầu vào.
+- **Ổn định** với nhiễu nhỏ: thêm một khoản bình thường thì tập giao dịch bị gắn cờ không đổi.
+</details>
+
+**Q10.5 [Phản biện]** "Test do chính nhóm viết, trên dữ liệu chính nhóm tạo, thì chứng minh được gì?"
+<details><summary>Đáp án</summary>
+
+- Test chứng minh code **làm đúng đặc tả**, đối chiếu với ví dụ tính tay độc lập.
+- Test **không** chứng minh độ chính xác ngoài đời thật. Đó là việc của backtest và đánh giá trên dữ liệu thật (Berka, IBM ở Pha 6).
+- Tách bạch hai loại bằng chứng này là câu trả lời đúng.
+</details>
+
+**Q10.6 [Logic]** Plan ban đầu từng sai 2 chỗ (giới hạn z-score theo `ddof`, và Huber trên chuỗi lũy kế). Phát hiện ra nhờ đâu? Bài học là gì?
+<details><summary>Đáp án</summary>
+
+- Phát hiện nhờ **chạy code tính số thật** trước khi viết đáp án cho test:
+  - z thực tế 2,83 với n = 9, không khớp công thức (n−1)/√n = 2,67;
+  - Huber trên lũy kế ra 121.995 thay vì khoảng 50.000.
+- Bài học: không tin một công thức hay nhận định (kể cả do AI viết) khi chưa chạy kiểm chứng.
+</details>
+
+### 2.11. Câu hỏi vấn đáp khó (giảng viên phản biện)
+
+**Q11.1** "Bỏ RF/MLP rồi thì đồ án còn gì là 'phân tích dự báo'?"
+<details><summary>Đáp án</summary>
+
+- Vẫn còn dự báo burn rate bằng hồi quy kháng nhiễu, được chọn bằng backtest có số liệu.
+- Phát hiện bất thường bằng thống kê kháng nhiễu, có đo precision/recall.
+- Nếu làm Pha 6: thêm RandomForest train trên dữ liệu ngân hàng thật, có cross-validation.
+- Dự báo nằm ở **phương pháp có đánh giá**, không nằm ở tên mô hình.
+</details>
+
+**Q11.2** "Burn rate của em có dự báo được Tết hay đợt đóng học phí đầu kỳ không?"
+<details><summary>Đáp án</summary>
+
+- **Không.** Mô hình không học được tính mùa vụ từ 30 ngày dữ liệu. Đây là giới hạn đã ghi.
+- Khoản lớn biết trước thì nên khai báo là `RecurringBill` hoặc hóa đơn chờ, để được trừ thẳng vào số dư khả dụng.
+</details>
+
+**Q11.3** "Ngưỡng 3,5 có hợp với sinh viên không? Em lấy đâu ra?"
+<details><summary>Đáp án</summary>
+
+- Đây là ngưỡng chuẩn trong tài liệu (Iglewicz & Hoaglin).
+- Nhóm kiểm tra nó bằng precision/recall trên seed (và IBM nếu làm Pha 6), và có test cho thấy tác động khi đổi ngưỡng.
+- Ngưỡng là một hằng có tên và được ghi vào `meta.params`, nên đổi được mà vẫn minh bạch.
+</details>
+
+**Q11.4** "Engine thì stateless, mà Registry lại là Singleton giữ trạng thái. Có mâu thuẫn không?"
+<details><summary>Đáp án</summary>
+
+Không mâu thuẫn. Registry chỉ giữ **mô hình chỉ đọc**, giống như hằng số được nạp một lần. Engine không giữ dữ liệu của bất kỳ người dùng nào giữa các request.
+</details>
+
+**Q11.5** "Hai request cùng lúc gọi scan anomalies thì sao?"
+<details><summary>Đáp án</summary>
+
+- Trả lời thật: cả hai có thể cùng thấy một tập `new_ids` và tạo alert trùng (race condition).
+- Có thể giảm bằng cách kiểm tra alert đã tồn tại bên trong transaction cùng `select_for_update` trên các giao dịch liên quan.
+- Chặn tuyệt đối thì cần một `UniqueConstraint` có điều kiện, tức phải thêm migration, và việc đó cần nhóm duyệt.
+- Nêu đúng giới hạn và hướng xử lý.
+</details>
+
+**Q11.6** "Sao không dùng ARIMA hay Prophet?"
+<details><summary>Đáp án</summary>
+
+- Chuỗi chỉ khoảng 30 điểm và có nhiều ngày 0đ. ARIMA cần chuỗi dài và dừng; Prophet kéo theo thư viện nặng.
+- Nhóm so sánh các phương pháp đơn giản bằng backtest. Nếu có thời gian thì dùng Chronos-Bolt làm mốc so sánh offline.
+</details>
+
+**Q11.7** "Chuyển `Decimal` sang `float` có làm mất tiền không?"
+<details><summary>Đáp án</summary>
+
+- Không. Engine chỉ **đọc** để tính thống kê và **không ghi** tiền vào DB.
+- Mọi phép cộng trừ số dư đều diễn ra ở Service bằng `Decimal`, bên trong `@transaction.atomic` có `select_for_update`.
+</details>
+
+**Q11.8** "Nếu bây giờ em phải giải thích hàm `compute()` của burn rate trong 2 phút, em nói gì?"
+<details><summary>Đáp án</summary>
+
+Dùng khung Block Model:
+1. **Mục đích**: ước lượng mức chi điển hình mỗi ngày để dự báo ngày cạn ví.
+2. **Thực thi**: lấy chuỗi ngày đã điền đủ ngày 0 → tính 4 phương pháp → chọn Huber nếu có ≥ 14 ngày → chia số dư khả dụng cho burn rate → gán `status` theo bảng các trường hợp biên.
+3. **Ví dụ** Q4.1: kết quả 30/11/2026.
+4. **Giới hạn**: không bắt được tính mùa vụ, và ước lượng thấp với kiểu chi xen kẽ.
+</details>
+
+---
+
+## 3. Bài tập PRIMM thực hành (làm sau khi code xong pha tương ứng)
+
+| # | Pha | Predict (ghi đáp án ra giấy trước) | Run | Investigate | Modify | Make |
+| :-: | :-: | :-- | :-- | :-- | :-- | :-- |
+| E1 | 2 | Output Q4.1 | Gọi `BurnRateForecaster(...).analyze(records)` trong `python -X utf8` hoặc qua test | In chuỗi ngày sau `reindex`; đếm số ngày 0 | Đổi `lookback_days` 30 → 14: kết quả nào đổi, vì sao? | Viết test cho trường hợp "chi tăng dần 10%/tuần" |
+| E2 | 2 | Output Q4.2 cho cả 4 phương pháp | Chạy `scripts/evaluate_burn_rate.py` | Xem SV nào có MAE cao nhất, mở dữ liệu xem vì sao | Thay Huber bằng median trượt 7 ngày: MAE đổi thế nào? | Thêm phương pháp mới vào backtest |
+| E3 | 3 | Output Q5.1 và Q5.8 | Chạy detector trên đúng 2 nhóm đó | In bảng `groups` (median, MAD, rào) | Đổi `z_threshold` 3,5 → 2,5: test nào đỏ? | Viết test cho nhóm có 2 mức giá (cơm 35k/45k) |
+| E4 | 3 | Output Q6.1 | Gọi `FinancialHealthScorer` với dữ liệu Q6.1 | In breakdown từng thành phần | Bỏ ngân sách tháng: tổng điểm mới là bao nhiêu? | Thêm thành phần "số ngày không chi" và lý giải trọng số |
+| E5 | 4 | Response khi gọi `?user_id=<B>` | Swagger hoặc Postman với 2 tài khoản seed | Xem log số truy vấn SQL | Xóa `user_id=` khỏi một lời gọi repo: chuyện gì xảy ra? (Đáp: `TypeError` vì là keyword-only bắt buộc) | Viết test cho endpoint export với khoảng ngày rỗng |
+| E6 | 6 | Accuracy nếu đoán tất cả là "tốt" trên Berka | Chạy `train_risk_berka.py` | So sánh F1 của luật đơn giản, LogisticRegression, RF | Cố ý dùng cả giao dịch sau ngày vay: điểm tăng vọt → giải thích | Thêm 1 đặc trưng mới và đánh giá lại |
+
+---
+
+## 4. Checklist tự đánh giá cho từng thành viên
+
+| Phần | Giải thích 2 phút không nhìn code | Đúng ≥ 1 câu mỗi loại (Thực thi / Mục đích / Biên / Dự đoán / Phản biện) | Làm xong bài PRIMM | Ký xác nhận |
+| :-- | :-: | :-: | :-: | :-: |
+| 2.1 Kiến trúc | ☐ | ☐ | — | |
+| 2.2 Base & contract | ☐ | ☐ | — | |
+| 2.3 Tiền xử lý | ☐ | ☐ | E1 ☐ | |
+| 2.4 Burn-rate | ☐ | ☐ | E1 ☐ E2 ☐ | |
+| 2.5 Anomaly | ☐ | ☐ | E3 ☐ | |
+| 2.6 Health score | ☐ | ☐ | E4 ☐ | |
+| 2.7 Registry & dữ liệu thật | ☐ | ☐ | E6 ☐ | |
+| 2.8 API & bảo mật | ☐ | ☐ | E5 ☐ | |
+| 2.9 Export | ☐ | ☐ | — | |
+| 2.10 Test & tái lập | ☐ | ☐ | — | |
+
+Gợi ý luyện tập: mỗi buổi, cặp đôi dùng prompt **P4** (giảng viên vấn đáp) trên một phần, đổi vai người hỏi và người trả lời.
+
+---
+
+## Nguồn tham khảo
+
+- Schulte, C. (2008). *Block Model: an educational model of program comprehension as a tool for a scholarly approach to teaching*. ICER. Tóm tắt: [Raspberry Pi Foundation – Block Model](https://static.raspberrypi.org/files/curriculum/quickreads/12-Pedagogy_Summary_Block_Model_V3_2023.pdf), [K-State – The Block Model](https://textbooks.cs.ksu.edu/tlcs/4-designing-cs-lessons/06-the-block-model).
+- Lehtinen, T. và cộng sự. *Automated Questions About Learners' Own Code Help to Detect Fragile Knowledge* — [arXiv:2306.16267](https://arxiv.org/pdf/2306.16267) (câu hỏi về thực thi khó hơn câu hỏi về text).
+- Sentance, S., Waite, J., & Kallia, M. (2019). *Teaching computer programming with PRIMM: a sociocultural perspective*. Computer Science Education 29(2–3). Tóm tắt: [Raspberry Pi Foundation – PRIMM](https://static.raspberrypi.org/files/curriculum/quickreads/11-Pedagogy_Summary_PRIMM_V4_2023.pdf).
+- Paul, R. & Elder, L. *The Thinker's Guide to the Art of Socratic Questioning* — [criticalthinking.org](https://www.criticalthinking.org/TGS_files/SocraticQuestioning2006.pdf).
+- Anderson, L. W. & Krathwohl, D. R. (2001). *A Taxonomy for Learning, Teaching, and Assessing* (Bloom sửa đổi).
+- Iglewicz, B. & Hoaglin, D. (1993). *How to Detect and Handle Outliers* (modified z-score, ngưỡng 3,5).
+- Shiffler, R. E. (1988). *Maximum Z Scores and Outliers*. The American Statistician 42(1).
+- Berka PKDD'99: [mô tả gốc](https://sorry.vse.cz/~berka/challenge/pkdd1999/berka.htm), [Kaggle mirror](https://www.kaggle.com/datasets/marceloventura/the-berka-dataset).
