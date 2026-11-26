@@ -105,6 +105,11 @@ class TestAnalyticsEngines:
             == 1
         )
 
+        # Kiểm chứng gọi qua canonical route POST /api/v1/analytics/anomalies/scan/ cũng idempotent.
+        res3 = auth_client.post(reverse("analytics-anomalies-scan"))
+        assert res3.status_code == status.HTTP_200_OK
+        assert res3.data["data"]["newly_flagged"] == []
+
         # Kiểm chứng gọi trực tiếp AnalyticsService().scan_anomalies cũng idempotent tương tự.
         _, extra_ids = AnalyticsService().scan_anomalies(user_id=student_user.id)
         assert extra_ids == []
