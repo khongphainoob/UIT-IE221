@@ -11,7 +11,12 @@ import pytest
 from django.core.management import call_command
 from django.utils import timezone
 
-from apps.finance.engines import AnomalyDetectionEngine, BurnRateAnalyzer, RiskClassifier
+from apps.finance.engines import (
+    BurnRateForecaster,
+    FinancialHealthScorer,
+    SpendingAnomalyDetector,
+    VN_TZ,
+)
 from apps.finance.management.commands.seed_data import DEFAULT_CSV_PATH
 from apps.finance.models import (
     BudgetAlertLog,
@@ -22,7 +27,7 @@ from apps.finance.models import (
     UserAccount,
     Wallet,
 )
-from apps.finance.repositories import TransactionRepository, WalletRepository
+from apps.finance.repositories import BudgetRepository, TransactionRepository, WalletRepository
 
 
 @pytest.mark.django_db
@@ -120,28 +125,53 @@ class TestSeedDataCommand:
 
         wallet_repo = WalletRepository()
         tx_repo = TransactionRepository()
+        budget_repo = BudgetRepository()
+        ref_date = timezone.localdate(timezone.now(), timezone=VN_TZ)
         total_balance = wallet_repo.get_total_balance(user_id=student.id)
-        expense_records = tx_repo.get_expense_records_for_analytics(user_id=student.id)
+        expense_records = tx_repo.get_expense_history(user_id=student.id, tz=VN_TZ)
+        fixed_cats = budget_repo.get_fixed_category_ids(user_id=student.id)
+        pending_bills = budget_repo.get_pending_fixed_bills_total(
+            user_id=student.id, reference_date=ref_date
+        )
 
-        burn = BurnRateAnalyzer(
-            raw_transactions=expense_records, current_balance=total_balance
-        ).run_inference()
-        assert burn["daily_burn_rate"] > 0
-        assert burn["rolling_7d_burn_rate"] > 0
-        assert burn["predicted_exhaustion_date"] is not None
-        assert len(burn["daily_trend"]) >= 14
-
-        anom = AnomalyDetectionEngine(raw_transactions=expense_records).run_inference()
-        assert anom["total_analyzed"] >= 190
-        assert anom["anomaly_count"] >= 5
-
-        risk = RiskClassifier(
-            raw_transactions=expense_records,
+        burn = BurnRateForecaster(
+            reference_date=ref_date,
+            tz=VN_TZ,
             current_balance=total_balance,
-            monthly_budget_limit=student.monthly_income_limit,
-        ).run_inference()
-        assert 0 <= risk["financial_health_score"] <= 100
-        assert risk["risk_level"] in ("SAFE", "WARNING", "HIGH_RISK_BROKE")
+            pending_fixed_bills=pending_bills,
+            fixed_category_ids=fixed_cats,
+        ).analyze(expense_records)
+        assert burn.daily_burn_rate > 0
+        assert burn.method_comparison["ewm_baseline"] > 0
+        assert burn.predicted_exhaustion_date is not None
+        assert len(burn.daily_trend) >= 14
+
+        anom = SpendingAnomalyDetector(
+            reference_date=ref_date,
+            tz=VN_TZ,
+            fixed_category_ids=fixed_cats,
+        ).analyze(expense_records)
+        assert anom.total_analyzed >= 150
+        assert anom.anomaly_count >= 5
+
+        income_mtd = tx_repo.get_monthly_income_sum(
+            user_id=student.id, month=ref_date.month, year=ref_date.year, end_date=ref_date, tz=VN_TZ
+        )
+        budget_limit = budget_repo.get_month_budget_limit(
+            user_id=student.id, month=ref_date.month, year=ref_date.year
+        )
+        health = FinancialHealthScorer(
+            reference_date=ref_date,
+            tz=VN_TZ,
+            monthly_budget_limit=budget_limit,
+            income_mtd=income_mtd if income_mtd > 0 else None,
+            days_until_exhaustion=burn.days_until_exhaustion,
+            remaining_days_in_month=burn.remaining_days_in_month,
+            burn_status=burn.status,
+            recommended_daily_limit=burn.recommended_daily_limit,
+        ).analyze(expense_records)
+        assert 0 <= health.financial_health_score <= 100
+        assert health.risk_level in ("SAFE", "WARNING", "HIGH_RISK_BROKE")
 
         dash_res = client.get("/dashboard/")
         assert dash_res.status_code == 200
