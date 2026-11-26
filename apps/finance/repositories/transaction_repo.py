@@ -63,12 +63,13 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
 
     def get_expense_records_for_analytics(
         self,
+        *,
         user_id: UUID | str,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Fetch flat dictionaries of EXPENSE transactions for Pandas Analytics Engines.
+        Fetch flat dictionaries of EXPENSE transactions for Pandas Analytics Engines (keyword-only `user_id`).
         """
         qs = self.get_user_transactions(
             user_id=user_id,

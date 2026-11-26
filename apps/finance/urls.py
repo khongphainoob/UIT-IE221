@@ -7,6 +7,7 @@ from apps.finance.views import (
     AdminUserManagementAPIView,
     AdminUserToggleStatusAPIView,
     AnomalyDetectionAPIView,
+    AnomalyScanAPIView,
     BudgetAlertListAPIView,
     BudgetAlertMarkReadAPIView,
     BudgetClonePreviousMonthAPIView,
@@ -15,6 +16,8 @@ from apps.finance.views import (
     BurnRateForecastAPIView,
     CategoryDetailAPIView,
     CategoryListCreateAPIView,
+    DeprecatedBurnRateForecastAPIView,
+    DeprecatedDetectAnomaliesAPIView,
     FinancialHealthScoreAPIView,
     RecurringBillDetailAPIView,
     RecurringBillListCreateAPIView,
@@ -122,32 +125,22 @@ urlpatterns = [
         name="alerts-mark-read",
     ),
     # =========================================================================
-    # MODULE 5: analytics_engine (ML Serving: Burn-Rate, Anomaly, Health Score, Export - 5+ APIs)
+    # MODULE 5: analytics_engine (6 Canonical APIs + 3 Deprecated Legacy Aliases)
     # =========================================================================
-    path(
-        "analytics/burn-rate-forecast/",
-        BurnRateForecastAPIView.as_view(),
-        name="analytics-burn-rate-forecast",
-    ),
-    path(
-        "analytics/cashflow-forecast/",
-        BurnRateForecastAPIView.as_view(),
-        name="analytics-cashflow-forecast",
-    ),
     path(
         "analytics/burn-rate/",
         BurnRateForecastAPIView.as_view(),
         name="analytics-burn-rate",
     ),
     path(
-        "analytics/detect-anomalies/",
-        AnomalyDetectionAPIView.as_view(),
-        name="analytics-detect-anomalies",
-    ),
-    path(
         "analytics/anomalies/",
         AnomalyDetectionAPIView.as_view(),
         name="analytics-anomalies",
+    ),
+    path(
+        "analytics/anomalies/scan/",
+        AnomalyScanAPIView.as_view(),
+        name="analytics-anomalies-scan",
     ),
     path(
         "analytics/financial-health/",
@@ -163,5 +156,21 @@ urlpatterns = [
         "analytics/export/",
         ReportExportAPIView.as_view(),
         name="analytics-export",
+    ),
+    # Legacy alias routes (deprecated=True on Swagger)
+    path(
+        "analytics/burn-rate-forecast/",
+        DeprecatedBurnRateForecastAPIView.as_view(),
+        name="analytics-burn-rate-forecast",
+    ),
+    path(
+        "analytics/cashflow-forecast/",
+        DeprecatedBurnRateForecastAPIView.as_view(),
+        name="analytics-cashflow-forecast",
+    ),
+    path(
+        "analytics/detect-anomalies/",
+        DeprecatedDetectAnomaliesAPIView.as_view(),
+        name="analytics-detect-anomalies",
     ),
 ]

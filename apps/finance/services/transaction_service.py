@@ -1,6 +1,6 @@
 """
 Transaction Service (Business Logic Layer).
-Coordinates atomic balance deduction/addition, AnomalyDetectionEngine evaluation,
+Coordinates atomic balance deduction/addition, SpendingAnomalyDetector evaluation,
 Budget threshold synchronization, transaction updates/soft-deletes, and RecurringBill payments.
 """
 from decimal import Decimal
@@ -52,7 +52,7 @@ class TransactionService:
         """
         Ghi nhận một giao dịch mới (EXPENSE hoặc INCOME):
         1. Khóa bản ghi Ví (`select_for_update`) và kiểm tra/cập nhật số dư.
-        2. Chạy `AnomalyDetectionEngine` nếu là khoản chi (`EXPENSE`) để gắn cờ `is_anomaly`.
+        2. Chạy `SpendingAnomalyDetector` nếu là khoản chi (`EXPENSE`) để gắn cờ `is_anomaly`.
         3. Lưu giao dịch vào Database.
         4. Đồng bộ `MonthlyBudget` và tạo `BudgetAlertLog` nếu phát hiện bất thường hoặc vượt ngân sách.
         """

@@ -381,31 +381,50 @@
       ]
     },
     {
-      "name": "Module 5 - Analytics & ML Serving Engine (4+ APIs)",
+      "name": "Module 5 - Analytics & ML Serving Engine (6 APIs)",
       "item": [
         {
-          "name": "27. GET Burn-Rate Forecast (Pandas + HuberRegressor)",
+          "name": "27. GET Burn-Rate Forecast (Huber Daily Trend)",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/burn-rate-forecast/"
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/?lookback_days=30"
           }
         },
         {
-          "name": "28. POST Detect Anomalies (IsolationForest + Z-Score)",
+          "name": "28. GET Spending Anomalies (Read-Only Robust Z + IQR)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/anomalies/"
+          }
+        },
+        {
+          "name": "29. POST Scan & Flag Spending Anomalies (Idempotent)",
           "request": {
             "method": "POST",
-            "url": "{{base_url}}/api/v1/analytics/detect-anomalies/"
+            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            },
+            "url": "{{base_url}}/api/v1/analytics/anomalies/scan/"
           }
         },
         {
-          "name": "29. GET Financial Health Score & RiskClassifier (RandomForest)",
+          "name": "30. GET Financial Health Score & SavingStrategy",
           "request": {
             "method": "GET",
             "url": "{{base_url}}/api/v1/analytics/financial-health/"
           }
         },
         {
-          "name": "30. GET Export Monthly Report (Excel / CSV Strategy Pattern)",
+          "name": "31. GET Spending Structure (Pandas GroupBy & Pivot)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/spending-structure/"
+          }
+        },
+        {
+          "name": "32. GET Export Financial Report (Excel / CSV Strategy Pattern)",
           "request": {
             "method": "GET",
             "url": "{{base_url}}/api/v1/analytics/export/?export_format=xlsx"

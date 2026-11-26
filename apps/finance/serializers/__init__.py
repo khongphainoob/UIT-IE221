@@ -1,10 +1,18 @@
 """Export all DRF Serializers."""
 from apps.finance.serializers.analytics_serializers import (
     AnomalyReportResponseSerializer,
+    AnomalyScanRequestSerializer,
+    AnomalyScanResponseSerializer,
     BurnRateQuerySerializer,
     BurnRateResponseSerializer,
+    DateRangeQuerySerializer,
     EngineMetaSerializer,
+    ErrorEnvelopeSerializer,
+    ExportReportQuerySerializer,
+    FinancialHealthQuerySerializer,
     FinancialHealthResponseSerializer,
+    SpendingStructureResponseSerializer,
+    envelope,
 )
 from apps.finance.serializers.auth_serializers import (
     StudentRegistrationSerializer,
@@ -36,9 +44,17 @@ __all__ = [
     "MonthlyBudgetSerializer",
     "RecurringBillSerializer",
     "BudgetAlertLogSerializer",
+    "DateRangeQuerySerializer",
+    "AnomalyScanRequestSerializer",
     "BurnRateQuerySerializer",
     "BurnRateResponseSerializer",
     "EngineMetaSerializer",
+    "ErrorEnvelopeSerializer",
+    "ExportReportQuerySerializer",
+    "FinancialHealthQuerySerializer",
     "AnomalyReportResponseSerializer",
+    "AnomalyScanResponseSerializer",
     "FinancialHealthResponseSerializer",
+    "SpendingStructureResponseSerializer",
+    "envelope",
 ]

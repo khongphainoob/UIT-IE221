@@ -577,8 +577,3 @@ class SpendingAnomalyDetector(BaseFinancialAnalyzer[AnomalyResult]):
             reason=reason,
             warnings=tuple(warnings_list),
         )
-
-
-# Aliases cũ tạm giữ trong lúc chuyển toàn bộ caller sang tên chuẩn ở Pha 4 (D4).
-AnomalyDetectionEngine = SpendingAnomalyDetector
-AnomalyDetector = SpendingAnomalyDetector

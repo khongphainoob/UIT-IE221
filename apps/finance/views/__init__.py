@@ -1,7 +1,10 @@
 """Export all Presentation/Controller APIViews and Hybrid MVT TemplateViews."""
 from apps.finance.views.analytics_views import (
     AnomalyDetectionAPIView,
+    AnomalyScanAPIView,
     BurnRateForecastAPIView,
+    DeprecatedBurnRateForecastAPIView,
+    DeprecatedDetectAnomaliesAPIView,
     FinancialHealthScoreAPIView,
     ReportExportAPIView,
     SpendingStructureAPIView,
@@ -59,8 +62,11 @@ __all__ = [
     "BudgetAlertMarkReadAPIView",
     "BurnRateForecastAPIView",
     "AnomalyDetectionAPIView",
+    "AnomalyScanAPIView",
     "FinancialHealthScoreAPIView",
     "SpendingStructureAPIView",
     "ReportExportAPIView",
+    "DeprecatedBurnRateForecastAPIView",
+    "DeprecatedDetectAnomaliesAPIView",
     "StudentDashboardTemplateView",
 ]

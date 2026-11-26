@@ -1,14 +1,109 @@
-"""
-Analytics & Machine Learning Response Serializers (OpenAPI 3 / Swagger Documentation).
-"""
+"""Analytics & ML Serving Serializers (Query validation + OpenAPI 3 / Swagger schemas)."""
+from __future__ import annotations
+
 from rest_framework import serializers
+
+from apps.finance.services.analytics_service import MAX_DATE_RANGE_DAYS
+
+
+# =============================================================================
+# 1. Query / Request Serializers (tuyệt đối không khai báo trường user_id — CS13)
+# =============================================================================
+
+
+class DateRangeQuerySerializer(serializers.Serializer):
+    """Kiểm tra khoảng ngày phân tích `start_date`, `end_date`, `reference_date`."""
+
+    start_date = serializers.DateField(
+        required=False,
+        help_text="Ngày bắt đầu lọc (YYYY-MM-DD, tùy chọn; mặc định lùi 29 ngày).",
+    )
+    end_date = serializers.DateField(
+        required=False,
+        help_text="Ngày kết thúc lọc (YYYY-MM-DD, tùy chọn; mặc định là hôm nay).",
+    )
+    reference_date = serializers.DateField(
+        required=False,
+        help_text="Ngày tham chiếu cố định để tái lập kết quả demo (YYYY-MM-DD).",
+    )
+
+    def validate(self, attrs):
+        start_date = attrs.get("start_date")
+        end_date = attrs.get("end_date")
+        reference_date = attrs.get("reference_date")
+        effective_end = end_date or reference_date
+
+        if start_date is not None and effective_end is not None:
+            if start_date > effective_end:
+                raise serializers.ValidationError(
+                    {"start_date": "start_date phải nhỏ hơn hoặc bằng end_date."}
+                )
+            if (effective_end - start_date).days > MAX_DATE_RANGE_DAYS:
+                raise serializers.ValidationError(
+                    {
+                        "end_date": (
+                            f"Khoảng thời gian không được vượt quá {MAX_DATE_RANGE_DAYS} ngày."
+                        )
+                    }
+                )
+        return attrs
+
+
+class AnomalyScanRequestSerializer(DateRangeQuerySerializer):
+    """Schema body/query cho `POST /api/v1/analytics/anomalies/scan/`."""
 
 
 class BurnRateQuerySerializer(serializers.Serializer):
     """Validate query params cho endpoint dự báo burn-rate."""
 
-    reference_date = serializers.DateField(required=False)
-    lookback_days = serializers.IntegerField(required=False, min_value=7, max_value=90, default=30)
+    reference_date = serializers.DateField(
+        required=False,
+        help_text="Ngày tham chiếu cố định (YYYY-MM-DD, tùy chọn).",
+    )
+    lookback_days = serializers.IntegerField(
+        required=False,
+        min_value=7,
+        max_value=90,
+        default=30,
+        help_text="Số ngày cửa sổ quan sát quá khứ (từ 7 đến 90, mặc định 30).",
+    )
+
+
+class FinancialHealthQuerySerializer(serializers.Serializer):
+    """Validate query params cho endpoint Điểm Sức khỏe Tài chính theo tháng."""
+
+    month = serializers.IntegerField(
+        required=False,
+        min_value=1,
+        max_value=12,
+        help_text="Tháng cần chấm điểm (1–12, mặc định tháng hiện tại).",
+    )
+    year = serializers.IntegerField(
+        required=False,
+        min_value=2020,
+        max_value=2100,
+        help_text="Năm cần chấm điểm (2020–2100, mặc định năm hiện tại).",
+    )
+    reference_date = serializers.DateField(
+        required=False,
+        help_text="Ngày tham chiếu cố định trong tháng (YYYY-MM-DD, tùy chọn).",
+    )
+
+
+class ExportReportQuerySerializer(DateRangeQuerySerializer):
+    """Validate query params cho endpoint xuất báo cáo CSV/Excel."""
+
+    export_format = serializers.ChoiceField(
+        choices=[("csv", "CSV"), ("xlsx", "Excel")],
+        default="csv",
+        required=False,
+        help_text="Định dạng file xuất: `csv` (mặc định) hoặc `xlsx`.",
+    )
+
+
+# =============================================================================
+# 2. Response Data Serializers
+# =============================================================================
 
 
 class EngineMetaSerializer(serializers.Serializer):
@@ -77,7 +172,7 @@ class AnomalyItemSerializer(serializers.Serializer):
 
 
 class AnomalyReportResponseSerializer(serializers.Serializer):
-    """Schema JSON cho kết quả phát hiện bất thường (`AnomalyResult.to_dict()`)."""
+    """Schema JSON cho kết quả phát hiện bất thường chỉ đọc (`GET /anomalies/`)."""
 
     status = serializers.CharField()
     meta = EngineMetaSerializer()
@@ -85,7 +180,12 @@ class AnomalyReportResponseSerializer(serializers.Serializer):
     anomaly_count = serializers.IntegerField()
     groups = AnomalyGroupStatsSerializer(many=True)
     anomalies = AnomalyItemSerializer(many=True)
-    newly_flagged = serializers.ListField(child=serializers.CharField(), required=False)
+
+
+class AnomalyScanResponseSerializer(AnomalyReportResponseSerializer):
+    """Schema JSON cho kết quả quét & gắn cờ idempotent (`POST /anomalies/scan/`)."""
+
+    newly_flagged = serializers.ListField(child=serializers.CharField())
 
 
 class HealthComponentScoreSerializer(serializers.Serializer):
@@ -107,3 +207,84 @@ class FinancialHealthResponseSerializer(serializers.Serializer):
     components = HealthComponentScoreSerializer(many=True)
     spending_structure = serializers.DictField()
     saving_recommendation = serializers.DictField()
+
+
+class SpendingStructureSummarySerializer(serializers.Serializer):
+    total_spent = serializers.IntegerField()
+    essential_spent = serializers.IntegerField()
+    non_essential_spent = serializers.IntegerField()
+    essential_percentage = serializers.FloatField()
+    non_essential_percentage = serializers.FloatField()
+    transaction_count = serializers.IntegerField()
+
+
+class SpendingCategoryItemSerializer(serializers.Serializer):
+    category = serializers.CharField()
+    is_essential = serializers.BooleanField()
+    transaction_count = serializers.IntegerField()
+    amount = serializers.IntegerField()
+    percentage = serializers.FloatField()
+
+
+class SpendingWeekItemSerializer(serializers.Serializer):
+    week_start = serializers.CharField()
+    essential = serializers.IntegerField()
+    non_essential = serializers.IntegerField()
+    total = serializers.IntegerField()
+
+
+class SpendingStructureResponseSerializer(serializers.Serializer):
+    """Schema JSON cho cơ cấu chi tiêu Essential vs Non-essential (`GET /spending-structure/`)."""
+
+    status = serializers.CharField()
+    meta = EngineMetaSerializer()
+    summary = SpendingStructureSummarySerializer()
+    by_category = SpendingCategoryItemSerializer(many=True)
+    by_week = SpendingWeekItemSerializer(many=True)
+
+
+# =============================================================================
+# 3. Swagger Envelope Helpers (khớp `APIResponse` & `custom_exception_handler`)
+# =============================================================================
+
+
+class ErrorDetailBodySerializer(serializers.Serializer):
+    """Cấu trúc trường `error` bên trong response lỗi chuẩn."""
+
+    code = serializers.CharField()
+    message = serializers.CharField()
+    details = serializers.JSONField(allow_null=True)
+
+
+class ErrorEnvelopeSerializer(serializers.Serializer):
+    """Envelope chuẩn cho mọi phản hồi lỗi HTTP 400 / 401."""
+
+    success = serializers.BooleanField(default=False)
+    status = serializers.CharField(default="error")
+    error_code = serializers.CharField()
+    message = serializers.CharField()
+    error = ErrorDetailBodySerializer()
+
+
+_ENVELOPE_CACHE: dict[str, type[serializers.Serializer]] = {}
+
+
+def envelope(
+    data_serializer_cls: type[serializers.Serializer],
+    *,
+    name: str | None = None,
+) -> type[serializers.Serializer]:
+    """Bọc một Data Serializer vào chuẩn `{"success", "status", "message", "data"}` cho Swagger."""
+    cls_name = name or f"{data_serializer_cls.__name__}Envelope"
+    if cls_name not in _ENVELOPE_CACHE:
+        _ENVELOPE_CACHE[cls_name] = type(
+            cls_name,
+            (serializers.Serializer,),
+            {
+                "success": serializers.BooleanField(default=True),
+                "status": serializers.CharField(default="success"),
+                "message": serializers.CharField(),
+                "data": data_serializer_cls(),
+            },
+        )
+    return _ENVELOPE_CACHE[cls_name]
