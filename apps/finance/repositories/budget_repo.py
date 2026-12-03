@@ -11,6 +11,7 @@ from apps.finance.models import (
     MonthlyBudget,
     RecurringBill,
 )
+from core.exceptions import ResourceNotFoundException
 from core.repositories import BaseRepository
 
 
@@ -26,6 +27,14 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
 
     def target_period_has_budgets(self, user_id, month, year):
         return self.get_queryset().filter(user_id=user_id, month=month, year=year).exists()
+
+    def get_user_budget_for_update(self, user_id, budget_id):
+        budget = self.get_queryset().select_for_update().filter(
+            id=budget_id, user_id=user_id
+        ).first()
+        if budget is None:
+            raise ResourceNotFoundException(f"Không tìm thấy MonthlyBudget với ID={budget_id}.")
+        return budget
 
     def get_user_budgets(
         self,
@@ -73,6 +82,13 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
             BudgetAlertLog.objects.select_related("budget", "transaction")
             .filter(user_id=user_id, is_deleted=False)
             .order_by("-created_at")
+        )
+
+    def get_user_alert_for_update(self, user_id: UUID | str, alert_id: UUID | str):
+        return (
+            BudgetAlertLog.objects.select_for_update()
+            .filter(id=alert_id, user_id=user_id, is_deleted=False)
+            .first()
         )
 
     def create_alert(

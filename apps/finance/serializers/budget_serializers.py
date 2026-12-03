@@ -123,3 +123,13 @@ class BudgetAlertLogSerializer(serializers.ModelSerializer):
             "predicted_exhaustion_date",
             "created_at",
         ]
+
+
+class BudgetAlertLogResponseSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    data = BudgetAlertLogSerializer()
+
+
+class BudgetAlertLogListResponseSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    data = BudgetAlertLogSerializer(many=True)

@@ -11,7 +11,8 @@ from django.utils import timezone
 from apps.finance.models import BudgetAlertLog, ExpenseTransaction, MonthlyBudget
 from apps.finance.repositories.budget_repo import BudgetRepository
 from apps.finance.repositories.transaction_repo import TransactionRepository
-from core.exceptions import BusinessLogicException, ResourceNotFoundException
+from apps.finance.services.budget_alert_service import BudgetAlertService
+from core.exceptions import BusinessLogicException
 
 
 class BudgetService:
@@ -21,9 +22,11 @@ class BudgetService:
         self,
         budget_repo: BudgetRepository | None = None,
         transaction_repo: TransactionRepository | None = None,
+        alert_service: BudgetAlertService | None = None,
     ):
         self.budget_repo = budget_repo or BudgetRepository()
         self.transaction_repo = transaction_repo or TransactionRepository()
+        self.alert_service = alert_service or BudgetAlertService(self.budget_repo)
 
     def list_user_budgets(
         self,
@@ -41,27 +44,6 @@ class BudgetService:
                 category_id=budget.category_id,
             )
         return budgets
-
-    def list_user_alerts(self, user_id: UUID | str):
-        return self.budget_repo.get_user_alerts(user_id=user_id)
-
-    @transaction.atomic
-    def mark_alert_as_read(
-        self, user_id: UUID | str, alert_id: UUID | str
-    ) -> BudgetAlertLog:
-        alert = (
-            BudgetAlertLog.objects.filter(
-                id=alert_id, user_id=user_id, is_deleted=False
-            )
-            .first()
-        )
-        if not alert:
-            raise ResourceNotFoundException(
-                f"Không tìm thấy cảnh báo với ID={alert_id}."
-            )
-        alert.is_read = True
-        alert.save(update_fields=["is_read", "updated_at"])
-        return alert
 
     @transaction.atomic
     def create_budget(
@@ -90,7 +72,10 @@ class BudgetService:
         except IntegrityError as exc:
             raise BusinessLogicException("Ngân sách tháng và danh mục này đã tồn tại.") from exc
 
-        self.evaluate_budget_thresholds(budget=budget)
+        self.alert_service.evaluate_transition(
+            budget, previous_spent=Decimal("0"),
+            previous_allocated=budget.allocated_amount,
+        )
         return budget
 
     @transaction.atomic
@@ -100,15 +85,20 @@ class BudgetService:
         budget_id: UUID | str,
         validated_data: Dict[str, Any],
     ) -> MonthlyBudget:
-        budget = self.budget_repo.get_by_id(record_id=budget_id, user_id=user_id)
+        budget = self.budget_repo.get_user_budget_for_update(user_id, budget_id)
         if set(validated_data) - {"allocated_amount", "alert_threshold_pct"}:
             raise BusinessLogicException("Chỉ được cập nhật hạn mức và ngưỡng cảnh báo.")
+        previous_spent = budget.spent_amount
+        previous_allocated = budget.allocated_amount
         budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
             user_id=user_id, month=budget.month, year=budget.year,
             category_id=budget.category_id,
         )
         budget = self.budget_repo.update(budget, **validated_data)
-        self.evaluate_budget_thresholds(budget=budget)
+        self.alert_service.evaluate_transition(
+            budget, previous_spent=previous_spent,
+            previous_allocated=previous_allocated,
+        )
         return budget
 
     @transaction.atomic
@@ -177,6 +167,7 @@ class BudgetService:
 
         generated_alerts: List[BudgetAlertLog] = []
         for budget in matching_budgets:
+            previous_spent = budget.spent_amount
             budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
                 user_id=expense_tx.user_id,
                 month=tx_date.month,
@@ -184,48 +175,23 @@ class BudgetService:
                 category_id=budget.category_id,
             )
             budget.save(update_fields=["spent_amount", "updated_at"])
-            alert = self.evaluate_budget_thresholds(
-                budget=budget, transaction_id=expense_tx.id
-            )
-            if alert:
-                generated_alerts.append(alert)
+            generated_alerts.extend(self.alert_service.evaluate_transition(
+                budget, previous_spent=previous_spent,
+                previous_allocated=budget.allocated_amount,
+                transaction_id=expense_tx.id,
+            ))
 
         return generated_alerts
 
+    @transaction.atomic
     def recalculate_period_budgets(self, user_id, month, year) -> None:
-        for budget in self.budget_repo.get_user_budgets(user_id, month, year):
+        for budget in self.budget_repo.get_user_budgets(user_id, month, year).select_for_update(of=("self",)):
+            previous_spent = budget.spent_amount
             budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
                 user_id=user_id, month=month, year=year, category_id=budget.category_id,
             )
             budget.save(update_fields=["spent_amount", "updated_at"])
-
-    def evaluate_budget_thresholds(
-        self, budget: MonthlyBudget, transaction_id: Optional[UUID | str] = None
-    ) -> Optional[BudgetAlertLog]:
-        usage_pct = budget.usage_percentage
-        threshold = float(budget.alert_threshold_pct or 80)
-        cat_label = budget.category.name if budget.category else "Tổng chi tiêu tháng"
-
-        if usage_pct >= 100.0:
-            return self.budget_repo.create_alert(
-                user_id=budget.user_id,
-                budget_id=budget.id,
-                transaction_id=transaction_id,
-                alert_type=BudgetAlertLog.AlertType.CRITICAL,
-                message=(
-                    f"[BÁO ĐỘNG ĐỎ] Ngân sách '{cat_label}' ({budget.month}/{budget.year}) "
-                    f"đã vượt hạn mức: {budget.spent_amount:,.0f}/{budget.allocated_amount:,.0f} VNĐ ({usage_pct:.1f}%)."
-                ),
+            self.alert_service.evaluate_transition(
+                budget, previous_spent=previous_spent,
+                previous_allocated=budget.allocated_amount,
             )
-        if usage_pct >= threshold:
-            return self.budget_repo.create_alert(
-                user_id=budget.user_id,
-                budget_id=budget.id,
-                transaction_id=transaction_id,
-                alert_type=BudgetAlertLog.AlertType.WARNING_80,
-                message=(
-                    f"[CẢNH BÁO {int(threshold)}%] Ngân sách '{cat_label}' ({budget.month}/{budget.year}) "
-                    f"đã chạm ngưỡng {usage_pct:.1f}% ({budget.spent_amount:,.0f}/{budget.allocated_amount:,.0f} VNĐ)."
-                ),
-            )
-        return None
