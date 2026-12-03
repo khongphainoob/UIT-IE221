@@ -1,7 +1,8 @@
-from datetime import datetime
+from datetime import datetime, timezone as dt_timezone
 from decimal import Decimal
 
 import pytest
+from unittest.mock import patch
 from django.db import IntegrityError, transaction
 from django.urls import reverse
 from django.utils import timezone
@@ -133,3 +134,36 @@ class TestMonthlyBudgets:
         }, format="json")
         assert response.status_code == 201
         assert MonthlyBudget.objects.get(user=student_user, month=6, year=2026).id != old.id
+
+    def test_utc_month_boundary_uses_local_budget_month(
+        self, auth_client, student_user, food_category, sample_wallets
+    ):
+        wallet, _ = sample_wallets
+        budget = MonthlyBudget.objects.create(user=student_user, category=food_category,
+                                              month=1, year=2027,
+                                              allocated_amount=Decimal("500000.00"))
+        created = auth_client.post(reverse("transaction-list-create"), {
+            "wallet": str(wallet.id), "category": str(food_category.id),
+            "transaction_type": "EXPENSE", "amount": "100000.00",
+            "transaction_date": "2026-12-31T18:00:00Z",
+        }, format="json")
+        assert created.status_code == 201
+        budget.refresh_from_db()
+        assert budget.spent_amount == Decimal("100000.00")
+        detail = reverse("transaction-detail", kwargs={"transaction_id": created.data["data"]["id"]})
+        assert auth_client.put(detail, {"amount": "70000.00"}, format="json").status_code == 200
+        budget.refresh_from_db()
+        assert budget.spent_amount == Decimal("70000.00")
+        assert auth_client.delete(detail).status_code == 200
+        budget.refresh_from_db()
+        assert budget.spent_amount == Decimal("0.00")
+
+    def test_default_clone_month_uses_local_date(self, auth_client, student_user, food_category):
+        MonthlyBudget.objects.create(user=student_user, category=food_category,
+                                     month=12, year=2026,
+                                     allocated_amount=Decimal("100000.00"))
+        at_local_new_year = datetime(2026, 12, 31, 18, 0, tzinfo=dt_timezone.utc)
+        with patch("apps.finance.services.budget_service.timezone.now", return_value=at_local_new_year):
+            result = auth_client.post(reverse("budget-clone-previous"), {}, format="json")
+        assert result.status_code == 201
+        assert MonthlyBudget.objects.filter(user=student_user, month=1, year=2027).exists()

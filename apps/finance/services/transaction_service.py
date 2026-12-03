@@ -130,7 +130,8 @@ class TransactionService:
         tx_instance = self.transaction_repo.get_by_id(
             record_id=transaction_id, user_id=user_id
         )
-        old_period = (tx_instance.transaction_date.month, tx_instance.transaction_date.year)
+        old_local_date = timezone.localtime(tx_instance.transaction_date)
+        old_period = (old_local_date.month, old_local_date.year)
         locked_wallet = self.wallet_repo.get_user_wallet_by_id(
             user_id=user_id, wallet_id=tx_instance.wallet_id, for_update=True
         )
@@ -160,7 +161,8 @@ class TransactionService:
         tx_instance.save()
         if tx_instance.transaction_type == ExpenseTransaction.TransactionType.EXPENSE:
             self.budget_service.recalculate_period_budgets(user_id, *old_period)
-            new_period = (tx_instance.transaction_date.month, tx_instance.transaction_date.year)
+            new_local_date = timezone.localtime(tx_instance.transaction_date)
+            new_period = (new_local_date.month, new_local_date.year)
             if new_period != old_period:
                 self.budget_service.recalculate_period_budgets(user_id, *new_period)
         return tx_instance
@@ -189,9 +191,8 @@ class TransactionService:
         locked_wallet.save(update_fields=["balance", "updated_at"])
         self.transaction_repo.soft_delete(tx_instance)
         if tx_instance.transaction_type == ExpenseTransaction.TransactionType.EXPENSE:
-            self.budget_service.recalculate_period_budgets(
-                user_id, tx_instance.transaction_date.month, tx_instance.transaction_date.year
-            )
+            local_date = timezone.localtime(tx_instance.transaction_date)
+            self.budget_service.recalculate_period_budgets(user_id, local_date.month, local_date.year)
 
     @transaction.atomic
     def pay_recurring_bill(

@@ -126,7 +126,7 @@ class BudgetService:
         """
         Sao chép cấu hình hạn mức ngân sách của tháng trước sang tháng mới (`target_month`/`target_year`).
         """
-        now = timezone.now()
+        now = timezone.localtime(timezone.now())
         t_month = target_month or now.month
         t_year = target_year or now.year
 
@@ -167,7 +167,7 @@ class BudgetService:
     def sync_budgets_on_expense(
         self, expense_tx: ExpenseTransaction
     ) -> List[BudgetAlertLog]:
-        tx_date = expense_tx.transaction_date
+        tx_date = timezone.localtime(expense_tx.transaction_date)
         matching_budgets = self.budget_repo.find_matching_budgets(
             user_id=expense_tx.user_id,
             month=tx_date.month,
