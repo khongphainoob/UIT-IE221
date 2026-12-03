@@ -144,3 +144,23 @@ class TestBudgetAlerts:
         assert list(BudgetAlertLog.objects.filter(budget=budget).values_list("alert_type", flat=True)) == [
             BudgetAlertLog.AlertType.CRITICAL
         ]
+
+    def test_lowering_threshold_below_current_usage_creates_one_warning(
+        self, auth_client, student_user, sample_wallets, food_category
+    ):
+        wallet, _ = sample_wallets
+        budget = MonthlyBudget.objects.create(
+            user=student_user, category=food_category,
+            month=6, year=2026, allocated_amount=Decimal("100.00"),
+            spent_amount=Decimal("85.00"), alert_threshold_pct=90,
+        )
+        ExpenseTransaction.objects.create(
+            user=student_user, wallet=wallet, category=food_category,
+            amount=Decimal("85.00"),
+            transaction_date=timezone.make_aware(datetime(2026, 6, 15)),
+        )
+        detail = reverse("budget-detail", kwargs={"budget_id": budget.id})
+        assert auth_client.put(detail, {"alert_threshold_pct": 80}, format="json").status_code == 200
+        assert BudgetAlertLog.objects.filter(budget=budget, alert_type="WARNING_80").count() == 1
+        assert auth_client.put(detail, {"alert_threshold_pct": 80}, format="json").status_code == 200
+        assert BudgetAlertLog.objects.filter(budget=budget, alert_type="WARNING_80").count() == 1

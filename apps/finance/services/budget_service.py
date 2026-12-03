@@ -90,6 +90,7 @@ class BudgetService:
             raise BusinessLogicException("Chỉ được cập nhật hạn mức và ngưỡng cảnh báo.")
         previous_spent = budget.spent_amount
         previous_allocated = budget.allocated_amount
+        previous_threshold_pct = budget.alert_threshold_pct
         budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
             user_id=user_id, month=budget.month, year=budget.year,
             category_id=budget.category_id,
@@ -98,6 +99,7 @@ class BudgetService:
         self.alert_service.evaluate_transition(
             budget, previous_spent=previous_spent,
             previous_allocated=previous_allocated,
+            previous_threshold_pct=previous_threshold_pct,
         )
         return budget
 

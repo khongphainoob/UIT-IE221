@@ -164,7 +164,8 @@ class BudgetAlertListAPIView(APIView):
         description=(
             "Chỉ trả về log của người dùng đã đăng nhập, gồm ngân sách, bất thường và dự báo. "
             "Cảnh báo ngân sách được ghi khi mức sử dụng đi từ dưới ngưỡng lên ít nhất ngưỡng "
-            "cấu hình (mặc định 80%) hoặc 100%; mức sử dụng tiếp tục ở trên ngưỡng không ghi lặp."
+            "cấu hình (mặc định 80%) hoặc 100%, kể cả khi hạ ngưỡng xuống dưới mức sử dụng "
+            "hiện tại; mức sử dụng tiếp tục ở trên ngưỡng không ghi lặp."
         ),
     )
     def get(self, request):

@@ -29,15 +29,20 @@ class BudgetAlertService:
         previous_spent: Decimal,
         previous_allocated: Decimal,
         transaction_id: Optional[UUID | str] = None,
+        previous_threshold_pct: Optional[int] = None,
     ) -> list[BudgetAlertLog]:
         before = self.usage_pct(previous_spent, previous_allocated)
         after = self.usage_pct(budget.spent_amount, budget.allocated_amount)
         threshold = Decimal(budget.alert_threshold_pct)
+        previous_threshold = Decimal(
+            previous_threshold_pct if previous_threshold_pct is not None
+            else budget.alert_threshold_pct
+        )
         category_name = budget.category.name if budget.category else "Tổng chi tiêu tháng"
         context = f"'{category_name}' ({budget.month}/{budget.year})"
         alerts = []
 
-        if threshold < Decimal("100") and before < threshold <= after:
+        if threshold < Decimal("100") and before < previous_threshold and after >= threshold:
             alerts.append(self.budget_repo.create_alert(
                 user_id=budget.user_id, budget_id=budget.id,
                 transaction_id=transaction_id,
