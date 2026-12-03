@@ -332,11 +332,23 @@
           ],
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/budgets/"
+            "url": "{{base_url}}/api/v1/budgets/?month=11&year=2026&category={{category_id}}"
           }
         },
         {
-          "name": "23. POST Create/Update Monthly Budget",
+          "name": "23. POST Create Monthly Budget (duplicate returns 400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('Budget created', function () { pm.response.to.have.status(201); });",
+                  "pm.environment.set('budget_id', pm.response.json().data.id);"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -360,7 +372,7 @@
           }
         },
         {
-          "name": "25. POST Clone Previous Month Budgets",
+          "name": "25. POST Clone Previous Month Budgets (empty target only)",
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],

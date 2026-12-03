@@ -2,7 +2,7 @@
 Budget, RecurringBill, and AlertLog Serializers (DRF JSON Template Layer).
 """
 from rest_framework import serializers
-from apps.finance.models import BudgetAlertLog, MonthlyBudget, RecurringBill
+from apps.finance.models import BudgetAlertLog, ExpenseCategory, MonthlyBudget, RecurringBill
 
 
 class MonthlyBudgetSerializer(serializers.ModelSerializer):
@@ -33,13 +33,39 @@ class MonthlyBudgetSerializer(serializers.ModelSerializer):
             "updated_at",
         ]
         read_only_fields = [
-            "id",
-            "spent_amount",
-            "remaining_amount",
-            "usage_percentage",
-            "created_at",
-            "updated_at",
+            "id", "spent_amount", "remaining_amount", "usage_percentage",
+            "created_at", "updated_at",
         ]
+
+    def validate_category(self, category):
+        user = self.context["request"].user
+        if category.is_deleted or category.category_type != ExpenseCategory.CategoryType.EXPENSE:
+            raise serializers.ValidationError("Danh mục ngân sách phải là danh mục chi còn hoạt động.")
+        if category.user_id is not None and category.user_id != user.id:
+            raise serializers.ValidationError("Bạn không được sử dụng danh mục của sinh viên khác.")
+        return category
+
+
+class MonthlyBudgetUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = MonthlyBudget
+        fields = ["allocated_amount", "alert_threshold_pct"]
+
+
+class BudgetPeriodSerializer(serializers.Serializer):
+    month = serializers.IntegerField(min_value=1, max_value=12, required=False)
+    year = serializers.IntegerField(min_value=2020, max_value=2100, required=False)
+    category = serializers.UUIDField(required=False)
+
+
+class MonthlyBudgetResponseSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    data = MonthlyBudgetSerializer()
+
+
+class MonthlyBudgetListResponseSerializer(serializers.Serializer):
+    success = serializers.BooleanField()
+    data = MonthlyBudgetSerializer(many=True)
 
 
 class RecurringBillSerializer(serializers.ModelSerializer):
