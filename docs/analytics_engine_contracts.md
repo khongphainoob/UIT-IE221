@@ -1,7 +1,7 @@
 # Contract Dữ Liệu Module 5 — Analytics Engine
 
 > **Phạm vi**: Giao ước đầu vào, đầu ra, trạng thái và phiên bản giữa tầng Service (`apps/finance/services/`) và các Engine phân tích thuần Python (`apps/finance/engines/`).
-> **Trạng thái**: Khung contract hoàn thành ở **Pha 1 (W4.01)**. Các ví dụ JSON chạy thật của 3 engine được đánh dấu `TODO` và sẽ điền trực tiếp từ output chạy trên dữ liệu SV `24520001` ở Pha 2 và Pha 3.
+> **Trạng thái**: **Hoàn chỉnh toàn bộ (W4.01–W4.04)**. Mọi ví dụ JSON dưới đây đều trích từ output chạy code thật trên SV `24520001` tại `reference_date = 2026-11-23`.
 
 ---
 
@@ -365,6 +365,27 @@ AnalysisResult (frozen=True, slots=True)
   }
 }
 ```
+
+---
+
+### 4.4. `SpendingStructure` & `ReportExporters` (triển khai ở Pha 4 — W4.04)
+
+1. **`AnalyticsService.spending_structure(...)` (`apps/finance/services/analytics_service.py`)**:
+   - **Phương pháp**: `pandas_groupby_pivot` (thuần Pandas `groupby` + `pd.pivot_table`, **không gọi `ModelRegistry`/`MLModelRegistry`**).
+   - **Cửa sổ mặc định**: 30 ngày gần nhất (`[end - 29 days, end]`), tối đa 366 ngày.
+   - **Đầu ra JSON** (output chạy thật từ SV `24520001`, `seed=221`, `reference_date = 2026-11-23`):
+     - `status`: `"OK"` (hoặc `"INSUFFICIENT_DATA"` nếu cửa sổ không có giao dịch)
+     - `meta`: `EngineMeta(engine="spending_structure", version="2.0.0", method="pandas_groupby_pivot", n_input_rows=99, window_start="2026-10-25", window_end="2026-11-23")`
+     - `summary`: `{"total_spent": 8956000, "essential_spent": 5643000, "non_essential_spent": 3313000, "essential_percentage": 63.0, "non_essential_percentage": 37.0, "transaction_count": 99}`
+     - `by_category`: mảng các nhóm sắp giảm dần theo `amount` (`category`, `is_essential`, `transaction_count`, `amount`, `percentage`)
+     - `by_week`: mảng pivot theo Thứ Hai đầu tuần ISO (`week_start`, `essential`, `non_essential`, `total`)
+
+2. **`CSVReportExporter` & `ExcelReportExporter` (`apps/finance/engines/exporters.py`)**:
+   - Kế thừa `BaseReportExporter(ABC)` (Strategy Pattern, 100% Python thuần).
+   - Chống CSV/Excel formula injection bằng `sanitize_spreadsheet_cell()` (chèn `'` trước `= + - @ \t \r`).
+   - `CSVReportExporter`: mã hóa `utf-8-sig` (UTF-8 BOM cho Excel Windows).
+   - `ExcelReportExporter`: xuất 2 sheet chuẩn `GiaoDich` (bảng chi tiết) và `TongHop` (chỉ số tổng hợp, burn-rate, health score, `engine_version`).
+   - Header `Content-Disposition` (từ `AnalyticsService.build_export`): `attachment; filename="bao-cao-chi-tieu_<student_code>_<start>_<end>.<ext>"; filename*=UTF-8''...` (chuẩn RFC 6266 / 5987).
 
 ---
 

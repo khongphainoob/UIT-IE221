@@ -77,7 +77,7 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 2. Phân quyền `IsStudentOwner.has_permission`: chỉ cho phép user đã xác thực JWT.
 3. `BurnRateQuerySerializer` ([analytics_serializers.py:56-70](../apps/finance/serializers/analytics_serializers.py#L56-L70)) kiểm tra `lookback_days` trong 7–90 và `reference_date` (tùy chọn).
 4. `AnalyticsService.forecast_burn_rate(user_id=request.user.id, ...)` ([analytics_service.py:118-166](../apps/finance/services/analytics_service.py#L118-L166)).
-5. Repository lấy trong 4 câu SQL: tổng số dư ví (`get_total_balance`, [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39)), danh mục cố định (`get_fixed_category_ids`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)), hóa đơn chờ (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) và lịch sử chi (`get_expense_history`, [transaction_repo.py:95](../apps/finance/repositories/transaction_repo.py#L95)).
+5. Repository lấy trong 4 câu SQL: tổng số dư ví (`get_total_balance`, [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39)), danh mục cố định (`get_fixed_category_ids`, [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92)), hóa đơn chờ (`get_pending_fixed_bills_total`, [budget_repo.py:106](../apps/finance/repositories/budget_repo.py#L106)) và lịch sử chi (`get_expense_history`, [transaction_repo.py:96](../apps/finance/repositories/transaction_repo.py#L96)).
 6. `BurnRateForecaster(...).analyze(records)` ([burn_rate_engine.py:84](../apps/finance/engines/burn_rate_engine.py#L84)): validate → preprocess → `has_enough_data` → `compute` → `BurnRateResult` ([contracts.py:143](../apps/finance/engines/contracts.py#L143)).
 7. `result.to_dict()` → `APIResponse.success(data=...)` ([responses.py:18-30](../core/responses.py#L18-L30)) → `{"success": true, "status": "success", "message": ..., "data": {...}}`.
 </details>
@@ -120,7 +120,7 @@ Ném `TypeError: Can't instantiate abstract class BaseFinancialAnalyzer ...` (ki
 **Q2.2 [Thực thi]** Lớp con quên cài `compute`. Lỗi xuất hiện lúc nào: lúc định nghĩa class, lúc import, hay lúc tạo đối tượng?
 <details><summary>Đáp án</summary>
 
-**Lúc tạo đối tượng.** Định nghĩa class và import vẫn chạy bình thường, chỉ đến khi gọi `IncompleteAnalyzer(reference_date=...)` mới ném `TypeError` (nhắc `compute` ở [base_analyzer.py:120-123](../apps/finance/engines/base_analyzer.py#L120-L123)). Được kiểm chứng bởi `test_subclass_missing_compute_raises_type_error` ([test_base_analyzer.py:90](../tests/engines/test_base_analyzer.py#L90)).
+**Lúc tạo đối tượng.** Định nghĩa class và import vẫn chạy bình thường, chỉ đến khi gọi `IncompleteAnalyzer(reference_date=...)` mới ném `TypeError` (nhắc `compute` ở [base_analyzer.py:117-120](../apps/finance/engines/base_analyzer.py#L117-L120)). Được kiểm chứng bởi `test_subclass_missing_compute_raises_type_error` ([test_base_analyzer.py:90](../tests/engines/test_base_analyzer.py#L90)).
 </details>
 
 **Q2.3 [Mục đích]** Template Method trong `analyze()` là gì? Vì sao lớp con không nên override `analyze()`?
@@ -509,7 +509,7 @@ Trả lời thẳng thắn:
 **Q6.7 [Thực thi]** Health Score lấy `days_until_exhaustion` từ đâu? Code cũ làm việc này thế nào, có vấn đề gì?
 <details><summary>Đáp án</summary>
 
-- Code mới: `AnalyticsService.financial_health()` ([analytics_service.py:184-239](../apps/finance/services/analytics_service.py#L184-L239)) gọi `self.forecast_burn_rate(...)` trước rồi truyền `burn_result.days_until_exhaustion`, `burn_result.status` và `burn_result.recommended_daily_limit` vào `FinancialHealthScorer`.
+- Code mới: `AnalyticsService.financial_health()` ([analytics_service.py:280-337](../apps/finance/services/analytics_service.py#L280-L337)) gọi `self.forecast_burn_rate(...)` trước rồi truyền `burn_result.days_until_exhaustion`, `burn_result.status` và `burn_result.recommended_daily_limit` vào `FinancialHealthScorer`.
 - Code cũ (`RiskClassifier`, đã xóa ở Pha 3): tự khởi tạo `BurnRateAnalyzer` bên trong nó (engine lồng engine), khiến hai engine dính chặt khó test riêng lẻ.
 </details>
 
@@ -590,7 +590,7 @@ Trả lời thẳng thắn:
 **Q8.2 [Kỹ thuật]** Vì sao `user_id` trong Repository là tham số **keyword-only** (đứng sau dấu `*`) và không có giá trị mặc định?
 <details><summary>Đáp án</summary>
 
-- Keyword-only (`*, user_id: UUID | str`) ở [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39), [transaction_repo.py:64](../apps/finance/repositories/transaction_repo.py#L64), [:95](../apps/finance/repositories/transaction_repo.py#L95), [:168](../apps/finance/repositories/transaction_repo.py#L168), [:192](../apps/finance/repositories/transaction_repo.py#L192), [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92), [:106](../apps/finance/repositories/budget_repo.py#L106), [:119](../apps/finance/repositories/budget_repo.py#L119), [:130](../apps/finance/repositories/budget_repo.py#L130) buộc người gọi viết rõ `user_id=...`, nên không thể đảo nhầm vị trí tham số.
+- Keyword-only (`*, user_id: UUID | str`) ở [wallet_repo.py:39](../apps/finance/repositories/wallet_repo.py#L39), [transaction_repo.py:64](../apps/finance/repositories/transaction_repo.py#L64), [:96](../apps/finance/repositories/transaction_repo.py#L96), [:169](../apps/finance/repositories/transaction_repo.py#L169), [:193](../apps/finance/repositories/transaction_repo.py#L193), [budget_repo.py:92](../apps/finance/repositories/budget_repo.py#L92), [:106](../apps/finance/repositories/budget_repo.py#L106), [:119](../apps/finance/repositories/budget_repo.py#L119), [:130](../apps/finance/repositories/budget_repo.py#L130) buộc người gọi viết rõ `user_id=...`, nên không thể đảo nhầm vị trí tham số.
 - Không có giá trị mặc định nên quên truyền `user_id=` sẽ ném `TypeError` ngay lập tức (kiểm chứng tại `test_repository_user_id_is_keyword_only`, [test_analytics_service.py:26-35](../tests/test_analytics_service.py#L26-L35)), không bao giờ lấy nhầm dữ liệu toàn hệ thống.
 </details>
 
@@ -603,15 +603,15 @@ Trả lời thẳng thắn:
 **Q8.4 [Kỹ thuật]** `bulk_update` khác vòng lặp `save()` thế nào? Có bẫy gì với `BaseModel`?
 <details><summary>Đáp án</summary>
 
-- `TransactionRepository.bulk_update_anomaly_flags()` ([transaction_repo.py:192-216](../apps/finance/repositories/transaction_repo.py#L192-L216)) cập nhật hàng loạt trong 1 lệnh SQL thay vì N lệnh `save()`.
-- Vì `bulk_update` **không gọi `save()`** nên bỏ qua `auto_now` của trường `updated_at`; do đó phải gán tay `tx.updated_at = timezone.now()` và đưa `"updated_at"` vào danh sách cột cập nhật ([transaction_repo.py:210-214](../apps/finance/repositories/transaction_repo.py#L210-L214)).
+- `TransactionRepository.bulk_update_anomaly_flags()` ([transaction_repo.py:193-217](../apps/finance/repositories/transaction_repo.py#L193-L217)) cập nhật hàng loạt trong 1 lệnh SQL thay vì N lệnh `save()`.
+- Vì `bulk_update` **không gọi `save()`** nên bỏ qua `auto_now` của trường `updated_at`; do đó phải gán tay `tx.updated_at = timezone.now()` và đưa `"updated_at"` vào danh sách cột cập nhật ([transaction_repo.py:211-215](../apps/finance/repositories/transaction_repo.py#L211-L215)).
 </details>
 
 **Q8.5 [Kỹ thuật]** N+1 query là gì? `django_assert_max_num_queries` kiểm tra điều gì?
 <details><summary>Đáp án</summary>
 
 - N+1: lấy N bản ghi bằng 1 truy vấn, rồi mỗi bản ghi lại truy vấn thêm 1 lần để lấy dữ liệu liên quan (ví dụ tên danh mục), tổng cộng N+1 truy vấn.
-- `select_related` hoặc `.values("category__name")` trong [transaction_repo.py:120-147](../apps/finance/repositories/transaction_repo.py#L120-L147) giải quyết bằng JOIN.
+- `select_related` hoặc `.values("category__name")` trong [transaction_repo.py:121-148](../apps/finance/repositories/transaction_repo.py#L121-L148) giải quyết bằng JOIN.
 - Fixture `django_assert_max_num_queries(5)` kiểm chứng tại `test_query_count_bounded` ([test_analytics_api.py:241-251](../tests/test_analytics_api.py#L241-L251)): toàn bộ `GET /api/v1/analytics/burn-rate/` kèm JWT auth chạy `<= 5` câu SQL (1 auth + 4 repo).
 </details>
 
@@ -651,19 +651,19 @@ Hàm `sanitize_spreadsheet_cell()` ([exporters.py:26-45](../apps/finance/engines
 **Q9.2 [Kỹ thuật]** Vì sao CSV được mã hóa `utf-8-sig` (có BOM)?
 <details><summary>Đáp án</summary>
 
-Cài đặt tại `CSVReportExporter.generate()` ([exporters.py:135](../apps/finance/engines/exporters.py#L135)): Excel trên Windows dựa vào UTF-8 BOM (`b"\xef\xbb\xbf"`) để nhận diện đúng bảng mã UTF-8, tránh lỗi font tiếng Việt (kiểm chứng tại [test_exporters.py:61](../tests/engines/test_exporters.py#L61)).
+Cài đặt tại `CSVReportExporter.generate()` ([exporters.py:136](../apps/finance/engines/exporters.py#L136)): Excel trên Windows dựa vào UTF-8 BOM (`b"\xef\xbb\xbf"`) để nhận diện đúng bảng mã UTF-8, tránh lỗi font tiếng Việt (kiểm chứng tại [test_exporters.py:61](../tests/engines/test_exporters.py#L61)).
 </details>
 
 **Q9.3 [Kỹ thuật]** Header `filename=` và `filename*=UTF-8''...` khác nhau thế nào?
 <details><summary>Đáp án</summary>
 
-`AnalyticsService.build_export()` ([analytics_service.py:582-591](../apps/finance/services/analytics_service.py#L582-L591)) sinh đồng thời `filename="bao-cao-chi-tieu_<code >_<start>_<end>.<ext>"` (ASCII an toàn cho trình duyệt cũ) và `filename*=UTF-8''...` (RFC 5987 đã `quote` tên có dấu tiếng Việt cho trình duyệt hiện đại), được kiểm chứng tại [test_analytics_api.py:285-299](../tests/test_analytics_api.py#L285-L299).
+`AnalyticsService.build_export()` ([analytics_service.py:605-614](../apps/finance/services/analytics_service.py#L605-L614)) sinh đồng thời `filename="bao-cao-chi-tieu_<code >_<start>_<end>.<ext>"` (ASCII an toàn cho trình duyệt cũ) và `filename*=UTF-8''...` (RFC 5987 đã `quote` tên có dấu tiếng Việt cho trình duyệt hiện đại), được kiểm chứng tại [test_analytics_api.py:285-299](../tests/test_analytics_api.py#L285-L299).
 </details>
 
 **Q9.4 [Thiết kế]** Muốn thêm xuất PDF thì phải làm gì?
 <details><summary>Đáp án</summary>
 
-Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` ([exporters.py:68-87](../apps/finance/engines/exporters.py#L68-L87)) và override `generate()`, thêm nhánh chọn trong `AnalyticsService.build_export()` ([analytics_service.py:576-580](../apps/finance/services/analytics_service.py#L576-L580)) và thêm `"pdf"` vào `ExportReportQuerySerializer.export_format` ([analytics_serializers.py:96-101](../apps/finance/serializers/analytics_serializers.py#L96-L101)). Không phải sửa `CSVReportExporter` hay `ExcelReportExporter` (Strategy Pattern, nguyên lý Open/Closed).
+Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` ([exporters.py:68-87](../apps/finance/engines/exporters.py#L68-L87)) và override `generate()`, thêm nhánh chọn trong `AnalyticsService.build_export()` ([analytics_service.py:597-601](../apps/finance/services/analytics_service.py#L597-L601)) và thêm `"pdf"` vào `ExportReportQuerySerializer.export_format` ([analytics_serializers.py:96-101](../apps/finance/serializers/analytics_serializers.py#L96-L101)). Không phải sửa `CSVReportExporter` hay `ExcelReportExporter` (Strategy Pattern, nguyên lý Open/Closed).
 </details>
 
 ### 2.10. Kiểm thử và tái lập
@@ -671,7 +671,7 @@ Tạo lớp `PDFReportExporter` kế thừa `BaseReportExporter` ([exporters.py:
 **Q10.1 [Mục đích]** Vì sao test engine không cần DB?
 <details><summary>Đáp án</summary>
 
-Chạy nhanh (~1 giây cho toàn bộ `tests/engines/` gồm 21 case không gắn `@pytest.mark.django_db`), cô lập được lỗi logic/validation, và bản thân việc chạy không cần DB kết hợp test AST ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) là bằng chứng engine độc lập với Django.
+Chạy nhanh (~2.5 giây cho toàn bộ `tests/engines/` gồm **65 case** không gắn `@pytest.mark.django_db`), cô lập được lỗi logic/validation, và bản thân việc chạy không cần DB kết hợp test AST ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) là bằng chứng engine độc lập với Django.
 </details>
 
 **Q10.2 [Kỹ thuật]** `@pytest.mark.parametrize` giúp gì? Cho ví dụ trong module này.
@@ -686,7 +686,7 @@ Một hàm test chạy với nhiều bộ input, và mỗi bộ được báo c�
 <details><summary>Đáp án</summary>
 
 - Cùng seed (`--seed 221` trong `seed_data` và [evaluate_burn_rate.py](../scripts/evaluate_burn_rate.py)), cùng `reference_date`, cùng `meta.version` thì output giống hệt 100% (`test_deterministic`, [test_burn_rate.py:331](../tests/engines/test_burn_rate.py#L331)).
-- Điều kiện: engine không gọi `date.today()` (truyền `reference_date` qua constructor); Repository sắp xếp cố định (`order_by("transaction_date", "id")`, [transaction_repo.py:133](../apps/finance/repositories/transaction_repo.py#L133)); mọi chỗ ngẫu nhiên đều cố định seed.
+- Điều kiện: engine không gọi `date.today()` (truyền `reference_date` qua constructor); Repository sắp xếp cố định (`order_by("transaction_date", "id")`, [transaction_repo.py:135](../apps/finance/repositories/transaction_repo.py#L135)); mọi chỗ ngẫu nhiên đều cố định seed.
 </details>
 
 **Q10.4 [Biên]** `test_stability_shuffle_and_append_normal` kiểm tra tính chất gì?

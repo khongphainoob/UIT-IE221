@@ -30,32 +30,34 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
 
 ---
 
-## 3. Ánh xạ 1:1 giữa Code OOP và StarUML Class Diagram
+## 3. Ánh xạ 1:1 giữa Code OOP và StarUML / Draw.io Class Diagram
 
 | Tính chất OOP / Pattern | Lớp / Giao diện trong Code | Phương thức / Thuộc tính bắt buộc |
 | :--- | :--- | :--- |
-| **Abstraction** | `BaseFinancialAnalyzer(ABC)` (`engines/base_analyzer.py`) | `@abstractmethod preprocess()`, `@abstractmethod execute_analysis()`, `analyze()`, `export_report()`, `run_inference()` |
+| **Abstraction + Template Method** | `BaseFinancialAnalyzer(ABC, Generic[TResult])` (`engines/base_analyzer.py`) | `@final analyze()`, `export_report()`, `@abstractmethod preprocess()`, `@abstractmethod has_enough_data()`, `@abstractmethod insufficient_result()`, `@abstractmethod compute()` |
+| **Immutable Data Contract** | `AnalysisResult`, `EngineMeta`, `BurnRateResult`, `AnomalyResult`, `HealthScoreResult` (`engines/contracts.py`) | `@dataclass(frozen=True, slots=True)`, `MappingProxyType`, `AnalysisStatus(str, Enum)`, `RiskLevel(str, Enum)`, `to_dict()` |
 | **Inheritance (Models)** | `BaseModel` / `TimeStampedSoftDeleteModel` (`core/models.py`) | `id` (UUIDv4), `created_at`, `updated_at`, `is_deleted`, `soft_delete()`, `restore()` |
-| **Inheritance (Engines)** | `BurnRateAnalyzer` (`BurnRateForecaster`), `AnomalyDetectionEngine` (`SpendingAnomalyDetector`), `RiskClassifier` | Kế thừa `BaseFinancialAnalyzer` |
+| **Inheritance (Engines)** | `BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer` | Kế thừa `BaseFinancialAnalyzer<TResult>`, 100% Python thuần (không import Django/DRF) |
 | **Polymorphism (Strategy 1)** | `SavingStrategy(ABC)` (`engines/risk_classifier.py`) | `BalancedEarlyMonthStrategy`, `EmergencyEndOfMonthStrategy` ghi đè `build_recommendation()` |
-| **Polymorphism (Strategy 2)** | `BaseReportExporter(ABC)` (`engines/exporters.py`) | `CSVReportExporter`, `ExcelReportExporter` ghi đè `generate()` |
-| **Encapsulation** | Thuộc tính protected/private có tiền tố `_` | `_raw_data`, `_dataframe`, `_daily_burn_rate`, `_safety_threshold` + `@property` |
-| **Singleton Pattern** | `MLModelRegistry` (`engines/model_registry.py`) | `_instance`, `get_instance()`, `get_model()` nạp `artifacts/*.joblib` lên RAM 1 lần |
+| **Polymorphism (Strategy 2)** | `BaseReportExporter(ABC)` (`engines/exporters.py`) | `CSVReportExporter`, `ExcelReportExporter` ghi đè `generate()`, dùng `sanitize_spreadsheet_cell()` chống CSV/Excel injection |
+| **Encapsulation** | Thuộc tính cấu hình read-only có tiền tố `_` | `_reference_date`, `_tz`, `_current_balance`, `_z_threshold` + `@property` (Engine thiết kế stateless) |
+| **Singleton Pattern (Optional/D3)** | `ModelRegistry` & `MLModelRegistry` (`engines/model_registry.py`) | Nhận `artifact_dir: Path` thuần Python (thỏa `ModelProvider` Protocol), cache mô hình chỉ đọc bằng `threading.Lock` (giữ sẵn cho thực nghiệm dữ liệu thật Pha 6) |
 
 ---
 
-## 4. Ba Bài toán Machine Learning Serving (`apps/finance/engines/`)
+## 4. Ba Bài toán Phân tích & Dự báo (`apps/finance/engines/`)
 
-1. **Burn-Rate Forecaster (`burn_rate_engine.py`)**:
-   - **Xử lý chuỗi thời gian**: Pandas `.resample('D').sum()`, trung bình trượt 7 ngày `.rolling(window=7, min_periods=1).mean()`.
-   - **Mô hình**: Scikit-learn `HuberRegressor` (kháng nhiễu khoản chi lớn đầu tháng như tiền phòng KTX) kết hợp `LinearRegression`.
-   - **Đầu ra**: `daily_burn_rate`, `days_until_exhaustion`, `predicted_exhaustion_date`, `safe_daily_allowance`, `recommended_daily_limit`.
-2. **Spending Anomaly Detector (`anomaly_engine.py`)**:
-   - **Mô hình**: Scikit-learn `IsolationForest` kết hợp kiểm định thống kê Z-Score ($\mu + 2.5\sigma$) và IQR ($Q_3 + 1.5 \times \text{IQR}$).
-   - **Đầu ra**: Tự động gắn cờ `is_anomaly = True`, tính `anomaly_score` và ghi nhận `BudgetAlertLog`.
-3. **Risk Classifier & Financial Health Score (`risk_classifier.py`)**:
-   - **Mô hình**: Scikit-learn `RandomForestClassifier` nạp qua `MLModelRegistry` (Singleton) từ `artifacts/risk_rf_classifier.joblib`.
-   - **Đầu ra**: Nhãn `SAFE` / `WARNING` / `HIGH_RISK_BROKE`, xác suất `predict_proba()`, điểm sức khỏe tài chính thang 0–100 (`financial_health_score`) và khuyến nghị từ `SavingStrategy`.
+1. **Burn-Rate Forecaster (`burn_rate_engine.py` — `BurnRateForecaster`)**:
+   - **Tiền xử lý (`preprocessing.py`)**: Chuyển giờ địa phương `Asia/Ho_Chi_Minh` (`tz_convert` trước `normalize`), tách khoản chi cố định (`is_fixed` từ `RecurringBill`) khỏi chi biến đổi, `resample('D').sum()` và `reindex(..., fill_value=0)` tới `reference_date`.
+   - **Mô hình**: Fit trực tiếp `HuberRegressor` trên chuỗi **chi biến đổi theo ngày** của chính sinh viên (mặc định khi `days_observed >= 14`), đối chiếu cùng `mean_baseline`, `ewm_baseline` (`span=7`), `linear_daily_trend` và được chọn bằng backtest 23/7 ngày (`scripts/evaluate_burn_rate.py`).
+   - **Đầu ra (`BurnRateResult`)**: `status`, `meta`, `available_balance` (đã trừ hóa đơn định kỳ đang chờ), `daily_burn_rate`, `fixed_costs_in_window`, `method_comparison`, `days_until_exhaustion`, `predicted_exhaustion_date`, `recommended_daily_limit`, `assumptions`.
+2. **Spending Anomaly Detector (`anomaly_engine.py` — `SpendingAnomalyDetector`)**:
+   - **Phương pháp**: Thống kê kháng nhiễu theo nhóm danh mục (`>= 8` mẫu, fallback toàn user `>= 20` mẫu), vector hóa bằng `groupby().transform(...)`. Gắn cờ chỉ ở đuôi trên khi thỏa đồng thời **Modified Z-Score** (`M = 0.6745·(x − median)/MAD >= 3.5`), **hàng rào IQR** (`x > Q3 + 1.5·IQR`) và **sàn số tiền** (`x >= 100.000đ`), có luật dự phòng khi `MAD == 0` (`mad_zero_fallback`). Bỏ qua khoản cố định `is_fixed`.
+   - **Đầu ra (`AnomalyResult` & `evaluate_candidate`)**: Trả từng `AnomalyFinding` kèm `reason` tiếng Việt giải thích trung vị/ngưỡng/nhóm so sánh; hỗ trợ cả đường real-time trong `TransactionService` (không tự rò rỉ dữ liệu) và quét hàng loạt idempotent trong `AnalyticsService.scan_anomalies()`.
+3. **Financial Health Score & SavingStrategy (`health_score.py` — `FinancialHealthScorer`)**:
+   - **Phương pháp**: Chấm điểm minh bạch thang 0–100 trên **riêng tháng của `reference_date`** gồm 5 thành phần (`budget_pace 30%`, `runway 30%`, `essential_mix 20%`, `anomaly_rate 10%`, `cashflow 10%`), tự chuẩn hóa lại trọng số khi thiếu dữ liệu (vd chưa đặt ngân sách tháng). Nhận `days_until_exhaustion` từ `BurnRateForecaster` qua `AnalyticsService` (không lồng engine).
+   - **Đầu ra (`HealthScoreResult`)**: `financial_health_score`, `risk_level` (`SAFE >= 75` / `WARNING 50–74` / `HIGH_RISK_BROKE < 50`), bảng `components` breakdown và khuyến nghị từ `SavingStrategy`.
+   *(Lưu ý quyết định D1–D2: Đã gỡ `burn_rate_huber.joblib` viết tay, `IsolationForest` 1 chiều và `RiskClassifier` RF/MLP không có tập train khỏi luồng chính; mọi bài toán phân tích đều có số liệu đánh giá định lượng thật).*
 
 ---
 
