@@ -1,0 +1,14 @@
+$kind: http-request
+order: 6000
+method: GET
+url: '{{base_url}}/api/v1/alerts/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Lấy danh sách cảnh báo tài chính thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data).to.be.an('array');
+        if (body.data.length > 0) pm.environment.set('alert_id', body.data[0].id);
+    });

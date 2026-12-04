@@ -1,0 +1,43 @@
+$kind: http-request
+order: 3000
+method: POST
+url: '{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/pay/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "wallet_id": "{{target_wallet_id}}"
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/wallets/',
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const items = res.json().data || [];
+                if (items.length >= 2) {
+                    pm.environment.set('wallet_id', items[0].id);
+                    pm.environment.set('target_wallet_id', items[1].id);
+                }
+            }
+        });
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Thanh toán hóa đơn KTX chuyển PAID và tạo giao dịch (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data.bill.status).to.eql('PAID');
+        pm.expect(body.data.transaction.id).to.be.a('string').and.not.be.empty;
+        pm.environment.set('paid_bill_tx_id', body.data.transaction.id);
+    });

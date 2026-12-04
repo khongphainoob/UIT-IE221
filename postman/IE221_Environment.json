@@ -21,6 +21,12 @@
       "enabled": true
     },
     {
+      "key": "other_student_email",
+      "value": "24520004@gm.uit.edu.vn",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "admin_email",
       "value": "admin@uit.edu.vn",
       "type": "default",
@@ -33,60 +39,149 @@
       "enabled": true
     },
     {
+      "key": "reference_date",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "access_token",
       "value": "",
-      "type": "any",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "refresh_token",
       "value": "",
-      "type": "any",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "other_access_token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "admin_access_token",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "main_user_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "other_user_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "reg_email",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "reg_student_code",
+      "value": "",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "wallet_id",
       "value": "",
-      "type": "any",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "target_wallet_id",
       "value": "",
-      "type": "any",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "temp_wallet_id",
+      "value": "",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "category_id",
       "value": "",
-      "type": "any",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "temp_category_id",
+      "value": "",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "transaction_id",
       "value": "",
-      "type": "any",
+      "type": "default",
       "enabled": true
     },
     {
-      "key": "bill_id",
+      "key": "temp_bill_id",
       "value": "",
-      "type": "any",
+      "type": "default",
       "enabled": true
     },
     {
-      "key": "budget_id",
+      "key": "paid_bill_tx_id",
       "value": "",
-      "type": "any",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "temp_budget_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "temp_budget_cat_id",
+      "value": "",
+      "type": "default",
       "enabled": true
     },
     {
       "key": "alert_id",
       "value": "",
-      "type": "any",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "budget_month",
+      "value": "12",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "budget_year",
+      "value": "2026",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "main_current_balance",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "main_total_analyzed",
+      "value": "",
+      "type": "default",
       "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"
 }
-

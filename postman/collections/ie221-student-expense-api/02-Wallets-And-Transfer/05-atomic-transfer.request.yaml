@@ -1,0 +1,47 @@
+$kind: http-request
+order: 5000
+method: POST
+url: '{{base_url}}/api/v1/wallets/transfer/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "source_wallet_id": "{{wallet_id}}",
+      "target_wallet_id": "{{target_wallet_id}}",
+      "amount": "50000.00",
+      "note": "Chuyển nội bộ Postman Automation"
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/wallets/',
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const items = res.json().data || [];
+                if (items.length >= 2) {
+                    pm.environment.set('wallet_id', items[0].id);
+                    pm.environment.set('target_wallet_id', items[1].id);
+                }
+            }
+        });
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Chuyển tiền nội bộ nguyên tử thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.transaction_id).to.be.a('string').and.not.be.empty;
+        pm.expect(body.data.source_wallet.id).to.eql(pm.environment.get('wallet_id'));
+        pm.expect(body.data.target_wallet.id).to.eql(pm.environment.get('target_wallet_id'));
+    });

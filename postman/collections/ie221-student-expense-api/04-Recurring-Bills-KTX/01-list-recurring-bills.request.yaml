@@ -1,0 +1,13 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/recurring-bills/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Lấy danh sách hóa đơn KTX thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data).to.be.an('array').and.not.be.empty;
+    });

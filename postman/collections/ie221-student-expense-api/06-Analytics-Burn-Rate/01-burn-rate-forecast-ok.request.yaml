@@ -1,0 +1,28 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/analytics/burn-rate/?reference_date={{reference_date}}&lookback_days=30'
+queryParams:
+- key: reference_date
+  value: '{{reference_date}}'
+- key: lookback_days
+  value: '30'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Burn-Rate API trả về 200 OK đúng chuẩn envelope', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.status).to.eql('success');
+        const d = body.data;
+        pm.expect(d.status).to.eql('OK');
+        pm.expect(d.meta.engine).to.eql('burn_rate_forecaster');
+        pm.expect(d.meta.method).to.eql('huber_daily_trend');
+        pm.expect(d.daily_burn_rate).to.be.above(0);
+        pm.expect(d.method_comparison).to.have.all.keys(
+            'mean_baseline', 'ewm_baseline', 'huber_daily_trend', 'linear_daily_trend'
+        );
+        pm.environment.set('main_current_balance', String(d.current_balance));
+    });

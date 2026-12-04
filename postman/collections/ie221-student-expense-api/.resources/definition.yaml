@@ -1,0 +1,54 @@
+$kind: collection
+name: IE221 Student Expense Analytics API
+description: Bộ Postman v3 chia 10 folder chức năng với kiểm thử tự động JWT, nghiệp vụ M1-M5, IDOR và Export CSV/Excel.
+auth:
+  type: bearer
+  credentials:
+  - key: token
+    value: '{{access_token}}'
+scripts:
+- type: http:beforeRequest
+  language: text/javascript
+  code: |-
+    // Tự động thiết lập reference_date (mặc định hôm nay theo giờ VN) nếu môi trường chưa đặt
+    if (!pm.variables.get('reference_date')) {
+        const vnNow = new Date(Date.now() + 7 * 3600 * 1000);
+        const isoDate = vnNow.toISOString().slice(0, 10);
+        pm.environment.set('reference_date', isoDate);
+    }
+
+    // Hỗ trợ chạy độc lập từng folder lẻ: tự lấy access_token nếu chưa có
+    const reqName = (pm.info && pm.info.requestName) ? pm.info.requestName : '';
+    const isPublicOrExplicitAuth =
+        reqName.includes('register') ||
+        reqName.includes('login') ||
+        reqName.includes('refresh') ||
+        reqName.includes('unauthenticated') ||
+        reqName.includes('other-student') ||
+        reqName.includes('admin-list-users');
+
+    if (!isPublicOrExplicitAuth && !pm.environment.get('access_token')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/auth/login/',
+            method: 'POST',
+            header: { 'Content-Type': 'application/json' },
+            body: {
+                mode: 'raw',
+                raw: JSON.stringify({
+                    email: pm.variables.get('student_email') || '24520001@gm.uit.edu.vn',
+                    password: pm.variables.get('student_password') || 'Student@123'
+                })
+            }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const data = res.json();
+                if (data.access) {
+                    pm.environment.set('access_token', data.access);
+                }
+                if (data.refresh) {
+                    pm.environment.set('refresh_token', data.refresh);
+                }
+            }
+        });
+    }

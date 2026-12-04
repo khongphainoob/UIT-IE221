@@ -1,0 +1,45 @@
+$kind: http-request
+order: 6000
+method: POST
+url: '{{base_url}}/api/v1/wallets/transfer/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "source_wallet_id": "{{wallet_id}}",
+      "target_wallet_id": "{{target_wallet_id}}",
+      "amount": "999999999.00",
+      "note": "Kiểm thử vượt số dư"
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/wallets/',
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const items = res.json().data || [];
+                if (items.length >= 2) {
+                    pm.environment.set('wallet_id', items[0].id);
+                    pm.environment.set('target_wallet_id', items[1].id);
+                }
+            }
+        });
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Chuyển vượt số dư trả về 400 insufficient_balance (rollback)', function () {
+        pm.response.to.have.status(400);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(false);
+        pm.expect(body.error_code).to.eql('insufficient_balance');
+    });

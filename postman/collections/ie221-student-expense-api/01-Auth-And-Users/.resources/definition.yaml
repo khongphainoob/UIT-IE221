@@ -1,0 +1,4 @@
+$kind: collection
+name: 01-Auth-And-Users
+description: Đăng ký email UIT, JWT Login/Refresh, Profile, Allowance và phân quyền Admin RBAC.
+order: 1000

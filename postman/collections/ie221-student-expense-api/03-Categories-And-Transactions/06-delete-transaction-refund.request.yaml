@@ -1,0 +1,12 @@
+$kind: http-request
+order: 6000
+method: DELETE
+url: '{{base_url}}/api/v1/transactions/{{transaction_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xóa mềm giao dịch & hoàn trả số dư ví thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().success).to.eql(true);
+    });

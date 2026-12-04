@@ -1,0 +1,4 @@
+$kind: collection
+name: 03-Categories-And-Transactions
+description: Danh mục thu/chi, ghi nhận giao dịch kèm kiểm tra anomaly real-time, lọc, sửa và xóa hoàn tiền.
+order: 3000

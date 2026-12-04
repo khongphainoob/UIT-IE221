@@ -1,0 +1,62 @@
+$kind: http-request
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/recurring-bills/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "wallet": "{{target_wallet_id}}",
+      "category": "{{category_id}}",
+      "title": "Phí gửi xe KTX Khu B (Postman Test)",
+      "amount": "60000.00",
+      "due_day": 5,
+      "frequency": "MONTHLY",
+      "auto_deduct": true
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/wallets/',
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const items = res.json().data || [];
+                if (items.length >= 2) {
+                    pm.environment.set('wallet_id', items[0].id);
+                    pm.environment.set('target_wallet_id', items[1].id);
+                }
+            }
+        });
+    }
+    if (!pm.environment.get('category_id')) {
+        const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/categories/',
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const cats = res.json().data || [];
+                const exp = cats.find(c => c.category_type === 'EXPENSE') || cats[0];
+                if (exp) pm.environment.set('category_id', exp.id);
+            }
+        });
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Tạo hóa đơn định kỳ mới thành công (201 Created)', function () {
+        pm.response.to.have.status(201);
+        const body = pm.response.json();
+        pm.environment.set('temp_bill_id', body.data.id);
+        pm.expect(body.data.status).to.eql('PENDING');
+    });

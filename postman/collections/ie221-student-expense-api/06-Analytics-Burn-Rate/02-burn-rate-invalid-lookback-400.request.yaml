@@ -1,0 +1,17 @@
+$kind: http-request
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/analytics/burn-rate/?lookback_days=0'
+queryParams:
+- key: lookback_days
+  value: '0'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('lookback_days=0 trả về HTTP 400 validation_error', function () {
+        pm.response.to.have.status(400);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(false);
+        pm.expect(body.error_code).to.eql('validation_error');
+    });

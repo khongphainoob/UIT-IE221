@@ -1,0 +1,30 @@
+$kind: http-request
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/auth/login/'
+auth:
+  type: noauth
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{student_email}}",
+      "password": "{{student_password}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Login JWT thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+    });
+    pm.test('Nhận đủ access và refresh token', function () {
+        const data = pm.response.json();
+        pm.expect(data.access).to.be.a('string').and.not.be.empty;
+        pm.expect(data.refresh).to.be.a('string').and.not.be.empty;
+        pm.environment.set('access_token', data.access);
+        pm.environment.set('refresh_token', data.refresh);
+    });

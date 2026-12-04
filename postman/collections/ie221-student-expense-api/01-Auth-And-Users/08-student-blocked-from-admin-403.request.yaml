@@ -1,0 +1,14 @@
+$kind: http-request
+order: 8000
+method: GET
+url: '{{base_url}}/api/v1/admin/users/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Student gọi API Admin bị chặn 403 Forbidden (RBAC)', function () {
+        pm.response.to.have.status(403);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(false);
+        pm.expect(body.error_code).to.eql('permission_denied');
+    });

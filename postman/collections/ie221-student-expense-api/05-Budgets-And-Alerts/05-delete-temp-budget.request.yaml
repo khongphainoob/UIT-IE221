@@ -1,0 +1,20 @@
+$kind: http-request
+order: 5000
+method: DELETE
+url: '{{base_url}}/api/v1/budgets/{{temp_budget_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xóa mềm ngân sách tạm thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+    });
+    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+    const tempCatId = pm.environment.get('temp_budget_cat_id');
+    if (tempCatId) {
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/categories/' + tempCatId + '/',
+            method: 'DELETE',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        });
+    }

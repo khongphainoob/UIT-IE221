@@ -1,0 +1,13 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/analytics/burn-rate/'
+auth:
+  type: noauth
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Không gửi JWT token bị từ chối 401 Unauthorized', function () {
+        pm.response.to.have.status(401);
+    });

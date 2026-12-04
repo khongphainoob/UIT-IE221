@@ -1,0 +1,4 @@
+$kind: collection
+name: 06-Analytics-Burn-Rate
+description: Module 5 — Dự báo tốc độ tiêu tiền biến đổi (HuberRegressor trên chuỗi ngày) & kiểm tra lookback_days.
+order: 6000

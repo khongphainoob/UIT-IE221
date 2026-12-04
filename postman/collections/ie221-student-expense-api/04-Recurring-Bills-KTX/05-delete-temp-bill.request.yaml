@@ -1,0 +1,11 @@
+$kind: http-request
+order: 5000
+method: DELETE
+url: '{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xóa mềm hóa đơn tạm (200 OK)', function () {
+        pm.response.to.have.status(200);
+    });

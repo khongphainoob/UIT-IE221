@@ -1,0 +1,22 @@
+$kind: http-request
+order: 3000
+method: POST
+url: '{{base_url}}/api/v1/analytics/anomalies/scan/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "reference_date": "{{reference_date}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Quét lần 2 idempotent: newly_flagged rỗng (không tạo alert trùng)', function () {
+        pm.response.to.have.status(200);
+        const d = pm.response.json().data;
+        pm.expect(d.newly_flagged).to.eql([]);
+    });

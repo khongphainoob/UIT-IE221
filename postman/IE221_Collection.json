@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "ie221-uit-30-apis-collection",
-    "name": "IE221 - Student Expense Analytics API (30 RESTful APIs)",
-    "description": "Bộ Postman Collection 30 RESTful APIs chia theo 5 Module cho Đồ án IE221 (UIT). Tích hợp sẵn Test Scripts tự động lưu JWT Token và UUID giữa các request.",
+    "_postman_id": "ie221-uit-student-expense-api-v21",
+    "name": "IE221 Student Expense Analytics API",
+    "description": "Bộ Postman Test Automation chia 10 folder chức năng cụ thể (đồng bộ 1:1 với bản v3 Git-Native).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -15,423 +15,1801 @@
       }
     ]
   },
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "// Tự động thiết lập reference_date (mặc định hôm nay theo giờ VN) nếu môi trường chưa đặt",
+          "if (!pm.variables.get('reference_date')) {",
+          "    const vnNow = new Date(Date.now() + 7 * 3600 * 1000);",
+          "    const isoDate = vnNow.toISOString().slice(0, 10);",
+          "    pm.environment.set('reference_date', isoDate);",
+          "}",
+          "",
+          "// Hỗ trợ chạy độc lập từng folder lẻ: tự lấy access_token nếu chưa có",
+          "const reqName = (pm.info && pm.info.requestName) ? pm.info.requestName : '';",
+          "const isPublicOrExplicitAuth =",
+          "    reqName.includes('register') ||",
+          "    reqName.includes('login') ||",
+          "    reqName.includes('refresh') ||",
+          "    reqName.includes('unauthenticated') ||",
+          "    reqName.includes('other-student') ||",
+          "    reqName.includes('admin-list-users');",
+          "",
+          "if (!isPublicOrExplicitAuth && !pm.environment.get('access_token')) {",
+          "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+          "    pm.sendRequest({",
+          "        url: baseUrl + '/api/v1/auth/login/',",
+          "        method: 'POST',",
+          "        header: { 'Content-Type': 'application/json' },",
+          "        body: {",
+          "            mode: 'raw',",
+          "            raw: JSON.stringify({",
+          "                email: pm.variables.get('student_email') || '24520001@gm.uit.edu.vn',",
+          "                password: pm.variables.get('student_password') || 'Student@123'",
+          "            })",
+          "        }",
+          "    }, function (err, res) {",
+          "        if (!err && res && res.code === 200) {",
+          "            const data = res.json();",
+          "            if (data.access) {",
+          "                pm.environment.set('access_token', data.access);",
+          "            }",
+          "            if (data.refresh) {",
+          "                pm.environment.set('refresh_token', data.refresh);",
+          "            }",
+          "        }",
+          "    });",
+          "}"
+        ]
+      }
+    }
+  ],
   "item": [
     {
-      "name": "Module 1 - Auth & User Management (6 APIs)",
+      "name": "01-Auth-And-Users",
+      "description": "Đăng ký email UIT, JWT Login/Refresh, Profile, Allowance và phân quyền Admin RBAC.",
       "item": [
         {
-          "name": "01. POST Register Student Account",
+          "name": "01-register-student",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/register/",
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"email\": \"22528888@gm.uit.edu.vn\",\n  \"student_code\": \"22528888\",\n  \"full_name\": \"Sinh Viên Test Postman\",\n  \"password\": \"Student@123\",\n  \"monthly_income_limit\": \"4500000.00\",\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/auth/register/"
-          }
-        },
-        {
-          "name": "02. POST Login JWT (Auto-Save Token)",
+              "raw": "{\n  \"email\": \"{{reg_email}}\",\n  \"student_code\": \"{{reg_student_code}}\",\n  \"full_name\": \"Sinh Viên Test Postman\",\n  \"password\": \"Student@123\",\n  \"monthly_income_limit\": \"4500000.00\",\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
+            }
+          },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const suffix = String(Math.floor(1000 + Math.random() * 9000)) + String(Date.now()).slice(-3);",
+                  "const code = '2459' + suffix.slice(0, 4);",
+                  "pm.environment.set('reg_student_code', code);",
+                  "pm.environment.set('reg_email', code + '@gm.uit.edu.vn');"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "pm.test('Status code is 200', function () { pm.response.to.have.status(200); });",
-                  "var jsonData = pm.response.json();",
-                  "if (jsonData.access) {",
-                  "    pm.environment.set('access_token', jsonData.access);",
-                  "    pm.environment.set('refresh_token', jsonData.refresh);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Đăng ký tài khoản UIT trả về 201 Created', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "pm.test('Email và role STUDENT hợp lệ', function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.role).to.eql('STUDENT');",
+                  "    pm.expect(body.data.email).to.eql(pm.environment.get('reg_email'));",
+                  "});"
+                ]
               }
             }
-          ],
+          ]
+        },
+        {
+          "name": "02-login-student-main",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"email\": \"{{student_email}}\",\n  \"password\": \"{{student_password}}\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/auth/login/"
-          }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login JWT thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "pm.test('Nhận đủ access và refresh token', function () {",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.access).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(data.refresh).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('access_token', data.access);",
+                  "    pm.environment.set('refresh_token', data.refresh);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "03. POST Refresh JWT Access Token",
+          "name": "03-refresh-token",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/token/refresh/",
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
               "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/auth/token/refresh/"
-          }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Refresh token trả về access token mới (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.access).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('access_token', data.access);",
+                  "    if (data.refresh) pm.environment.set('refresh_token', data.refresh);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "04. GET Current Student Profile (/users/me/)",
+          "name": "04-get-profile",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{base_url}}/api/v1/users/me/"
-          }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lấy hồ sơ cá nhân thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.email).to.eql(pm.variables.get('student_email'));",
+                  "    pm.environment.set('main_user_id', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "05. PATCH Update Monthly Allowance & Dorm Area",
+          "name": "05-update-allowance",
           "request": {
             "method": "PATCH",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me/allowance/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"monthly_income_limit\": \"4800000.00\",\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/users/me/allowance/"
-          }
+              "raw": "{\n  \"monthly_income_limit\": \"4500000.00\",\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cập nhật trợ cấp tháng & khu vực KTX thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.dorm_area).to.eql('KTX Khu B - ĐHQG TP.HCM');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "06. GET Admin System Users & Statistics",
+          "name": "06-login-other-student-for-idor",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{other_student_email}}\",\n  \"password\": \"{{student_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Đăng nhập SV thứ 2 thành công để lấy UUID kiểm thử IDOR', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.access).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('other_access_token', data.access);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07-get-other-student-id",
           "request": {
             "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/users/me/",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{other_access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lưu UUID của SV thứ 2 (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.email).to.eql(pm.variables.get('other_student_email'));",
+                  "    pm.environment.set('other_user_id', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08-student-blocked-from-admin-403",
+          "request": {
+            "method": "GET",
+            "header": [],
             "url": "{{base_url}}/api/v1/admin/users/"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Module 2 - Wallets & Atomic Transfers (6 APIs)",
-      "item": [
-        {
-          "name": "07. GET List Student Wallets",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.data && res.data.length >= 2) {",
-                  "    pm.environment.set('wallet_id', res.data[0].id);",
-                  "    pm.environment.set('target_wallet_id', res.data[1].id);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Student gọi API Admin bị chặn 403 Forbidden (RBAC)', function () {",
+                  "    pm.response.to.have.status(403);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(false);",
+                  "    pm.expect(body.error_code).to.eql('permission_denied');",
+                  "});"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/wallets/"
-          }
+          ]
         },
         {
-          "name": "08. POST Create New Wallet",
+          "name": "09-login-admin",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "auth": {
+              "type": "noauth"
+            },
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Ví Dự Phòng Học Tập\",\n  \"wallet_type\": \"OTHER\",\n  \"balance\": \"500000.00\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/wallets/"
-          }
+              "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Đăng nhập Admin thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const data = pm.response.json();",
+                  "    pm.expect(data.access).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('admin_access_token', data.access);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "09. GET Wallet Detail by ID",
+          "name": "10-admin-list-users",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
-          }
+            "header": [],
+            "url": "{{base_url}}/api/v1/admin/users/",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin xem danh sách và thống kê toàn hệ thống (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.system_statistics.total_students).to.be.at.least(6);",
+                  "    pm.expect(body.data.users).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02-Wallets-And-Transfer",
+      "description": "CRUD Ví tiền, chuyển tiền nội bộ nguyên tử (@transaction.atomic) và test số dư không đủ.",
+      "item": [
+        {
+          "name": "01-list-wallets",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/wallets/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lấy danh sách ví thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.length).to.be.at.least(2);",
+                  "    pm.environment.set('wallet_id', body.data[0].id);",
+                  "    pm.environment.set('target_wallet_id', body.data[1].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "10. PUT Update Wallet Name",
+          "name": "02-create-temp-wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/wallets/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ví Tạm Kiểm Thử Postman\",\n  \"wallet_type\": \"OTHER\",\n  \"balance\": \"100000.00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Tạo ví tạm thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.environment.set('temp_wallet_id', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-get-wallet-detail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/wallets/{{temp_wallet_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xem chi tiết ví thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.id).to.eql(pm.environment.get('temp_wallet_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-update-temp-wallet",
           "request": {
             "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/wallets/{{temp_wallet_id}}/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Ví Tiền Mặt UIT\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
-          }
+              "raw": "{\n  \"name\": \"Ví Tiền Mặt Đã Cập Nhật\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cập nhật tên ví thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.name).to.eql('Ví Tiền Mặt Đã Cập Nhật');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "11. POST Atomic Transfer Between Wallets",
+          "name": "05-atomic-transfer",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/wallets/transfer/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"source_wallet_id\": \"{{wallet_id}}\",\n  \"target_wallet_id\": \"{{target_wallet_id}}\",\n  \"amount\": \"50000.00\",\n  \"note\": \"Chuyển tiền nội bộ sang MoMo\"\n}"
+              "raw": "{\n  \"source_wallet_id\": \"{{wallet_id}}\",\n  \"target_wallet_id\": \"{{target_wallet_id}}\",\n  \"amount\": \"50000.00\",\n  \"note\": \"Chuyển nội bộ Postman Automation\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/wallets/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const items = res.json().data || [];",
+                  "            if (items.length >= 2) {",
+                  "                pm.environment.set('wallet_id', items[0].id);",
+                  "                pm.environment.set('target_wallet_id', items[1].id);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
             },
-            "url": "{{base_url}}/api/v1/wallets/transfer/"
-          }
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chuyển tiền nội bộ nguyên tử thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.transaction_id).to.be.a('string').and.not.be.empty;",
+                  "    pm.expect(body.data.source_wallet.id).to.eql(pm.environment.get('wallet_id'));",
+                  "    pm.expect(body.data.target_wallet.id).to.eql(pm.environment.get('target_wallet_id'));",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "12. DELETE Soft-Delete Wallet",
+          "name": "06-transfer-insufficient-balance-400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/wallets/transfer/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_wallet_id\": \"{{wallet_id}}\",\n  \"target_wallet_id\": \"{{target_wallet_id}}\",\n  \"amount\": \"999999999.00\",\n  \"note\": \"Kiểm thử vượt số dư\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/wallets/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const items = res.json().data || [];",
+                  "            if (items.length >= 2) {",
+                  "                pm.environment.set('wallet_id', items[0].id);",
+                  "                pm.environment.set('target_wallet_id', items[1].id);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chuyển vượt số dư trả về 400 insufficient_balance (rollback)', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(false);",
+                  "    pm.expect(body.error_code).to.eql('insufficient_balance');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07-delete-temp-wallet",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
-          }
+            "header": [],
+            "url": "{{base_url}}/api/v1/wallets/{{temp_wallet_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xóa mềm ví tạm dọn dẹp sạch (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Module 3 - Categories, Transactions & Recurring Bills KTX (9 APIs)",
+      "name": "03-Categories-And-Transactions",
+      "description": "Danh mục thu/chi, ghi nhận giao dịch kèm kiểm tra anomaly real-time, lọc, sửa và xóa hoàn tiền.",
       "item": [
         {
-          "name": "13. GET List Expense/Income Categories",
+          "name": "01-list-categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/categories/"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.data && res.data.length > 0) {",
-                  "    pm.environment.set('category_id', res.data[0].id);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Lấy danh sách danh mục thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.length).to.be.at.least(1);",
+                  "    const expCat = body.data.find(c => c.category_type === 'EXPENSE') || body.data[0];",
+                  "    pm.environment.set('category_id', expCat.id);",
+                  "});"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/categories/"
-          }
+          ]
         },
         {
-          "name": "14. POST Create Custom Expense Category",
+          "name": "02-create-custom-category",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/categories/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"name\": \"Đồ án & Linh kiện IoT\",\n  \"category_type\": \"EXPENSE\",\n  \"is_essential\": true\n}"
-            },
-            "url": "{{base_url}}/api/v1/categories/"
-          }
-        },
-        {
-          "name": "15. POST Record Expense Transaction (Real-time Anomaly Check)",
+              "raw": "{\n  \"name\": \"Đồ án & Linh kiện IoT (Test)\",\n  \"category_type\": \"EXPENSE\",\n  \"is_essential\": true\n}"
+            }
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.data && res.data.id) {",
-                  "    pm.environment.set('transaction_id', res.data.id);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Tạo danh mục cá nhân thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.environment.set('temp_category_id', body.data.id);",
+                  "});"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"wallet\": \"{{target_wallet_id}}\",\n  \"category\": \"{{category_id}}\",\n  \"transaction_type\": \"EXPENSE\",\n  \"amount\": \"35000.00\",\n  \"note\": \"Cơm trưa căn tin UIT\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/transactions/"
-          }
+          ]
         },
         {
-          "name": "16. GET Filter Transactions (By Date, Category, Amount, Anomaly)",
+          "name": "03-record-normal-expense",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/transactions/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet\": \"{{target_wallet_id}}\",\n  \"category\": \"{{category_id}}\",\n  \"transaction_type\": \"EXPENSE\",\n  \"amount\": \"35000.00\",\n  \"note\": \"Cơm trưa căn tin UIT (Postman)\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/wallets/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const items = res.json().data || [];",
+                  "            if (items.length >= 2) {",
+                  "                pm.environment.set('wallet_id', items[0].id);",
+                  "                pm.environment.set('target_wallet_id', items[1].id);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}",
+                  "if (!pm.environment.get('category_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/categories/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const cats = res.json().data || [];",
+                  "            const exp = cats.find(c => c.category_type === 'EXPENSE') || cats[0];",
+                  "            if (exp) pm.environment.set('category_id', exp.id);",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Ghi nhận chi tiêu bình thường thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.is_anomaly).to.eql(false);",
+                  "    pm.environment.set('transaction_id', body.data.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-filter-transactions",
           "request": {
             "method": "GET",
+            "header": [],
             "url": "{{base_url}}/api/v1/transactions/?min_amount=10000&max_amount=2000000"
-          }
-        },
-        {
-          "name": "17. PUT Update Transaction & Sync Wallet Balance",
-          "request": {
-            "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"amount\": \"40000.00\",\n  \"note\": \"Cơm trưa căn tin UIT + Trà đá\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/"
-          }
-        },
-        {
-          "name": "18. DELETE Soft-Delete Transaction & Refund Wallet",
-          "request": {
-            "method": "DELETE",
-            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/"
-          }
-        },
-        {
-          "name": "19. GET List Recurring Bills KTX",
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.data && res.data.length > 0) {",
-                  "    pm.environment.set('bill_id', res.data[0].id);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Lọc giao dịch theo khoảng tiền trả về 200 OK', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/recurring-bills/"
-          }
+          ]
         },
         {
-          "name": "20. POST Create Recurring Bill KTX",
+          "name": "05-update-transaction",
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"wallet\": \"{{target_wallet_id}}\",\n  \"category\": \"{{category_id}}\",\n  \"title\": \"Phí gửi xe tháng KTX Khu B\",\n  \"amount\": \"60000.00\",\n  \"due_day\": 5,\n  \"frequency\": \"MONTHLY\",\n  \"auto_deduct\": true\n}"
-            },
-            "url": "{{base_url}}/api/v1/recurring-bills/"
-          }
+              "raw": "{\n  \"amount\": \"40000.00\",\n  \"note\": \"Cơm trưa UIT + Trà đá (Updated)\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cập nhật số tiền giao dịch đồng bộ ví thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(Number(body.data.amount)).to.eql(40000);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "21. POST Pay Recurring Bill KTX Automatically",
+          "name": "06-delete-transaction-refund",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xóa mềm giao dịch & hoàn trả số dư ví thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "07-delete-custom-category",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/categories/{{temp_category_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xóa mềm danh mục cá nhân tạm thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().success).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04-Recurring-Bills-KTX",
+      "description": "Quản lý hóa đơn định kỳ KTX (tiền phòng, 4G, điện nước) và kích hoạt thanh toán tự động.",
+      "item": [
+        {
+          "name": "01-list-recurring-bills",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/recurring-bills/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lấy danh sách hóa đơn KTX thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.be.an('array').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-create-temp-bill",
           "request": {
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/recurring-bills/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet\": \"{{target_wallet_id}}\",\n  \"category\": \"{{category_id}}\",\n  \"title\": \"Phí gửi xe KTX Khu B (Postman Test)\",\n  \"amount\": \"60000.00\",\n  \"due_day\": 5,\n  \"frequency\": \"MONTHLY\",\n  \"auto_deduct\": true\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/wallets/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const items = res.json().data || [];",
+                  "            if (items.length >= 2) {",
+                  "                pm.environment.set('wallet_id', items[0].id);",
+                  "                pm.environment.set('target_wallet_id', items[1].id);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}",
+                  "if (!pm.environment.get('category_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/categories/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const cats = res.json().data || [];",
+                  "            const exp = cats.find(c => c.category_type === 'EXPENSE') || cats[0];",
+                  "            if (exp) pm.environment.set('category_id', exp.id);",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Tạo hóa đơn định kỳ mới thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('temp_bill_id', body.data.id);",
+                  "    pm.expect(body.data.status).to.eql('PENDING');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-pay-temp-bill",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/pay/",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"wallet_id\": \"{{target_wallet_id}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get('wallet_id') || !pm.environment.get('target_wallet_id')) {",
+                  "    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/wallets/',",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const items = res.json().data || [];",
+                  "            if (items.length >= 2) {",
+                  "                pm.environment.set('wallet_id', items[0].id);",
+                  "                pm.environment.set('target_wallet_id', items[1].id);",
+                  "            }",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
             },
-            "url": "{{base_url}}/api/v1/recurring-bills/{{bill_id}}/pay/"
-          }
-        }
-      ]
-    },
-    {
-      "name": "Module 4 - Monthly Budgets & Alert Logs (5 APIs)",
-      "item": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Thanh toán hóa đơn KTX chuyển PAID và tạo giao dịch (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data.bill.status).to.eql('PAID');",
+                  "    pm.expect(body.data.transaction.id).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('paid_bill_tx_id', body.data.transaction.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "name": "22. GET List Monthly Budgets & Usage Progress",
+          "name": "04-cleanup-paid-bill-tx",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/transactions/{{paid_bill_tx_id}}/"
+          },
           "event": [
             {
               "listen": "test",
               "script": {
+                "type": "text/javascript",
                 "exec": [
-                  "var res = pm.response.json();",
-                  "if (res.data && res.data.length > 0) {",
-                  "    pm.environment.set('budget_id', res.data[0].id);",
-                  "}"
-                ],
-                "type": "text/javascript"
+                  "pm.test('Hoàn tiền ví từ giao dịch hóa đơn tạm (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
               }
             }
-          ],
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/budgets/"
-          }
+          ]
         },
         {
-          "name": "23. POST Create/Update Monthly Budget",
+          "name": "05-delete-temp-bill",
           "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"category\": \"{{category_id}}\",\n  \"month\": 11,\n  \"year\": 2026,\n  \"allocated_amount\": \"2000000.00\",\n  \"alert_threshold_pct\": 80\n}"
-            },
-            "url": "{{base_url}}/api/v1/budgets/"
-          }
-        },
-        {
-          "name": "24. PUT Adjust Monthly Budget Allocation",
-          "request": {
-            "method": "PUT",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"allocated_amount\": \"2200000.00\"\n}"
-            },
-            "url": "{{base_url}}/api/v1/budgets/{{budget_id}}/"
-          }
-        },
-        {
-          "name": "25. POST Clone Previous Month Budgets",
-          "request": {
-            "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"month\": 11,\n  \"year\": 2026\n}"
-            },
-            "url": "{{base_url}}/api/v1/budgets/clone-previous/"
-          }
-        },
-        {
-          "name": "26. GET Budget & Anomaly Alert Logs",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/alerts/"
-          }
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xóa mềm hóa đơn tạm (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "Module 5 - Analytics & ML Serving Engine (6 APIs)",
+      "name": "05-Budgets-And-Alerts",
+      "description": "Thiết lập ngân sách tháng, điều chỉnh, sao chép từ tháng trước và xem danh sách cảnh báo.",
       "item": [
         {
-          "name": "27. GET Burn-Rate Forecast (Huber Daily Trend)",
+          "name": "01-list-budgets",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/burn-rate/?lookback_days=30"
-          }
+            "header": [],
+            "url": "{{base_url}}/api/v1/budgets/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lấy danh sách ngân sách tháng thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "28. GET Spending Anomalies (Read-Only Robust Z + IQR)",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/anomalies/"
-          }
-        },
-        {
-          "name": "29. POST Scan & Flag Spending Anomalies (Idempotent)",
+          "name": "02-create-budget",
           "request": {
             "method": "POST",
-            "header": [{"key": "Content-Type", "value": "application/json"}],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/budgets/",
             "body": {
               "mode": "raw",
-              "raw": "{}"
+              "raw": "{\n  \"category\": \"{{temp_budget_cat_id}}\",\n  \"month\": 6,\n  \"year\": 2026,\n  \"allocated_amount\": \"2000000.00\",\n  \"alert_threshold_pct\": 80\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "pm.sendRequest({",
+                  "    url: baseUrl + '/api/v1/categories/',",
+                  "    method: 'POST',",
+                  "    header: {",
+                  "        'Content-Type': 'application/json',",
+                  "        'Authorization': 'Bearer ' + pm.environment.get('access_token')",
+                  "    },",
+                  "    body: {",
+                  "        mode: 'raw',",
+                  "        raw: JSON.stringify({",
+                  "            name: 'Ngân sách Tạm ' + Date.now(),",
+                  "            category_type: 'EXPENSE',",
+                  "            is_essential: true",
+                  "        })",
+                  "    }",
+                  "}, function (err, res) {",
+                  "    if (!err && res && res.code === 201) {",
+                  "        pm.environment.set('temp_budget_cat_id', res.json().data.id);",
+                  "    }",
+                  "});"
+                ]
+              }
             },
-            "url": "{{base_url}}/api/v1/analytics/anomalies/scan/"
-          }
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Tạo ngân sách tháng thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.environment.set('temp_budget_id', body.data.id);",
+                  "    pm.expect(Number(body.data.allocated_amount)).to.eql(2000000);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "30. GET Financial Health Score & SavingStrategy",
+          "name": "03-update-budget",
           "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/financial-health/"
-          }
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/budgets/{{temp_budget_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocated_amount\": \"2200000.00\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Điều chỉnh hạn mức ngân sách thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(Number(pm.response.json().data.allocated_amount)).to.eql(2200000);",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "31. GET Spending Structure (Pandas GroupBy & Pivot)",
+          "name": "04-clone-previous-budgets",
           "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/spending-structure/"
-          }
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/budgets/clone-previous/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"month\": {{budget_month}},\n  \"year\": {{budget_year}}\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const ref = pm.variables.get('reference_date') || new Date().toISOString().slice(0, 10);",
+                  "const parts = ref.split('-');",
+                  "pm.environment.set('budget_year', String(parseInt(parts[0], 10)));",
+                  "pm.environment.set('budget_month', String(parseInt(parts[1], 10)));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sao chép ngân sách từ tháng trước thành công (201 Created)', function () {",
+                  "    pm.response.to.have.status(201);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.be.an('array').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
         },
         {
-          "name": "32. GET Export Financial Report (Excel / CSV Strategy Pattern)",
+          "name": "05-delete-temp-budget",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base_url}}/api/v1/budgets/{{temp_budget_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xóa mềm ngân sách tạm thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});",
+                  "const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "const tempCatId = pm.environment.get('temp_budget_cat_id');",
+                  "if (tempCatId) {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/categories/' + tempCatId + '/',",
+                  "        method: 'DELETE',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    });",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06-list-alerts",
           "request": {
             "method": "GET",
-            "url": "{{base_url}}/api/v1/analytics/export/?export_format=xlsx"
-          }
+            "header": [],
+            "url": "{{base_url}}/api/v1/alerts/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Lấy danh sách cảnh báo tài chính thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.data).to.be.an('array');",
+                  "    if (body.data.length > 0) pm.environment.set('alert_id', body.data[0].id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06-Analytics-Burn-Rate",
+      "description": "Module 5 — Dự báo tốc độ tiêu tiền biến đổi (HuberRegressor trên chuỗi ngày) & kiểm tra lookback_days.",
+      "item": [
+        {
+          "name": "01-burn-rate-forecast-ok",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/?reference_date={{reference_date}}&lookback_days=30"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Burn-Rate API trả về 200 OK đúng chuẩn envelope', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.status).to.eql('success');",
+                  "    const d = body.data;",
+                  "    pm.expect(d.status).to.eql('OK');",
+                  "    pm.expect(d.meta.engine).to.eql('burn_rate_forecaster');",
+                  "    pm.expect(d.meta.method).to.eql('huber_daily_trend');",
+                  "    pm.expect(d.daily_burn_rate).to.be.above(0);",
+                  "    pm.expect(d.method_comparison).to.have.all.keys(",
+                  "        'mean_baseline', 'ewm_baseline', 'huber_daily_trend', 'linear_daily_trend'",
+                  "    );",
+                  "    pm.environment.set('main_current_balance', String(d.current_balance));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-burn-rate-invalid-lookback-400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/?lookback_days=0"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('lookback_days=0 trả về HTTP 400 validation_error', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(false);",
+                  "    pm.expect(body.error_code).to.eql('validation_error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07-Analytics-Anomalies-And-Scan",
+      "description": "Module 5 — Phát hiện bất thường chỉ đọc (Modified Z + IQR) và quét gắn cờ idempotent 2 lần liên tiếp.",
+      "item": [
+        {
+          "name": "01-anomalies-read-only",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/anomalies/?reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('GET /analytics/anomalies/ trả về báo cáo bất thường kèm reason (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.status).to.eql('OK');",
+                  "    pm.expect(d.meta.engine).to.eql('spending_anomaly_detector');",
+                  "    pm.expect(d.meta.method).to.eql('robust_z+iqr');",
+                  "    pm.expect(d.anomaly_count).to.be.at.least(1);",
+                  "    pm.expect(d.anomalies[0].reason).to.be.a('string').and.not.be.empty;",
+                  "    pm.environment.set('main_total_analyzed', String(d.total_analyzed));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-scan-anomalies-first-run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analytics/anomalies/scan/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference_date\": \"{{reference_date}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('POST /analytics/anomalies/scan/ lần 1 hoàn tất (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.newly_flagged).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-scan-anomalies-idempotent-second-run",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/analytics/anomalies/scan/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reference_date\": \"{{reference_date}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Quét lần 2 idempotent: newly_flagged rỗng (không tạo alert trùng)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.newly_flagged).to.eql([]);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08-Analytics-Health-And-Structure",
+      "description": "Module 5 — Chấm điểm Sức khỏe Tài chính (0-100) + SavingStrategy và Thống kê cơ cấu chi tiêu Pandas.",
+      "item": [
+        {
+          "name": "01-financial-health-score",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/financial-health/?reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Health Score nằm trong 0..100 kèm components breakdown & SavingStrategy (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.meta.engine).to.eql('financial_health_scorer');",
+                  "    pm.expect(d.financial_health_score).to.be.within(0, 100);",
+                  "    pm.expect(['SAFE', 'WARNING', 'HIGH_RISK_BROKE']).to.include(d.risk_level);",
+                  "    pm.expect(d.components.length).to.be.at.least(1);",
+                  "    pm.expect(d.saving_recommendation.strategy_mode).to.be.a('string').and.not.be.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-spending-structure-groupby-pivot",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/spending-structure/?reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Spending Structure dùng Pandas groupby + pivot_table (không gọi ML)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.status).to.eql('OK');",
+                  "    pm.expect(d.meta.method).to.eql('pandas_groupby_pivot');",
+                  "    pm.expect(d.summary.total_spent).to.be.above(0);",
+                  "    pm.expect(d.by_category.length).to.be.at.least(1);",
+                  "    pm.expect(d.by_week.length).to.be.at.least(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09-Analytics-Export-CSV-Excel",
+      "description": "Module 5 — Xuất báo cáo CSV (BOM UTF-8), Excel (2 sheet GiaoDich/TongHop) và validate định dạng.",
+      "item": [
+        {
+          "name": "01-export-csv",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/export/?export_format=csv&reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xuất báo cáo CSV trả về 200, đúng Content-Type và RFC 5987 Content-Disposition', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');",
+                  "    const disp = pm.response.headers.get('Content-Disposition') || '';",
+                  "    pm.expect(disp).to.include('bao-cao-chi-tieu_');",
+                  "    pm.expect(disp).to.include('.csv');",
+                  "    pm.expect(disp).to.include(\"filename*=UTF-8''\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-export-xlsx",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/export/?export_format=xlsx&reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Xuất báo cáo Excel trả về 200, đúng MIME spreadsheetml và RFC 5987', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');",
+                  "    const disp = pm.response.headers.get('Content-Disposition') || '';",
+                  "    pm.expect(disp).to.include('bao-cao-chi-tieu_');",
+                  "    pm.expect(disp).to.include('.xlsx');",
+                  "    pm.expect(disp).to.include(\"filename*=UTF-8''\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-export-invalid-format-400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/export/?export_format=pdf"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('export_format=pdf trả về HTTP 400 validation_error', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(false);",
+                  "    pm.expect(body.error_code).to.eql('validation_error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10-Security-And-Edge-Cases",
+      "description": "Kiểm thử bảo mật Auth 401, chống IDOR (?user_id=SV khác), validate khoảng ngày (>366 ngày, start>end) và route deprecated.",
+      "item": [
+        {
+          "name": "01-unauthenticated-burn-rate-401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Không gửi JWT token bị từ chối 401 Unauthorized', function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "02-idor-other-user-never-leaks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/?user_id={{other_user_id}}&reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';",
+                  "if (!pm.environment.get('main_current_balance')) {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/analytics/burn-rate/?reference_date=' + pm.environment.get('reference_date'),",
+                  "        method: 'GET',",
+                  "        header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            pm.environment.set('main_current_balance', String(res.json().data.current_balance));",
+                  "        }",
+                  "    });",
+                  "}",
+                  "if (!pm.environment.get('other_user_id')) {",
+                  "    pm.sendRequest({",
+                  "        url: baseUrl + '/api/v1/auth/login/',",
+                  "        method: 'POST',",
+                  "        header: { 'Content-Type': 'application/json' },",
+                  "        body: {",
+                  "            mode: 'raw',",
+                  "            raw: JSON.stringify({",
+                  "                email: pm.variables.get('other_student_email') || '24520004@gm.uit.edu.vn',",
+                  "                password: pm.variables.get('student_password') || 'Student@123'",
+                  "            })",
+                  "        }",
+                  "    }, function (err, res) {",
+                  "        if (!err && res && res.code === 200) {",
+                  "            const otherToken = res.json().access;",
+                  "            pm.sendRequest({",
+                  "                url: baseUrl + '/api/v1/users/me/',",
+                  "                method: 'GET',",
+                  "                header: { 'Authorization': 'Bearer ' + otherToken }",
+                  "            }, function (err2, res2) {",
+                  "                if (!err2 && res2 && res2.code === 200) {",
+                  "                    pm.environment.set('other_user_id', res2.json().data.id);",
+                  "                }",
+                  "            });",
+                  "        }",
+                  "    });",
+                  "}"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Chống IDOR: Truyền ?user_id của SV khác vẫn chỉ trả dữ liệu của chính JWT hiện tại', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    const expectedBalance = Number(pm.environment.get('main_current_balance'));",
+                  "    pm.expect(d.current_balance).to.eql(expectedBalance);",
+                  "    // Số dư của 24520004 là 980000 -> tuyệt đối không bao giờ lọt vào response của 24520001",
+                  "    pm.expect(d.current_balance).to.not.eql(980000);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03-invalid-date-range-start-gt-end-400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/spending-structure/?start_date=2026-11-25&end_date=2026-11-01"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('start_date > end_date trả về HTTP 400 validation_error', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error_code).to.eql('validation_error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04-date-range-exceeds-366-days-400",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/spending-structure/?start_date=2025-01-01&end_date=2026-11-23"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Khoảng thời gian > 366 ngày trả về HTTP 400 validation_error', function () {",
+                  "    pm.response.to.have.status(400);",
+                  "    pm.expect(pm.response.json().error_code).to.eql('validation_error');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05-legacy-deprecated-alias-200",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/burn-rate-forecast/?reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Route alias cũ vẫn hoạt động tương thích ngược (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    pm.expect(pm.response.json().data.meta.engine).to.eql('burn_rate_forecaster');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     }
   ]
 }
-

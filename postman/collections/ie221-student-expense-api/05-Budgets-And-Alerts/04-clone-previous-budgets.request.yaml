@@ -1,0 +1,30 @@
+$kind: http-request
+order: 4000
+method: POST
+url: '{{base_url}}/api/v1/budgets/clone-previous/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "month": {{budget_month}},
+      "year": {{budget_year}}
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    const ref = pm.variables.get('reference_date') || new Date().toISOString().slice(0, 10);
+    const parts = ref.split('-');
+    pm.environment.set('budget_year', String(parseInt(parts[0], 10)));
+    pm.environment.set('budget_month', String(parseInt(parts[1], 10)));
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Sao chép ngân sách từ tháng trước thành công (201 Created)', function () {
+        pm.response.to.have.status(201);
+        const body = pm.response.json();
+        pm.expect(body.data).to.be.an('array').and.not.be.empty;
+    });

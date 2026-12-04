@@ -1,0 +1,17 @@
+$kind: http-request
+order: 3000
+method: GET
+url: '{{base_url}}/api/v1/analytics/export/?export_format=pdf'
+queryParams:
+- key: export_format
+  value: pdf
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('export_format=pdf trả về HTTP 400 validation_error', function () {
+        pm.response.to.have.status(400);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(false);
+        pm.expect(body.error_code).to.eql('validation_error');
+    });

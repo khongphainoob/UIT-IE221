@@ -1,0 +1,4 @@
+$kind: collection
+name: 09-Analytics-Export-CSV-Excel
+description: Module 5 — Xuất báo cáo CSV (BOM UTF-8), Excel (2 sheet GiaoDich/TongHop) và validate định dạng.
+order: 9000

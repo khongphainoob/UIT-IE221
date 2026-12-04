@@ -1,0 +1,26 @@
+$kind: http-request
+order: 3000
+method: POST
+url: '{{base_url}}/api/v1/auth/token/refresh/'
+auth:
+  type: noauth
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refresh": "{{refresh_token}}"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Refresh token trả về access token mới (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const data = pm.response.json();
+        pm.expect(data.access).to.be.a('string').and.not.be.empty;
+        pm.environment.set('access_token', data.access);
+        if (data.refresh) pm.environment.set('refresh_token', data.refresh);
+    });
