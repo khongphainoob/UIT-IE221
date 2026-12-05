@@ -25,6 +25,7 @@ from apps.finance.views import (
     DeprecatedBurnRateForecastAPIView,
     DeprecatedDetectAnomaliesAPIView,
     FinancialHealthScoreAPIView,
+    MLRiskAPIView,
     RecurringBillDetailAPIView,
     RecurringBillListCreateAPIView,
     RecurringBillPayAPIView,
@@ -171,6 +172,11 @@ urlpatterns = [
         "analytics/financial-health/",
         FinancialHealthScoreAPIView.as_view(),
         name="analytics-financial-health",
+    ),
+    path(
+        "analytics/ml-risk/",
+        MLRiskAPIView.as_view(),
+        name="analytics-ml-risk",
     ),
     path(
         "analytics/spending-structure/",

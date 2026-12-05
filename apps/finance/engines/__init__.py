@@ -13,6 +13,9 @@ from apps.finance.engines.contracts import (
     EngineMeta,
     HealthComponentScore,
     HealthScoreResult,
+    MLRiskFactor,
+    MLRiskResult,
+    ModelProvider,
     RiskLevel,
     VN_TZ,
 )
@@ -25,7 +28,15 @@ from apps.finance.engines.exporters import (
     sanitize_spreadsheet_cell,
 )
 from apps.finance.engines.health_score import FinancialHealthScorer
+from apps.finance.engines.ml_risk import DEFAULT_RISK_MODEL_NAME, MLRiskClassifier
+from apps.finance.engines.model_registry import MLModelRegistry, ModelRegistry
 from apps.finance.engines.preprocessing import split_fixed_variable, to_local_daily_series
+from apps.finance.engines.risk_features import (
+    DEFAULT_RISK_WINDOW_DAYS,
+    RISK_FEATURE_NAMES,
+    RiskFeatureVector,
+    compute_risk_features,
+)
 from apps.finance.engines.risk_classifier import (
     BalancedEarlyMonthStrategy,
     EmergencyEndOfMonthStrategy,
@@ -48,6 +59,17 @@ __all__ = [
     "HealthComponentScore",
     "HealthScoreResult",
     "InvalidEngineInputError",
+    "DEFAULT_RISK_MODEL_NAME",
+    "DEFAULT_RISK_WINDOW_DAYS",
+    "MLModelRegistry",
+    "MLRiskClassifier",
+    "MLRiskFactor",
+    "MLRiskResult",
+    "ModelProvider",
+    "ModelRegistry",
+    "RISK_FEATURE_NAMES",
+    "RiskFeatureVector",
+    "compute_risk_features",
     "RiskLevel",
     "VN_TZ",
     "split_fixed_variable",

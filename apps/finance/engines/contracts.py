@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Final, Mapping
+from typing import Any, Final, Mapping, Protocol, runtime_checkable
 from zoneinfo import ZoneInfo
 
 # Múi giờ mặc định của ứng dụng được truyền tường minh qua constructor thay vì đọc settings.
@@ -35,6 +35,21 @@ class AnalysisStatus(str, Enum):
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
     ZERO_BURN = "ZERO_BURN"
     NON_POSITIVE_BALANCE = "NON_POSITIVE_BALANCE"
+
+
+@runtime_checkable
+class ModelProvider(Protocol):
+    """Giao diện trừu tượng (Protocol) cung cấp mô hình ML đã lưu trên đĩa.
+
+    Vì sao dùng `typing.Protocol`:
+        `MLRiskClassifier` chỉ phụ thuộc vào hành vi `get_model(model_name)` thay vì phụ thuộc
+        cứng vào lớp `ModelRegistry` cụ thể. Khi viết unit test có thể truyền một
+        `FakeModelProvider` nhẹ mà không cần đọc file `.joblib` thật hay đụng Django.
+    """
+
+    def get_model(self, model_name: str) -> Any:
+        """Trả về mô hình ứng với `model_name`."""
+        ...
 
 
 def _serialize_contract_value(value: Any) -> Any:
@@ -270,3 +285,47 @@ class HealthScoreResult(AnalysisResult):
                 "saving_recommendation",
                 MappingProxyType(dict(self.saving_recommendation)),
             )
+
+
+@dataclass(frozen=True, slots=True)
+class MLRiskFactor:
+    """Một đặc trưng đang "giống nhóm vỡ nợ" trong dữ liệu huấn luyện (giải thích cho người dùng).
+
+    - `value`: giá trị đặc trưng của sinh viên.
+    - `good_median` / `bad_median`: trung vị của nhóm trả nợ tốt / vỡ nợ trong tập Berka.
+    - `importance`: độ quan trọng toàn cục của đặc trưng trong RandomForest (tổng = 1).
+    """
+
+    name: str
+    value: float
+    good_median: float
+    bad_median: float
+    importance: float
+    description: str
+
+
+@dataclass(frozen=True, slots=True)
+class MLRiskResult(AnalysisResult):
+    """Contract kết quả đầu ra cho `MLRiskClassifier` (Pha 6 — RandomForest train trên Berka).
+
+    Vì sao tách khỏi `HealthScoreResult`:
+        Đây là **tín hiệu tham khảo** từ mô hình học máy (học trên dữ liệu ngân hàng thật nhưng
+        khác miền với sinh viên), còn Health Score là công thức minh bạch. Tách 2 contract giúp
+        API và giao diện hiển thị rõ đâu là quy tắc, đâu là dự đoán của mô hình.
+    Output: `risk_probability` là xác suất (0..1) thuộc nhóm "rủi ro tài chính cao" theo mô hình;
+            `None` khi thiếu dữ liệu.
+    """
+
+    risk_probability: float | None
+    risk_level: RiskLevel | None
+    features: Mapping[str, float]
+    risk_factors: tuple[MLRiskFactor, ...]
+    model_info: Mapping[str, Any]
+    disclaimer: str
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "risk_factors", tuple(self.risk_factors))
+        for field_name in ("features", "model_info"):
+            value = getattr(self, field_name)
+            if not isinstance(value, MappingProxyType):
+                object.__setattr__(self, field_name, MappingProxyType(dict(value)))

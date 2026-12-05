@@ -31,6 +31,7 @@ class ErrorCode:
     PERMISSION_DENIED = "permission_denied"
     AUTHENTICATION_FAILED = "authentication_failed"
     RESOURCE_NOT_FOUND = "resource_not_found"
+    MODEL_UNAVAILABLE = "model_unavailable"
     INTERNAL_ERROR = "internal_server_error"
 
 
@@ -72,6 +73,14 @@ class AccessDeniedException(APIException):
     status_code = status.HTTP_403_FORBIDDEN
     default_detail = "Bạn không có quyền thực hiện thao tác trên tài nguyên này."
     default_code = ErrorCode.PERMISSION_DENIED
+
+
+class ModelUnavailableException(APIException):
+    """5. Ngoại lệ khi artifact mô hình học máy chưa có trên máy chủ (chưa chạy script huấn luyện)."""
+
+    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    default_detail = "Mô hình học máy chưa sẵn sàng trên máy chủ."
+    default_code = ErrorCode.MODEL_UNAVAILABLE
 
 
 class ResourceNotFoundException(APIException):

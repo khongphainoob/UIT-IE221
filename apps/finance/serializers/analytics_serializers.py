@@ -209,6 +209,37 @@ class FinancialHealthResponseSerializer(serializers.Serializer):
     saving_recommendation = serializers.DictField()
 
 
+class MLRiskQuerySerializer(serializers.Serializer):
+    """Validate query params cho endpoint dự đoán rủi ro bằng mô hình RandomForest (Berka)."""
+
+    reference_date = serializers.DateField(
+        required=False,
+        help_text="Ngày tham chiếu (YYYY-MM-DD, mặc định hôm nay); đặc trưng lấy từ 60 ngày kết thúc tại ngày này.",
+    )
+
+
+class MLRiskFactorSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    value = serializers.FloatField()
+    good_median = serializers.FloatField()
+    bad_median = serializers.FloatField()
+    importance = serializers.FloatField()
+    description = serializers.CharField()
+
+
+class MLRiskResponseSerializer(serializers.Serializer):
+    """Schema JSON cho kết quả `MLRiskResult.to_dict()` (tín hiệu tham khảo từ mô hình học máy)."""
+
+    status = serializers.CharField()
+    meta = EngineMetaSerializer()
+    risk_probability = serializers.FloatField(allow_null=True)
+    risk_level = serializers.CharField(allow_null=True)
+    features = serializers.DictField(child=serializers.FloatField())
+    risk_factors = MLRiskFactorSerializer(many=True)
+    model_info = serializers.DictField()
+    disclaimer = serializers.CharField()
+
+
 class SpendingStructureSummarySerializer(serializers.Serializer):
     total_spent = serializers.IntegerField()
     essential_spent = serializers.IntegerField()

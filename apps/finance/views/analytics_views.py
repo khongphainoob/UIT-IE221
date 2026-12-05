@@ -26,6 +26,8 @@ from apps.finance.serializers import (
     ExportReportQuerySerializer,
     FinancialHealthQuerySerializer,
     FinancialHealthResponseSerializer,
+    MLRiskQuerySerializer,
+    MLRiskResponseSerializer,
     SpendingStructureResponseSerializer,
     envelope,
 )
@@ -487,6 +489,43 @@ class FinancialHealthScoreAPIView(APIView):
         return APIResponse.success(
             data=result.to_dict(),
             message="Chấm điểm sức khỏe tài chính thành công.",
+        )
+
+
+class MLRiskAPIView(APIView):
+    """API 32 (Pha 6): Dự đoán rủi ro tài chính bằng RandomForest học trên dữ liệu ngân hàng thật Berka."""
+
+    permission_classes = [IsStudentOwner]
+
+    @extend_schema(
+        parameters=[MLRiskQuerySerializer],
+        responses={
+            200: envelope(MLRiskResponseSerializer),
+            400: ErrorEnvelopeSerializer,
+            401: ErrorEnvelopeSerializer,
+            503: ErrorEnvelopeSerializer,
+        },
+        tags=["5. Analytics & ML Serving Engine"],
+        summary="Dự đoán rủi ro tài chính bằng RandomForest (học trên dữ liệu ngân hàng thật Berka)",
+        description=(
+            "Phương pháp: Tính 9 đặc trưng tỷ lệ từ dòng tiền 60 ngày (số dư thấp nhất / thu nhập tháng, "
+            "chi / thu, tỷ lệ ngày số dư thấp, độ biến động chi theo tuần...), đưa vào RandomForest đã huấn luyện "
+            "offline trên 682 khoản vay thật của ngân hàng Séc (PKDD'99) và nạp 1 lần qua Singleton MLModelRegistry. "
+            "Kiểm chứng chéo 5-fold x 10: ROC-AUC ~0,81 (LogisticRegression ~0,74, luật 1 ngưỡng ~0,67). "
+            "Giới hạn: Khác miền dữ liệu (người vay Séc 1993-1998 vs sinh viên VN) nên chỉ là tín hiệu tham khảo; "
+            "trả 503 nếu máy chủ chưa có artifact mô hình."
+        ),
+    )
+    def get(self, request):
+        query = MLRiskQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        result = AnalyticsService().ml_risk(
+            user_id=request.user.id,
+            **query.validated_data,
+        )
+        return APIResponse.success(
+            data=result.to_dict(),
+            message="Dự đoán rủi ro tài chính bằng mô hình học máy thành công.",
         )
 
 

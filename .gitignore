@@ -19,3 +19,6 @@ htmlcov/
 .vscode/
 .idea/
 
+
+# Research datasets downloaded offline (Pha 6) - not committed
+data/external/

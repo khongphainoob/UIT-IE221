@@ -1,4 +1,4 @@
 $kind: collection
 name: 08-Analytics-Health-And-Structure
-description: Module 5 — Chấm điểm Sức khỏe Tài chính (0-100) + SavingStrategy và Thống kê cơ cấu chi tiêu Pandas.
+description: Module 5 — Chấm điểm Sức khỏe Tài chính (0-100) + SavingStrategy, Thống kê cơ cấu chi tiêu Pandas và Dự đoán rủi ro bằng RandomForest (Berka).
 order: 8000

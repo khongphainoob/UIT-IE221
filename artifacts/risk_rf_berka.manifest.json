@@ -1,0 +1,95 @@
+{
+  "artifact": "risk_rf_berka.joblib",
+  "sha256": "f200283c4b0de75dc0be4781bd6c43ccafb2f179d874537cadf894ce470c6eab",
+  "features": [
+    "expense_to_income",
+    "min_balance_months",
+    "end_balance_months",
+    "mean_balance_months",
+    "low_balance_day_share",
+    "weekly_expense_cv",
+    "fixed_expense_share",
+    "balance_trend_months",
+    "expense_growth"
+  ],
+  "feature_importances": {
+    "expense_to_income": 0.0853,
+    "min_balance_months": 0.1946,
+    "end_balance_months": 0.0987,
+    "mean_balance_months": 0.1014,
+    "low_balance_day_share": 0.0875,
+    "weekly_expense_cv": 0.1758,
+    "fixed_expense_share": 0.091,
+    "balance_trend_months": 0.0921,
+    "expense_growth": 0.0735
+  },
+  "thresholds": {
+    "warning": 0.1502,
+    "high": 0.3538,
+    "high_precision_oof": 0.3504,
+    "high_recall_oof": 0.6316,
+    "warning_precision_oof": 0.1961,
+    "warning_recall_oof": 0.8026
+  },
+  "cv_metrics": {
+    "single_feature_rule": {
+      "roc_auc_mean": 0.6723,
+      "roc_auc_std": 0.0633,
+      "pr_auc_mean": 0.3817,
+      "pr_auc_std": 0.0926
+    },
+    "logistic_regression": {
+      "roc_auc_mean": 0.7408,
+      "roc_auc_std": 0.0527,
+      "pr_auc_mean": 0.3837,
+      "pr_auc_std": 0.0815
+    },
+    "random_forest": {
+      "roc_auc_mean": 0.8069,
+      "roc_auc_std": 0.0505,
+      "pr_auc_mean": 0.4698,
+      "pr_auc_std": 0.0799
+    },
+    "hist_gradient_boosting": {
+      "roc_auc_mean": 0.757,
+      "roc_auc_std": 0.0676,
+      "pr_auc_mean": 0.4124,
+      "pr_auc_std": 0.101
+    }
+  },
+  "good_medians": {
+    "expense_to_income": 0.9757,
+    "min_balance_months": 1.0258,
+    "end_balance_months": 1.7003,
+    "mean_balance_months": 1.652,
+    "low_balance_day_share": 0.0,
+    "weekly_expense_cv": 1.3778,
+    "fixed_expense_share": 0.1215,
+    "balance_trend_months": 0.0461,
+    "expense_growth": 1.1051
+  },
+  "bad_medians": {
+    "expense_to_income": 0.9984,
+    "min_balance_months": 0.4902,
+    "end_balance_months": 1.239,
+    "mean_balance_months": 1.1625,
+    "low_balance_day_share": 0.0167,
+    "weekly_expense_cv": 1.5559,
+    "fixed_expense_share": 0.0,
+    "balance_trend_months": -0.0352,
+    "expense_growth": 1.0048
+  },
+  "algorithm": "random_forest",
+  "model_name": "risk_rf_berka",
+  "trained_on": "Berka PKDD'99 (ngân hàng Séc, 1993–1998) — 682 khoản vay, nhãn B/D = vỡ nợ",
+  "data_source": "https://relational.fel.cvut.cz/dataset/Financial",
+  "label": "Khoản vay vỡ nợ (status B/D) — dùng làm nhãn gần đúng cho 'khó khăn tài chính'",
+  "window_days": 60,
+  "n_samples": 682,
+  "n_positive": 76,
+  "cv": "RepeatedStratifiedKFold(5 fold x 10 lần, random_state=221)",
+  "cv_roc_auc": 0.8069,
+  "cv_pr_auc": 0.4698,
+  "sklearn_version": "1.9.1",
+  "trained_at": "2026-12-05T13:55:22Z"
+}

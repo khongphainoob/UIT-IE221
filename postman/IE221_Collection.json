@@ -1597,6 +1597,38 @@
               }
             }
           ]
+        },
+        {
+          "name": "03-ml-risk-random-forest",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base_url}}/api/v1/analytics/ml-risk/?reference_date={{reference_date}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Mô hình RandomForest (Berka) trả xác suất rủi ro 0..1 kèm 9 đặc trưng & lý do (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const d = pm.response.json().data;",
+                  "    pm.expect(d.meta.engine).to.eql('ml_risk_classifier');",
+                  "    if (d.status === 'OK') {",
+                  "        pm.expect(d.risk_probability).to.be.within(0, 1);",
+                  "        pm.expect(['SAFE', 'WARNING', 'HIGH_RISK_BROKE']).to.include(d.risk_level);",
+                  "        pm.expect(Object.keys(d.features)).to.have.lengthOf(9);",
+                  "        pm.expect(d.model_info.algorithm).to.eql('random_forest');",
+                  "    } else {",
+                  "        pm.expect(d.status).to.eql('INSUFFICIENT_DATA');",
+                  "    }",
+                  "    pm.expect(d.disclaimer).to.include('tham khảo');",
+                  "});"
+                ]
+              }
+            }
+          ]
         }
       ]
     },

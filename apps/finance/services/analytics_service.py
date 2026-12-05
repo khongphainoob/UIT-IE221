@@ -33,16 +33,21 @@ from apps.finance.engines.contracts import (
     BurnRateResult,
     EngineMeta,
     HealthScoreResult,
+    MLRiskResult,
+    ModelProvider,
     VN_TZ,
 )
 from apps.finance.engines.exceptions import InvalidEngineInputError
 from apps.finance.engines.exporters import CSVReportExporter, ExcelReportExporter
 from apps.finance.engines.health_score import FinancialHealthScorer
+from apps.finance.engines.ml_risk import MLRiskClassifier
+from apps.finance.engines.model_registry import MLModelRegistry
+from apps.finance.engines.risk_features import DEFAULT_RISK_WINDOW_DAYS
 from apps.finance.engines.validation import validate_transactions
 from apps.finance.repositories.budget_repo import BudgetRepository
 from apps.finance.repositories.transaction_repo import TransactionRepository
 from apps.finance.repositories.wallet_repo import WalletRepository
-from core.exceptions import DomainValidationException
+from core.exceptions import DomainValidationException, ModelUnavailableException
 
 logger = logging.getLogger("finance.analytics")
 
@@ -110,10 +115,20 @@ class AnalyticsService:
         transaction_repo: TransactionRepository | None = None,
         wallet_repo: WalletRepository | None = None,
         budget_repo: BudgetRepository | None = None,
+        model_provider: ModelProvider | None = None,
     ) -> None:
         self.transaction_repo = transaction_repo or TransactionRepository()
         self.wallet_repo = wallet_repo or WalletRepository()
         self.budget_repo = budget_repo or BudgetRepository()
+        # Chỉ lấy Singleton khi thật sự cần (lazy) để các API khác không phụ thuộc file model.
+        self._model_provider = model_provider
+
+    @property
+    def model_provider(self) -> ModelProvider:
+        """Nguồn mô hình ML: mặc định là Singleton `MLModelRegistry` (nạp `.joblib` 1 lần / process)."""
+        if self._model_provider is None:
+            self._model_provider = MLModelRegistry.get_instance()
+        return self._model_provider
 
     def forecast_burn_rate(
         self,
@@ -331,6 +346,43 @@ class AnalyticsService:
                 recommended_daily_limit=burn_result.recommended_daily_limit,
             )
             return scorer.analyze(month_expenses)
+        except InvalidEngineInputError as exc:
+            raise DomainValidationException(
+                detail={"errors": exc.errors, "message": str(exc)}
+            ) from exc
+
+    def ml_risk(
+        self,
+        *,
+        user_id: UUID | str,
+        reference_date: date | None = None,
+    ) -> MLRiskResult:
+        """Dự đoán rủi ro tài chính bằng RandomForest (train trên Berka) — tín hiệu THAM KHẢO.
+
+        Truy vấn DB (3 lần qua Repository): tổng số dư ví, danh mục cố định, dòng tiền Thu/Chi
+        từ đầu cửa sổ 60 ngày tới hiện tại. Mô hình được nạp 1 lần qua `MLModelRegistry`.
+        """
+        ref_date = reference_date or timezone.localdate()
+        window_start = ref_date - timedelta(days=DEFAULT_RISK_WINDOW_DAYS - 1)
+        total_balance = self.wallet_repo.get_total_balance(user_id=user_id)
+        fixed_category_ids = self.budget_repo.get_fixed_category_ids(user_id=user_id)
+        cashflows = self.transaction_repo.get_cashflow_history(
+            user_id=user_id, start=window_start, tz=VN_TZ
+        )
+        try:
+            classifier = MLRiskClassifier(
+                reference_date=ref_date,
+                tz=VN_TZ,
+                current_balance=total_balance,
+                model_provider=self.model_provider,
+                fixed_category_ids=fixed_category_ids,
+            )
+            return classifier.analyze(cashflows)
+        except FileNotFoundError as exc:
+            logger.error("Thiếu artifact mô hình rủi ro: %s", exc)
+            raise ModelUnavailableException(
+                detail="Mô hình rủi ro chưa được huấn luyện trên máy chủ (thiếu artifacts/risk_rf_berka.joblib)."
+            ) from exc
         except InvalidEngineInputError as exc:
             raise DomainValidationException(
                 detail={"errors": exc.errors, "message": str(exc)}

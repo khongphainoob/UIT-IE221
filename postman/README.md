@@ -11,7 +11,7 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
 
 ---
 
-## 1. Cấu trúc 10 Folder theo Chức năng (51 Requests + Assertions tự động)
+## 1. Cấu trúc 10 Folder theo Chức năng (52 Requests + Assertions tự động)
 
 | # | Folder chức năng | Số request | Phạm vi kiểm thử tự động (`pm.test`) |
 | :-: | :--- | :-: | :--- |
@@ -22,7 +22,7 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
 | 5 | `05-Budgets-And-Alerts` | 7 | Thiết lập ngân sách tháng, điều chỉnh hạn mức, `clone-previous/` từ tháng trước (400 nếu tháng đích đã có ngân sách), xem danh sách cảnh báo, đánh dấu cảnh báo đã đọc |
 | 6 | `06-Analytics-Burn-Rate` | 2 | `GET /api/v1/analytics/burn-rate/` (`huber_daily_trend`, đối chiếu 4 phương pháp), test biên `lookback_days=0 -> 400` |
 | 7 | `07-Analytics-Anomalies-And-Scan` | 3 | `GET /api/v1/analytics/anomalies/` (`robust_z+iqr`, có `reason` tiếng Việt) + gọi `POST /scan/` **2 lần** chứng minh `newly_flagged=[]` (idempotent) |
-| 8 | `08-Analytics-Health-And-Structure` | 2 | `GET /api/v1/analytics/financial-health/` (5 thành phần + `SavingStrategy`), `GET /api/v1/analytics/spending-structure/` (`pandas_groupby_pivot`) |
+| 8 | `08-Analytics-Health-And-Structure` | 3 | `GET /api/v1/analytics/financial-health/` (5 thành phần + `SavingStrategy`), `GET /api/v1/analytics/spending-structure/` (`pandas_groupby_pivot`), `GET /api/v1/analytics/ml-risk/` (RandomForest train trên Berka) |
 | 9 | `09-Analytics-Export-CSV-Excel` | 3 | Xuất CSV (`text/csv`, RFC 5987 `filename*`), xuất Excel (`.xlsx`), kiểm tra `export_format=pdf -> 400` |
 | 10 | `10-Security-And-Edge-Cases` | 5 | Thiếu token `-> 401`, chống IDOR (`?user_id=<SV khác>` không lộ dữ liệu), `start_date > end_date -> 400`, khoảng `> 366 ngày -> 400`, route `deprecated` |
 
@@ -37,7 +37,7 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-### B. Chạy toàn bộ 10 folder (51 requests)
+### B. Chạy toàn bộ 10 folder (52 requests)
 ```powershell
 postman collection run postman/collections/ie221-student-expense-api -e postman/environments/IE221_Local.environment.yaml
 ```

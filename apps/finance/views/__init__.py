@@ -6,6 +6,7 @@ from apps.finance.views.analytics_views import (
     DeprecatedBurnRateForecastAPIView,
     DeprecatedDetectAnomaliesAPIView,
     FinancialHealthScoreAPIView,
+    MLRiskAPIView,
     ReportExportAPIView,
     SpendingStructureAPIView,
 )
@@ -64,6 +65,7 @@ __all__ = [
     "AnomalyDetectionAPIView",
     "AnomalyScanAPIView",
     "FinancialHealthScoreAPIView",
+    "MLRiskAPIView",
     "SpendingStructureAPIView",
     "ReportExportAPIView",
     "DeprecatedBurnRateForecastAPIView",

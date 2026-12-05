@@ -147,6 +147,34 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
             )
         )
 
+    def get_cashflow_history(
+        self,
+        *,
+        user_id: UUID | str,
+        start: date,
+        tz: tzinfo = _DEFAULT_TZ,
+    ) -> List[Dict[str, Any]]:
+        """Lấy mọi khoản Thu (`INCOME`) và Chi (`EXPENSE`) từ đầu ngày `start` tới HIỆN TẠI của đúng `user_id`.
+
+        Vì sao lấy tới hiện tại (không cắt ở `reference_date`): số dư ví là số dư hiện tại, nên cần
+        cả giao dịch sau `reference_date` để dựng lại số dư tại ngày tham chiếu.
+        Vì sao bỏ `TRANSFER`: chuyển khoản giữa 2 ví của cùng sinh viên không làm đổi tổng số dư.
+        """
+        start_dt = datetime.combine(start, time.min, tzinfo=tz)
+        return list(
+            self.get_queryset()
+            .filter(
+                user_id=user_id,
+                transaction_type__in=(
+                    ExpenseTransaction.TransactionType.INCOME,
+                    ExpenseTransaction.TransactionType.EXPENSE,
+                ),
+                transaction_date__gte=start_dt,
+            )
+            .order_by("transaction_date", "id")
+            .values("id", "amount", "transaction_date", "transaction_type", "category_id")
+        )
+
     def get_monthly_expense_sum(
         self,
         user_id: UUID | str,

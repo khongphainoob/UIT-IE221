@@ -11,6 +11,8 @@ from apps.finance.serializers.analytics_serializers import (
     ExportReportQuerySerializer,
     FinancialHealthQuerySerializer,
     FinancialHealthResponseSerializer,
+    MLRiskQuerySerializer,
+    MLRiskResponseSerializer,
     SpendingStructureResponseSerializer,
     envelope,
 )
@@ -55,6 +57,8 @@ __all__ = [
     "AnomalyReportResponseSerializer",
     "AnomalyScanResponseSerializer",
     "FinancialHealthResponseSerializer",
+    "MLRiskQuerySerializer",
+    "MLRiskResponseSerializer",
     "SpendingStructureResponseSerializer",
     "envelope",
 ]
