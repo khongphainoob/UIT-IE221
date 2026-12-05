@@ -15,13 +15,16 @@ from apps.finance.serializers import (
     RecurringBillSerializer,
 )
 from apps.finance.serializers.budget_serializers import (
+    BudgetAlertLogListResponseSerializer,
+    BudgetAlertLogResponseSerializer,
     BudgetPeriodSerializer,
     MonthlyBudgetListResponseSerializer,
     MonthlyBudgetResponseSerializer,
     MonthlyBudgetUpdateSerializer,
 )
-from apps.finance.services import BudgetService
+from apps.finance.services import BudgetAlertService, BudgetService
 from core.exceptions import ResourceNotFoundException
+from core.openapi_contract import APIErrorSerializer
 from core.permissions import IsStudentOwner
 
 
@@ -152,15 +155,21 @@ class BudgetAlertListAPIView(APIView):
     """API 26: Danh sách cảnh báo vượt 80%, 100%, Anomaly và Burn-rate."""
 
     permission_classes = [IsStudentOwner]
-    budget_service = BudgetService()
+    alert_service = BudgetAlertService()
 
     @extend_schema(
-        responses={200: BudgetAlertLogSerializer(many=True)},
+        responses={200: BudgetAlertLogListResponseSerializer, 401: APIErrorSerializer},
         tags=["4. Budgets & Alerts"],
         summary="Lấy danh sách cảnh báo tài chính của sinh viên",
+        description=(
+            "Chỉ trả về log của người dùng đã đăng nhập, gồm ngân sách, bất thường và dự báo. "
+            "Cảnh báo ngân sách được ghi khi mức sử dụng đi từ dưới ngưỡng lên ít nhất ngưỡng "
+            "cấu hình (mặc định 80%) hoặc 100%, kể cả khi hạ ngưỡng xuống dưới mức sử dụng "
+            "hiện tại; mức sử dụng tiếp tục ở trên ngưỡng không ghi lặp."
+        ),
     )
     def get(self, request):
-        alerts = self.budget_service.list_user_alerts(user_id=request.user.id)
+        alerts = self.alert_service.list_user_alerts(user_id=request.user.id)
         serializer = BudgetAlertLogSerializer(alerts, many=True)
         return Response({"success": True, "data": serializer.data})
 
@@ -169,16 +178,17 @@ class BudgetAlertMarkReadAPIView(APIView):
     """Đánh dấu đã đọc một cảnh báo ngân sách."""
 
     permission_classes = [IsStudentOwner]
-    budget_service = BudgetService()
+    alert_service = BudgetAlertService()
 
     @extend_schema(
         request=None,
-        responses={200: BudgetAlertLogSerializer},
+        responses={200: BudgetAlertLogResponseSerializer, 401: APIErrorSerializer, 404: APIErrorSerializer},
         tags=["4. Budgets & Alerts"],
         summary="Đánh dấu đã đọc cảnh báo tài chính",
+        description="Chỉ chủ sở hữu log được đánh dấu đã đọc; gọi lại không tạo thêm log.",
     )
     def patch(self, request, alert_id):
-        alert = self.budget_service.mark_alert_as_read(
+        alert = self.alert_service.mark_alert_as_read(
             user_id=request.user.id, alert_id=alert_id
         )
         return Response(
