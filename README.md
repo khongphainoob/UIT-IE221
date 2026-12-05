@@ -22,7 +22,7 @@ Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ
   - `models/`: Định nghĩa 7 bảng CSDL chuẩn 3NF kế thừa từ `BaseModel` (`TimeStampedSoftDeleteModel`).
   - `repositories/`: Đóng gói các câu lệnh truy vấn ORM (`select_related`, `select_for_update`, `aggregate`).
   - `services/`: Xử lý nghiệp vụ giao dịch thu/chi, chuyển tiền nội bộ, kiểm tra hạn mức ngân sách và bảo toàn ACID bằng `@transaction.atomic`.
-  - `engines/`: Module độc lập chuyển dữ liệu sang Pandas DataFrame để chạy 3 bài toán ML Serving (`BurnRateForecaster`, `SpendingAnomalyDetector`, `RiskClassifier`) cùng `MLModelRegistry` (Singleton Pattern).
+  - `engines/`: Module Python thuần (không import Django) chuyển dữ liệu sang Pandas DataFrame để chạy 3 bài toán phân tích (`BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer`) kế thừa `BaseFinancialAnalyzer` (Template Method Pattern).
 - **V - View Layer (`views/`, `urls.py`)**:
   - Tiếp nhận HTTP Request từ bộ định tuyến URL, kiểm tra quyền truy cập RBAC (`IsAdmin`, `IsStudentOwner`), ủy quyền cho tầng `Service`/`Engine` và trả kết quả.
 - **T - Template & Representation Layer (`templates/`, `serializers/`)**:
@@ -47,7 +47,6 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 ├── pytest.ini
 ├── requirements.txt
 ├── .env                            # Cấu hình kết nối PostgreSQL 16 (student_expense_db)
-├── artifacts/                      # Nơi lưu trữ các model ML đóng gói (*.joblib)
 ├── config/                         # Cấu hình dự án (settings.py, urls.py, wsgi.py, asgi.py)
 ├── core/                           # Tầng cơ sở (models.py, repositories.py, exceptions.py, permissions.py)
 ├── apps/
@@ -55,12 +54,12 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       ├── models/                 # [M] 7 bảng CSDL chuẩn 3NF
 │       ├── repositories/           # [M] Data Access Layer (WalletRepo, TransactionRepo, BudgetRepo)
 │       ├── services/               # [M] Business Logic Layer (@transaction.atomic)
-│       ├── engines/                # [M] Module Ăn Điểm ML Serving & Strategy Pattern
-│       │   ├── base_analyzer.py        # BaseFinancialAnalyzer(ABC)
-│       │   ├── model_registry.py       # MLModelRegistry (Singleton Pattern)
-│       │   ├── burn_rate_engine.py     # HuberRegressor + LinearRegression + Rolling 7D
-│       │   ├── anomaly_engine.py       # IsolationForest + Z-Score + IQR
-│       │   ├── risk_classifier.py      # RandomForestClassifier + SavingStrategy
+│       ├── engines/                # [M] Analytics Engine Python thuần (Template Method & Strategy Pattern)
+│       │   ├── base_analyzer.py        # BaseFinancialAnalyzer(ABC) - Template Method
+│       │   ├── burn_rate_engine.py     # BurnRateForecaster: resample('D') + HuberRegressor
+│       │   ├── anomaly_engine.py       # SpendingAnomalyDetector: Robust Z-Score + IQR theo danh mục
+│       │   ├── health_score.py         # FinancialHealthScorer: điểm 0-100 từ 5 thành phần
+│       │   ├── risk_classifier.py      # SavingStrategy (Strategy Pattern)
 │       │   └── exporters.py            # CSVReportExporter & ExcelReportExporter
 │       ├── serializers/            # [T] DRF Serializers (Template JSON)
 │       ├── templates/finance/      # [T] HTML Dashboard (dashboard.html + Chart.js)
@@ -68,7 +67,7 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       └── management/commands/seed_data.py # Seed 200 giao dịch mẫu trong 60 ngày
 ├── postman/                        # Bộ Postman Collection 30 APIs & Environment
 ├── docs/                           # ERD, StarUML Class Diagram, Bản nháp Báo cáo Word & Kịch bản Demo
-└── tests/                          # 20 kịch bản kiểm thử tự động bằng Pytest
+└── tests/                          # 144 test tự động bằng Pytest (API, Service, Engine thuần Python)
 ```
 
 ---
@@ -87,13 +86,15 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 
 ---
 
-## 4. Kiến trúc 3 Bài toán ML Serving (`apps/finance/engines/`)
+## 4. Kiến trúc 3 Bài toán Phân tích & Dự báo (`apps/finance/engines/`)
 
-| Bài toán ML / Thống kê | Thuật toán & Thư viện | Cơ chế Serving & Đầu ra (JSON Output) |
+> Phạm vi v2.0: **không dùng Deep Learning / mô hình huấn luyện sẵn**. Ba bài toán dưới đây đều demo được trên dữ liệu seed, tính tay được và giải thích được bằng 1–2 câu (chi tiết & số liệu kiểm chứng: [docs/analytics_engine_explained.md](docs/analytics_engine_explained.md)).
+
+| Bài toán | Thuật toán & Thư viện | Đầu ra (JSON Output) & Kết quả kiểm chứng |
 | :--- | :--- | :--- |
-| **1. Dự báo Tốc độ Đốt tiền & Ngày Cạn Ví (`BurnRateForecaster`)** | Pandas (`.resample('D').sum()`, `.rolling(7).mean()`) + Scikit-learn (`HuberRegressor` kháng nhiễu các khoản chi lớn đầu tháng như tiền phòng KTX) | Tính chính xác `daily_burn_rate`, `days_until_exhaustion`, `predicted_exhaustion_date` (ngày ví về 0đ) và `safe_daily_allowance` / `recommended_daily_limit`. |
-| **2. Phát hiện Giao dịch Bất thường (`SpendingAnomalyDetector`)** | Scikit-learn (`IsolationForest`) kết hợp kiểm định thống kê Z-Score ($\mu + 2.5\sigma$) & IQR | Chạy inference ngay khi gọi API tạo giao dịch hoặc quét định kỳ; tự động gắn cờ `is_anomaly = True` và lưu vào `BudgetAlertLog`. |
-| **3. Phân loại Rủi ro Vỡ Ngân sách Cuối tháng (`RiskClassifier`)** | Scikit-learn (`RandomForestClassifier`) đóng gói qua `joblib` (`artifacts/risk_rf_classifier.joblib`) | Nạp model 1 lần duy nhất lên RAM qua `MLModelRegistry` (Singleton Pattern); trả về nhãn `SAFE` / `WARNING` / `HIGH_RISK_BROKE` kèm xác suất `predict_proba()`, `financial_health_score` (0-100) và `SavingStrategy`. |
+| **1. Dự báo Tốc độ Đốt tiền & Ngày Cạn Ví (`BurnRateForecaster`)** | Pandas (`.resample('D').sum()`) gom chi biến đổi theo ngày + Scikit-learn `HuberRegressor` fit trên chuỗi chi theo ngày của chính sinh viên (kháng nhiễu ngày chi đột biến); `< 14` ngày dữ liệu thì dùng trung bình | `daily_burn_rate`, `days_until_exhaustion`, `predicted_exhaustion_date` (ngày ví về 0đ), hạn mức chi an toàn mỗi ngày. Backtest 6 SV: Huber cho MAE thấp nhất, thắng 4/6 SV. |
+| **2. Phát hiện Giao dịch Bất thường (`SpendingAnomalyDetector`)** | Robust (Modified) Z-Score `M >= 3,5` **và** rào Tukey `x > Q3 + 1,5·IQR` **và** `x >= 100.000đ`, so sánh theo từng danh mục (Pandas `groupby().transform()`) | Chấm ngay khi tạo giao dịch hoặc quét lại (idempotent); gắn cờ `is_anomaly`, lưu `BudgetAlertLog`, kèm câu lý do tiếng Việt. Đối chiếu 18 nhãn seed: Precision `0,90`, Recall `1,00`. |
+| **3. Chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer`)** | Tổng có trọng số 5 thành phần: tiến độ ngân sách 30%, số ngày trụ được 30%, tỷ lệ chi thiết yếu 20%, tỷ lệ bất thường 10%, dòng tiền 10% | `financial_health_score` (0–100), nhãn `SAFE` / `WARNING` / `HIGH_RISK_BROKE`, chi tiết từng thành phần và khuyến nghị `SavingStrategy` (Strategy Pattern). |
 
 ---
 
@@ -133,10 +134,10 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 25. `POST /api/v1/budgets/clone-previous/` — Sao chép hạn mức tháng trước sang tháng hiện tại.
 26. `GET /api/v1/alerts/` & `PATCH /api/v1/alerts/{alert_id}/read/` — Danh sách cảnh báo (`WARNING_80`, `CRITICAL`, `ANOMALY`, `BURN_RATE`) & đánh dấu đã đọc.
 
-### Module 5: `analytics_engine` (Module Ăn Điểm ML Serving & Xuất Báo cáo - 5 APIs)
-27. `GET /api/v1/analytics/burn-rate-forecast/` (alias `/api/v1/analytics/cashflow-forecast/`) — Chạy `HuberRegressor` dự báo tốc độ tiêu tiền và ngày cạn ví.
-28. `POST /api/v1/analytics/detect-anomalies/` & `GET /api/v1/analytics/anomalies/` — Chạy `IsolationForest` + `Z-Score` quét và đánh dấu các giao dịch đột biến.
-29. `GET /api/v1/analytics/financial-health/` — Chạy `RandomForestClassifier` dự đoán xác suất vỡ ngân sách cuối tháng, chấm điểm sức khỏe tài chính (thang 100) và gợi ý `SavingStrategy`.
+### Module 5: `analytics_engine` (Phân tích & Dự báo Chi tiêu, Xuất Báo cáo - 6 APIs)
+27. `GET /api/v1/analytics/burn-rate/` (alias cũ `burn-rate-forecast/`, `cashflow-forecast/`) — Pandas + `HuberRegressor` dự báo tốc độ tiêu tiền và ngày cạn ví.
+28. `GET /api/v1/analytics/anomalies/` & `POST /api/v1/analytics/anomalies/scan/` (alias cũ `detect-anomalies/`) — Robust Z-Score + IQR theo danh mục, xem và quét đánh dấu các giao dịch đột biến.
+29. `GET /api/v1/analytics/financial-health/` — Chấm điểm sức khỏe tài chính (thang 100) từ 5 thành phần có trọng số, phân loại `SAFE` / `WARNING` / `HIGH_RISK_BROKE` và gợi ý `SavingStrategy`.
 30. `GET /api/v1/analytics/spending-structure/` — Thống kê tỷ trọng chi tiêu `Essential` vs `Non-essential` bằng Pandas.
 31. `GET /api/v1/analytics/export/?export_format=csv|xlsx` — Dùng Strategy Pattern xuất báo cáo tổng hợp ra file `.xlsx` / `.csv`.
 
@@ -190,7 +191,7 @@ docker compose up -d db
 
 | Thành viên | Vai trò chính | Module & Đầu việc cụ thể |
 | :--- | :--- | :--- |
-| **Thành viên 1 (Trưởng nhóm - Trương Huy Hoàng)** | System Architect & ML Serving Engine | • Thiết lập khung dự án Headless Django + DRF, kết nối PostgreSQL Server, cấu hình `core/` (`BaseModel`, `BaseRepository`, `CustomExceptionHandler`).<br>• Xây dựng Module 5 (`analytics_engine`): `BaseFinancialAnalyzer(ABC)`, `MLModelRegistry` (Singleton), `BurnRateForecaster`, `SpendingAnomalyDetector`, `RiskClassifier`.<br>• Viết Unit Test `pytest` cho tầng Engine và tổng hợp Báo cáo Word chuẩn `Template_IE221_New.docx`. |
+| **Thành viên 1 (Trưởng nhóm - Trương Huy Hoàng)** | System Architect & Analytics Engine | • Thiết lập khung dự án Headless Django + DRF, kết nối PostgreSQL Server, cấu hình `core/` (`BaseModel`, `BaseRepository`, `CustomExceptionHandler`).<br>• Xây dựng Module 5 (`analytics_engine`): `BaseFinancialAnalyzer(ABC)`, `BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer`, `SavingStrategy`, Exporters.<br>• Viết Unit Test `pytest` cho tầng Engine và tổng hợp Báo cáo Word chuẩn `Template_IE221_New.docx`. |
 | **Thành viên 2** | Backend Core Developer (Wallet & Transaction) | • Hiện thực Models, Serializers, Repositories và Services cho Module 2 (`wallet_mgmt`) và Module 3 (`transaction`) (15 APIs).<br>• Xử lý đồng bộ số dư ví và ngân sách bằng `@transaction.atomic`.<br>• Viết script `seed_data.py` sinh tự động 200 giao dịch mẫu trong 60 ngày và vẽ sơ đồ ERD + StarUML Class Diagram. |
 | **Thành viên 3** | Backend Security, Budget & QA/Postman | • Hiện thực Module 1 (`auth_iam`) (SimpleJWT, RBAC Permissions `IsAdmin`, `IsStudentOwner`) và Module 4 (`budget_alert`) (11 APIs).<br>• Cấu hình `drf-spectacular` (Swagger UI), đóng gói bộ Postman Collection 30 APIs kèm Environment & Test Scripts tự động.<br>• Thiết kế `Slide.pptx` (tối đa 12 trang) và chuẩn bị kịch bản Demo 8+8 phút. |
 

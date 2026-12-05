@@ -2,7 +2,7 @@
 
 ## 1. Thông tin Đề tài
 - **Tên đề tài đăng ký**: XÂY DỰNG HỆ THỐNG BACKEND RESTFUL API QUẢN LÝ VÀ PHÂN TÍCH DỰ BÁO CHI TIÊU SINH VIÊN
-- **Tech Stack**: Python 3.12+, Django 5.x, Django REST Framework (DRF), SimpleJWT, drf-spectacular (Swagger UI), PostgreSQL 16 (`student_expense_db`), Pandas, NumPy, Scikit-learn, Joblib, OpenPyXL, Pytest.
+- **Tech Stack**: Python 3.12+, Django 5.x, Django REST Framework (DRF), SimpleJWT, drf-spectacular (Swagger UI), PostgreSQL 16 (`student_expense_db`), Pandas, NumPy, Scikit-learn (`HuberRegressor`), OpenPyXL, Pytest. **Không** dùng Deep Learning / mô hình huấn luyện sẵn `.joblib` (phạm vi v2.0).
 - **Repository**: `https://github.com/khongphainoob/UIT-IE221.git`
 
 ---
@@ -23,14 +23,13 @@
      - `templates/finance/dashboard.html`: Giao diện Dashboard trực quan nhúng Chart.js minh họa kiến trúc Hybrid MVT.
 
 2. **Áp dụng 4 Tính chất OOP & Design Patterns (Khớp 1:1 với StarUML Class Diagram)**:
-   - **Trừu tượng (Abstraction)**: `BaseFinancialAnalyzer(ABC)` có `@abstractmethod` cho `preprocess()` và `execute_analysis()`, cung cấp `analyze()`, `export_report()`, `run_inference()`.
-   - **Kế thừa (Inheritance)**: 7 Models kế thừa `BaseModel` (`TimeStampedSoftDeleteModel`). `BurnRateAnalyzer` (`BurnRateForecaster`), `AnomalyDetectionEngine` (`SpendingAnomalyDetector`), và `RiskClassifier` kế thừa `BaseFinancialAnalyzer`.
+   - **Trừu tượng (Abstraction)**: `BaseFinancialAnalyzer(ABC)` có `@abstractmethod` cho `preprocess()`, `has_enough_data()`, `insufficient_result()`, `compute()`; cung cấp Template Method `analyze(records)` và `export_report()`.
+   - **Kế thừa (Inheritance)**: 7 Models kế thừa `BaseModel` (`TimeStampedSoftDeleteModel`). `BurnRateForecaster`, `SpendingAnomalyDetector` và `FinancialHealthScorer` kế thừa `BaseFinancialAnalyzer`.
    - **Đa hình (Polymorphism / Strategy Pattern)**:
      - `SavingStrategy(ABC)` -> `BalancedEarlyMonthStrategy` vs `EmergencyEndOfMonthStrategy`.
      - `BaseReportExporter(ABC)` -> `CSVReportExporter` vs `ExcelReportExporter` cùng ghi đè `generate()`.
-   - **Đóng gói (Encapsulation) & Singleton Pattern**:
-     - Thuộc tính nội bộ trong Engine có tiền tố `_` (`_raw_data`, `_dataframe`, `_daily_burn_rate`, `_safety_threshold`) và truy xuất qua `@property`.
-     - `MLModelRegistry` áp dụng **Singleton Pattern** nạp model `.joblib` (`HuberRegressor`, `IsolationForest`, `RandomForestClassifier`) lên RAM đúng 1 lần.
+   - **Đóng gói (Encapsulation)**:
+     - Cấu hình Engine có tiền tố `_` (`_reference_date`, `_tz`, `_lookback_days`, `_z_threshold`…) và chỉ đọc qua `@property`; Engine stateless, không import Django/DRF.
 
 ---
 

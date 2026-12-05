@@ -56,7 +56,7 @@ Tuyệt đối **KHÔNG** code trực tiếp trên nhánh `main`. Mọi task ph�
   - `m2`: Module 2 (`wallet_mgmt` — Quản lý Ví, Chuyển tiền nội bộ)
   - `m3`: Module 3 (`transaction` — Danh mục, Giao dịch, Hóa đơn KTX)
   - `m4`: Module 4 (`budget_alert` — Ngân sách tháng, Cảnh báo)
-  - `m5`: Module 5 (`analytics_engine` — Burn-Rate, Anomaly, RiskClassifier, Export)
+  - `m5`: Module 5 (`analytics_engine` — Burn-Rate, Anomaly, Health Score, Export)
 - **Loại nhánh (`<type>`)**:
   - `feat/`: Thêm tính năng hoặc API mới (VD: `git checkout -b feat/m2-wallet-atomic-transfer`)
   - `fix/`: Sửa lỗi logic hoặc bug API (VD: `git checkout -b fix/m4-budget-threshold-80`)
@@ -92,9 +92,9 @@ Khi code bất kỳ tính năng hay API nào, bắt buộc đi từ tầng trong
   - Dùng kiểu `Decimal` cho mọi phép tính tiền tệ (không dùng `float`).
   - Ném ngoại lệ chuẩn từ `core/exceptions.py` (`InsufficientBalanceException`, `BusinessLogicException`, `ResourceNotFoundException`).
 - **Nếu là thuật toán Phân tích / Học máy (`apps/finance/engines/`)**:
-  - Kế thừa `BaseFinancialAnalyzer(ABC)`, đặt tên thuộc tính nội bộ có dấu gạch dưới `_` (`_dataframe`, `_daily_burn_rate`).
-  - Hiện thực đầy đủ `preprocess()` và `execute_analysis()`.
-  - Nếu dùng model học máy đóng gói `.joblib`, phải gọi qua `MLModelRegistry.get_instance().get_model(...)` (Singleton Pattern).
+  - Kế thừa `BaseFinancialAnalyzer(ABC)`, đặt tên thuộc tính cấu hình có dấu gạch dưới `_` (`_reference_date`, `_lookback_days`) và đọc qua `@property`; engine stateless, không import Django/DRF.
+  - Hiện thực đầy đủ `preprocess()`, `has_enough_data()`, `insufficient_result()` và `compute()`.
+  - **Không** dùng Deep Learning hay mô hình huấn luyện sẵn `.joblib` (phạm vi v2.0); thuật toán phải demo được trên dữ liệu seed và giải thích được bằng công thức.
 
 ### Bước 4: Tầng `serializers/` (`apps/finance/serializers/`)
 - Định nghĩa Serializer kiểm tra dữ liệu đầu vào (`min_value=Decimal("0.01")`, kiểm tra định dạng UUID/Email) và định dạng JSON đầu ra.
@@ -141,7 +141,7 @@ Cú pháp bắt buộc:
 ```
 **Ví dụ chuẩn**:
 - `feat(m2-wallet): implement atomic transfer between student wallets`
-- `feat(m5-engine): add HuberRegressor burn-rate forecast and RiskClassifier`
+- `feat(m5-engine): add HuberRegressor burn-rate forecast and FinancialHealthScorer`
 - `fix(m3-transaction): refund wallet balance when soft-deleting expense`
 - `test(m1-auth): add RBAC permission tests for admin user management`
 - `docs(uml): update StarUML class diagram to match SavingStrategy`
@@ -155,7 +155,7 @@ Cú pháp bắt buộc:
 ```
 **Ví dụ chuẩn**:
 - `[M2-Wallet] Feat: Hoàn thiện 6 APIs Quản lý Ví & Chuyển tiền nội bộ (@transaction.atomic)`
-- `[M5-Analytics] Feat: Tích hợp MLModelRegistry Singleton & 3 bài toán ML Serving`
+- `[M5-Analytics] Feat: Hoàn thiện 3 bài toán phân tích (Burn-rate, Anomaly, Health Score) & Export`
 
 ---
 

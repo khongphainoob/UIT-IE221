@@ -87,7 +87,7 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 
 - Test `test_engines_do_not_import_django` ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) đọc mã nguồn mọi file `apps/finance/engines/*.py`, phân tích bằng `ast.parse`, duyệt `ast.walk` để tìm nút `Import`/`ImportFrom` có root module là `django` hoặc `rest_framework`.
 - Thêm vào đó, toàn bộ thư mục `tests/engines/` chạy **không** có `@pytest.mark.django_db`.
-- Ở Pha 1 đã gỡ bỏ `from django.conf import settings` khỏi [model_registry.py](../apps/finance/engines/model_registry.py) và thay bằng `DEFAULT_ARTIFACT_DIR` + constructor `artifact_dir` ([model_registry.py:17-34](../apps/finance/engines/model_registry.py#L17-L34)) nên test AST xanh 100%.
+- Ở Pha 1 đã gỡ bỏ `from django.conf import settings` khỏi `model_registry.py` (thay bằng constructor `artifact_dir`) nên test AST xanh 100%. Ở phạm vi v2.0, file này đã bị xóa hẳn (D3).
 </details>
 
 **Q1.4 [Phản biện]** "Đồ án nhỏ mà chia nhiều tầng như vậy có phải over-engineering không?"
@@ -515,18 +515,20 @@ Trả lời thẳng thắn:
 
 ### 2.7. Model Registry (Singleton) và dữ liệu thật
 
+> *(Phạm vi v2.0 — 05/12/2026: `ModelRegistry`/`MLModelRegistry` và file `model_registry.py` **đã bị xóa** theo quyết định D3 vì không còn mô hình `.joblib` nào cần nạp.)* Các câu Q7.1–Q7.3 giữ lại để trả lời khi hội đồng hỏi *"vì sao không có Singleton / mô hình huấn luyện sẵn?"*.
+
 **Q7.1 [Mục đích]** Singleton `MLModelRegistry` giải quyết vấn đề gì? Khi nào **không** nên dùng?
 <details><summary>Đáp án</summary>
 
-- `joblib.load` tốn công đọc đĩa và unpickle. Mô hình chỉ đọc, không đổi, nên chia sẻ một bản qua RAM cache `_models` ([model_registry.py:40-57](../apps/finance/engines/model_registry.py#L40-L57)) giữa các request là an toàn và tiết kiệm.
-- Ở Pha 1, [model_registry.py](../apps/finance/engines/model_registry.py) đã tách lớp `ModelRegistry(artifact_dir=...)` thuần Python (nhận `Path`, thỏa `ModelProvider` Protocol) và giữ `MLModelRegistry(ModelRegistry)` kế thừa để code cũ chạy không vỡ.
-- **Không** nên giữ Singleton nếu sau Pha 6 không còn artifact thật nào cần nạp (quyết định D3), hoặc khi đối tượng có trạng thái thay đổi theo từng request.
+- `joblib.load` tốn công đọc đĩa và unpickle. Nếu có mô hình chỉ đọc, không đổi, thì chia sẻ một bản qua RAM cache giữa các request là an toàn và tiết kiệm — đó là lý do ban đầu nhóm có `MLModelRegistry`.
+- **Không** nên giữ Singleton khi không còn artifact thật nào cần nạp (quyết định D3), hoặc khi đối tượng có trạng thái thay đổi theo từng request.
+- **Hiện trạng v2.0:** cả 3 engine đều tính trực tiếp trên dữ liệu của sinh viên tại thời điểm gọi (Huber fit trên `<= 90` điểm chỉ mất vài ms), không nạp file `.joblib` nào, nên nhóm đã xóa registry để tránh "pattern hình thức".
 </details>
 
 **Q7.2 [Kỹ thuật]** Double-checked locking với `threading.Lock` trong `__new__` dùng để làm gì? `functools.cache` thay được không? Singleton có phải "duy nhất toàn hệ thống" không?
 <details><summary>Đáp án</summary>
 
-- Khóa `_singleton_lock` trong `__new__` ([model_registry.py:77-84](../apps/finance/engines/model_registry.py#L77-L84)) và `_cache_lock` trong `get_model` ([model_registry.py:45-57](../apps/finance/engines/model_registry.py#L45-L57)) ngăn hai luồng cùng lúc khởi tạo 2 đối tượng hoặc load cùng file `.joblib` hai lần.
+- (Thiết kế trước v2.0) Khóa `_singleton_lock` trong `__new__` và `_cache_lock` trong `get_model` ngăn hai luồng cùng lúc khởi tạo 2 đối tượng hoặc load cùng file `.joblib` hai lần.
 - Khi tách cấu hình khỏi `settings`, có thể tạo `ModelRegistry(artifact_dir=...)` hoặc dùng hàm helper bọc `@functools.cache` ở tầng Service nếu giữ D3.
 - Singleton chỉ duy nhất **trong một process**. Chạy nhiều worker (ví dụ gunicorn với 4 worker) thì có 4 bản riêng.
 </details>
@@ -534,7 +536,7 @@ Trả lời thẳng thắn:
 **Q7.3 [Biên]** Thiếu file artifact thì chuyện gì xảy ra? Hệ thống nên phản ứng thế nào?
 <details><summary>Đáp án</summary>
 
-- `ModelRegistry.get_model()` ném `FileNotFoundError` rõ đường dẫn thiếu ([model_registry.py:51-54](../apps/finance/engines/model_registry.py#L51-L54), kiểm chứng tại [test_engine_isolation.py:55-56](../tests/engines/test_engine_isolation.py#L55-L56)).
+- (Thiết kế trước v2.0) `ModelRegistry.get_model()` ném `FileNotFoundError` rõ đường dẫn thiếu. Ở v2.0 không còn artifact nên rủi ro này không còn tồn tại.
 - Hệ thống ở tầng Service nên bắt trường hợp không có artifact (nếu dùng ở Pha 6) để báo tín hiệu ML không khả dụng, còn Health Score dựa trên quy tắc vẫn trả về bình thường — không được làm sập cả endpoint.
 </details>
 

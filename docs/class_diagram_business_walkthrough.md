@@ -75,7 +75,7 @@ Trên cả 4 trang sơ đồ lớp, bạn chỉ cần nhớ đúng **4 loại m�
     2. **`SpendingAnomalyDetector`**: Thống kê kháng nhiễu theo nhóm danh mục (Modified Z-Score `M >= 3.5` kết hợp rào trên IQR và ngưỡng sàn `100.000đ`, có luật dự phòng `MAD = 0`), hỗ trợ cả `evaluate_candidate()` real-time và `scan_anomalies()` idempotent.
     3. **`FinancialHealthScorer`**: Chấm điểm sức khỏe tài chính (0–100) trên riêng tháng của `reference_date` từ 5 thành phần minh bạch (`30/30/20/10/10`), nhận `days_until_exhaustion` từ `AnalyticsService` (không lồng engine).
   - **Strategy Pattern (`SavingStrategy`)**: `FinancialHealthScorer` ủy quyền đa hình cho `SavingStrategy` để chọn `BalancedEarlyMonthStrategy` (quy tắc 50/30/20 khi `SAFE`) hoặc `EmergencyEndOfMonthStrategy` (siết trần chi tiêu xuống `75%` khi `WARNING`/`HIGH_RISK_BROKE`).
-  - **`ModelRegistry` / `MLModelRegistry` (Singleton tùy chọn — D3)**: Đã tách hoàn toàn khỏi `django.conf.settings`, sẵn sàng nạp artifact thật ở Pha 6 (không còn nối hình thức vào 3 engine mặc định sau khi loại bỏ các artifact giả lập ở D1–D2).
+  - **`ModelRegistry` / `MLModelRegistry`**: **Đã xóa ở phạm vi v2.0** (quyết định D3) vì cả 3 engine không còn nạp mô hình `.joblib` nào; nếu Class Diagram cũ còn hộp này thì xóa hộp và các mũi tên nối tới nó.
 - **Cụm 2 (Bên phải) — Xuất Báo Cáo Đa Hình (`BaseReportExporter`)**:
   - `ReportExportAPIView` gọi `AnalyticsService.build_export()`, chọn Strategy dựa trên `?export_format=csv|xlsx` (`CSVReportExporter` mã hóa `utf-8-sig` BOM hoặc `ExcelReportExporter` xuất 2 sheet `GiaoDich` & `TongHop`), mọi ô chữ đều qua `sanitize_spreadsheet_cell()` chống CSV/Excel injection.
 

@@ -1,25 +1,27 @@
 # Đặc Tả Yêu Cầu Chức Năng (Functional Requirements) & Phạm Vi Đề Tài Tinh Gọn (SRS - Đồ Án IE221)
 
-Tài liệu này định nghĩa **Phạm vi Giới hạn Đề tài**, **2 Tác nhân (Actors)** và **5 Phân hệ Chức năng** theo hướng **gọn gàng ở phần CRUD cơ bản nhưng nổi bật ở Module AI / Machine Learning & Deep Learning Serving** để nhóm dễ dàng làm chủ và đạt điểm 9.5–10.0.
+Tài liệu này định nghĩa **Phạm vi Giới hạn Đề tài**, **2 Tác nhân (Actors)** và **5 Phân hệ Chức năng** theo hướng **gọn gàng ở phần CRUD cơ bản nhưng nổi bật ở Module Phân tích & Dự báo chi tiêu (Analytics Engine)**. Mọi thuật toán phân tích được chọn theo 3 tiêu chí: **demo được bằng dữ liệu thật, tính tay được trên giấy và giải thích được bằng 1–2 câu**.
+
+> **Phiên bản 2.0 (05/12/2026) — Điều chỉnh phạm vi:** Bỏ hoàn toàn Deep Learning (`MLPClassifier`), `RandomForestClassifier`, `IsolationForest` và Singleton `MLModelRegistry` nạp file `.joblib`. Lý do: nhóm không có tập dữ liệu có nhãn thật và script huấn luyện để chứng minh độ chính xác, nên các mô hình này không trả lời được câu hỏi "model đúng bao nhiêu %?". Thay bằng các phương pháp thống kê minh bạch đã được backtest/đối chiếu trên bộ dữ liệu seed (xem [analytics_engine_explained.md](analytics_engine_explained.md)).
 
 ---
 
-## 1. Giới Hạn Phạm Vi Đề Tài (Scope Boundary — Tập Trung Vào Core Backend & AI/DL Serving)
+## 1. Giới Hạn Phạm Vi Đề Tài (Scope Boundary — Tập Trung Vào Core Backend & Analytics Engine)
 
-Để đồ án không bị dàn trải sang các phần râu ria ngoài môn học mà tập trung sâu vào **Kiến trúc MVT mở rộng + AI / Deep Learning Serving**:
+Để đồ án không bị dàn trải sang các phần râu ria ngoài môn học mà tập trung sâu vào **Kiến trúc MVT mở rộng + Phân tích dữ liệu chi tiêu bằng Pandas/Scikit-learn**:
 
 | Hạng mục | Phạm vi Đồ án THỰC HIỆN (Điểm nhấn lấy 9.5 - 10 điểm) | Phạm vi Đồ án GIỚI HẠN LẠI (Không ôm đồm phần râu ria) |
 | :--- | :--- | :--- |
 | **1. Nghiệp vụ Ví & Tiền tệ** | Quản lý số dư đa ví (Tiền mặt, MoMo, Ngân hàng) và chuyển tiền nội bộ nguyên tử (`@transaction.atomic` + `select_for_update()`). | **Không** tích hợp cổng thanh toán ngân hàng thật hay quét QR thật; chỉ sử dụng 1 đơn vị tiền tệ chuẩn là `VNĐ`. |
 | **2. Giao dịch & Hóa đơn KTX** | Ghi nhận thu/chi, tự động đồng bộ hạn mức ngân sách tháng và kích hoạt thanh toán hóa đơn cố định KTX qua API `/pay/`. | **Không** dựng hệ thống Message Queue / Cronjob chạy ngầm phức tạp (thanh toán được kích hoạt trực tiếp qua REST API). |
-| **3. AI / Machine Learning & Deep Learning Serving** | **CÓ ứng dụng đầy đủ 3 bài toán AI / ML & Deep Learning**:<br>1. **Burn-Rate Forecaster**: Pandas Time-Series + `HuberRegressor` dự báo ngày cạn ví.<br>2. **Anomaly Detector**: `IsolationForest` + `Z-Score` ($\mu + 2.5\sigma$) phát hiện chi tiêu đột biến.<br>3. **Deep Learning & Ensemble Risk Classifier**: Kết hợp **Mạng Nơ-ron Đa tầng (`MLPClassifier` - Deep Neural Network 2 tầng ẩn `64x32 ReLU`, tối ưu `Adam`)** và `RandomForestClassifier` nạp qua `MLModelRegistry` (**Singleton Pattern**) để dự báo xác suất vỡ ngân sách và chấm điểm sức khỏe tài chính. | Huấn luyện và suy luận trên tập đặc trưng tài chính dạng bảng (Tabular & Time-Series Data) đóng gói gọn trong `artifacts/*.joblib`, không cần GPU rời cồng kềnh. |
+| **3. Phân tích & Dự báo chi tiêu (Analytics Engine)** | **CÓ 3 bài toán phân tích, độ phức tạp vừa phải, dễ demo & giải thích**:<br>1. **Burn-Rate Forecaster**: Pandas Time-Series (`resample('D').sum()`) + hồi quy kháng nhiễu `HuberRegressor` (Scikit-learn) fit trực tiếp trên chuỗi chi tiêu theo ngày của chính sinh viên → dự báo ngày cạn ví và hạn mức chi an toàn mỗi ngày.<br>2. **Spending Anomaly Detector**: Robust (Modified) Z-Score `M >= 3.5` kết hợp rào Tukey IQR (`Q3 + 1.5·IQR`) theo từng danh mục, ngưỡng sàn `100.000đ` → phát hiện khoản chi đột biến kèm câu giải thích tiếng Việt.<br>3. **Financial Health Scorer**: Điểm sức khỏe tài chính `0–100` tổng hợp từ 5 thành phần có trọng số cố định (30/30/20/10/10), ánh xạ sang `SAFE` / `WARNING` / `HIGH_RISK_BROKE` và chọn `SavingStrategy` (**Strategy Pattern**). | **Không** dùng Deep Learning, mạng nơ-ron, `RandomForest`, `IsolationForest` hay mô hình huấn luyện sẵn (`.joblib`) vì không có dữ liệu nhãn thật để đánh giá. Mọi phép tính chạy trực tiếp trên dữ liệu của từng sinh viên tại thời điểm gọi API (vài mili-giây, không cần GPU). |
 | **4. Giao diện** | Hệ thống **Backend RESTful API** tài liệu hóa trên Swagger UI (`/api/schema/swagger/`) + 1 trang Dashboard trực quan (`/dashboard/`). | **Không** làm ứng dụng Mobile hay SPA Frontend tách rời. |
 
 ---
 
 ## 2. Phân Định 2 Tác Nhân Hệ Thống (Actors)
 
-1. **Sinh viên UIT (`STUDENT`)**: Đăng ký bằng email trường (`@gm.uit.edu.vn` / `@uit.edu.vn`), quản lý ví, danh mục, giao dịch thu/chi, hóa đơn KTX, ngân sách tháng, nhận cảnh báo tự động, chạy các mô hình AI/Deep Learning dự báo chi tiêu và xuất báo cáo CSV/Excel.
+1. **Sinh viên UIT (`STUDENT`)**: Đăng ký bằng email trường (`@gm.uit.edu.vn` / `@uit.edu.vn`), quản lý ví, danh mục, giao dịch thu/chi, hóa đơn KTX, ngân sách tháng, nhận cảnh báo tự động, xem phân tích & dự báo chi tiêu (ngày cạn ví, giao dịch bất thường, điểm sức khỏe tài chính) và xuất báo cáo CSV/Excel.
 2. **Quản trị viên (`ADMIN`)**: Xem thống kê toàn hệ thống và khóa/mở khóa (`is_active`) tài khoản sinh viên.
 
 ---
@@ -51,11 +53,20 @@ Tài liệu này định nghĩa **Phạm vi Giới hạn Đề tài**, **2 Tác 
 - **`FR-16` — Theo dõi tiến độ & Cảnh báo ngưỡng 80% / 100%** (`GET /api/v1/budgets/`): Tính `%` đã tiêu và tự động tạo cảnh báo `WARNING_80` hoặc `CRITICAL`.
 - **`FR-17` — Xem hộp thư cảnh báo & Đánh dấu đã đọc** (`GET /api/v1/alerts/`, `PATCH /api/v1/alerts/{id}/read/`).
 
-### Phân hệ 5: AI / Machine Learning & Deep Learning Serving Engine (`Module 5: analytics_engine` — 5 Chức năng / 5 APIs)
-- **`FR-18` — Dự báo tốc độ đốt tiền & Ngày cạn ví (`BurnRateAnalyzer`)** (`GET /api/v1/analytics/burn-rate-forecast/`): Chuẩn hóa chuỗi thời gian Pandas `.resample('D').sum()`, trung bình trượt 7 ngày và hồi quy kháng nhiễu `HuberRegressor` dự báo ngày ví về 0đ (`predicted_exhaustion_date`) cùng hạn mức an toàn mỗi ngày (`safe_daily_allowance`).
-- **`FR-19` — Quét & Phát hiện giao dịch bất thường (`AnomalyDetectionEngine`)** (`GET /api/v1/analytics/anomalies/`, `POST /api/v1/analytics/detect-anomalies/`): Kết hợp mô hình `IsolationForest` + kiểm định `Z-Score` ($\mu + 2.5\sigma$) và `IQR`.
-- **`FR-20` — Chấm điểm Sức khỏe Tài chính & Dự báo Rủi ro bằng Deep Learning MLP + RandomForest (`RiskClassifier`)** (`GET /api/v1/analytics/financial-health/`):
-  - Sử dụng `MLModelRegistry` (**Singleton Pattern**) nạp mô hình **Deep Neural Network `MLPClassifier(hidden_layer_sizes=(64, 32), activation='relu', solver='adam')`** (`artifacts/deep_mlp_risk.joblib`) kết hợp Ensemble với `RandomForestClassifier` (`artifacts/risk_rf_classifier.joblib`).
-  - Dự báo xác suất `predict_proba()` cho 3 trạng thái `SAFE` / `WARNING` / `HIGH_RISK_BROKE`, tính điểm `financial_health_score` ($0..100$) và chọn chiến lược tiết kiệm đa hình `SavingStrategy` (**Strategy Pattern**).
-- **`FR-21` — Thống kê tỷ trọng Thiết yếu vs Giải trí & Web Dashboard** (`GET /api/v1/analytics/spending-structure/`, `GET /dashboard/`).
-- **`FR-22` — Xuất báo cáo CSV / Excel đa hình (`BaseReportExporter`)** (`GET /api/v1/analytics/export/?export_format=csv|xlsx`): Áp dụng **Strategy Pattern** qua `CSVReportExporter` và `ExcelReportExporter`.
+### Phân hệ 5: Phân tích & Dự báo Chi tiêu (`Module 5: analytics_engine` — 5 Chức năng / 6 APIs)
+Toàn bộ engine nằm trong `apps/finance/engines/`, là **Python thuần** (không import Django/DRF), kế thừa `BaseFinancialAnalyzer` (**Template Method Pattern**: `validate → preprocess → has_enough_data → analyze`). Khi dữ liệu không đủ, engine trả `status = INSUFFICIENT_DATA` thay vì dự báo bừa.
+
+- **`FR-18` — Dự báo tốc độ đốt tiền & Ngày cạn ví (`BurnRateForecaster`)** (`GET /api/v1/analytics/burn-rate/`):
+  - Lấy chi tiêu biến đổi trong 30 ngày gần nhất (tách riêng khoản cố định như tiền phòng KTX), gom theo ngày bằng Pandas `.resample('D').sum()`.
+  - Khi có `>= 14` ngày dữ liệu: fit `HuberRegressor` trên chuỗi chi theo ngày (kháng nhiễu các ngày chi đột biến); ít hơn thì dùng trung bình (`mean_baseline`).
+  - Trả `daily_burn_rate`, `days_until_exhaustion`, `predicted_exhaustion_date` (ngày ví về 0đ) và hạn mức chi an toàn mỗi ngày tới cuối tháng.
+- **`FR-19` — Phát hiện giao dịch bất thường (`SpendingAnomalyDetector`)** (`GET /api/v1/analytics/anomalies/` chỉ đọc, `POST /api/v1/analytics/anomalies/scan/` quét & lưu cảnh báo idempotent; tự chấm ngay khi tạo giao dịch ở `FR-09`):
+  - So sánh mỗi khoản chi với các khoản cùng danh mục (`>= 8` mẫu), nếu không đủ thì so với toàn bộ chi biến đổi của sinh viên (`>= 20` mẫu).
+  - Gắn cờ khi **đồng thời**: Modified Z-Score `M = 0,6745·(x − median)/MAD >= 3,5`, `x > Q3 + 1,5·IQR` và `x >= 100.000đ`; kèm câu giải thích tiếng Việt (số tiền, trung vị, ngưỡng).
+- **`FR-20` — Chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer`)** (`GET /api/v1/analytics/financial-health/`):
+  - Điểm `0–100` theo tháng = tổng có trọng số của 5 thành phần: tiến độ ngân sách `30%`, số ngày trụ được của ví `30%`, tỷ lệ chi thiết yếu `20%`, tỷ lệ giao dịch bất thường `10%`, dòng tiền thu–chi `10%`. Thành phần nào thiếu dữ liệu sẽ bị loại và chuẩn hóa lại trọng số.
+  - Phân loại `>= 75 SAFE`, `50–74 WARNING`, `< 50 HIGH_RISK_BROKE` và chọn chiến lược tiết kiệm `SavingStrategy` (**Strategy Pattern**: `BalancedEarlyMonthStrategy` / `EmergencyEndOfMonthStrategy`).
+- **`FR-21` — Thống kê tỷ trọng Thiết yếu vs Không thiết yếu & Web Dashboard** (`GET /api/v1/analytics/spending-structure/`, `GET /dashboard/`): Pandas `groupby` / `pivot_table` theo danh mục và theo tuần.
+- **`FR-22` — Xuất báo cáo CSV / Excel đa hình (`BaseReportExporter`)** (`GET /api/v1/analytics/export/?export_format=csv|xlsx`): Áp dụng **Strategy Pattern** qua `CSVReportExporter` và `ExcelReportExporter`, có chống CSV/Formula Injection.
+
+> Các đường dẫn cũ `burn-rate-forecast/`, `cashflow-forecast/`, `detect-anomalies/` vẫn hoạt động như **alias tương thích ngược** (đánh dấu deprecated trên Swagger).

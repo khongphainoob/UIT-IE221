@@ -18,7 +18,7 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
                              └── Service (@transaction.atomic)
                                    ├── Repository (ORM: select_related, select_for_update, aggregate)
                                    │     └── Model (7 bảng chuẩn 3NF kế thừa BaseModel)
-                                   └── Engine (BaseFinancialAnalyzer ABC + MLModelRegistry Singleton)
+                                   └── Engine (BaseFinancialAnalyzer ABC, Python thuần — không Deep Learning / .joblib)
 ```
 
 ### Quy tắc Cấm (Anti-Patterns):
@@ -41,7 +41,7 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
 | **Polymorphism (Strategy 1)** | `SavingStrategy(ABC)` (`engines/risk_classifier.py`) | `BalancedEarlyMonthStrategy`, `EmergencyEndOfMonthStrategy` ghi đè `build_recommendation()` |
 | **Polymorphism (Strategy 2)** | `BaseReportExporter(ABC)` (`engines/exporters.py`) | `CSVReportExporter`, `ExcelReportExporter` ghi đè `generate()`, dùng `sanitize_spreadsheet_cell()` chống CSV/Excel injection |
 | **Encapsulation** | Thuộc tính cấu hình read-only có tiền tố `_` | `_reference_date`, `_tz`, `_current_balance`, `_z_threshold` + `@property` (Engine thiết kế stateless) |
-| **Singleton Pattern (Optional/D3)** | `ModelRegistry` & `MLModelRegistry` (`engines/model_registry.py`) | Nhận `artifact_dir: Path` thuần Python (thỏa `ModelProvider` Protocol), cache mô hình chỉ đọc bằng `threading.Lock` (giữ sẵn cho thực nghiệm dữ liệu thật Pha 6) |
+| **Template Method** | `BaseFinancialAnalyzer.analyze()` (`engines/base_analyzer.py`) | Cố định `validate → preprocess → has_enough_data → insufficient_result/compute`; 3 engine chỉ ghi đè từng bước |
 
 ---
 
@@ -57,7 +57,7 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
 3. **Financial Health Score & SavingStrategy (`health_score.py` — `FinancialHealthScorer`)**:
    - **Phương pháp**: Chấm điểm minh bạch thang 0–100 trên **riêng tháng của `reference_date`** gồm 5 thành phần (`budget_pace 30%`, `runway 30%`, `essential_mix 20%`, `anomaly_rate 10%`, `cashflow 10%`), tự chuẩn hóa lại trọng số khi thiếu dữ liệu (vd chưa đặt ngân sách tháng). Nhận `days_until_exhaustion` từ `BurnRateForecaster` qua `AnalyticsService` (không lồng engine).
    - **Đầu ra (`HealthScoreResult`)**: `financial_health_score`, `risk_level` (`SAFE >= 75` / `WARNING 50–74` / `HIGH_RISK_BROKE < 50`), bảng `components` breakdown và khuyến nghị từ `SavingStrategy`.
-   *(Lưu ý quyết định D1–D2: Đã gỡ `burn_rate_huber.joblib` viết tay, `IsolationForest` 1 chiều và `RiskClassifier` RF/MLP không có tập train khỏi luồng chính; mọi bài toán phân tích đều có số liệu đánh giá định lượng thật).*
+   *(Lưu ý phạm vi v2.0 — quyết định D1–D3: Đã gỡ `burn_rate_huber.joblib` viết tay, `IsolationForest` 1 chiều, `RiskClassifier` RF/MLP (Deep Learning) và `MLModelRegistry`; **không** thêm lại mô hình huấn luyện sẵn nếu chưa có dữ liệu nhãn thật + script huấn luyện + số đo đánh giá. Mọi bài toán phân tích đều có số liệu đánh giá định lượng thật).*
 
 ---
 

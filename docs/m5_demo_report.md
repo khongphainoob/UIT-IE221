@@ -16,6 +16,7 @@ Toàn bộ nâng cấp Module 5 được triển khai tuần tự qua 5 pha trê
 | **3 (W4.03)** | `feat/m5-anomaly-health-score` | `SpendingAnomalyDetector` (Modified Z-Score + IQR theo danh mục, vector hóa bằng `groupby().transform`, luật dự phòng `MAD = 0`, `evaluate_candidate` real-time), `FinancialHealthScorer` (5 thành phần theo tháng + `SavingStrategy`), script đánh giá `scripts/evaluate_anomaly_seed.py`. | `83` (`54` engine) |
 | **4 (W4.04)** | `feat/m5-analytics-api` | `AnalyticsService` (6 nghiệp vụ + DI Repository), 6 REST API chuẩn + 3 route alias `deprecated=True`, `CSVReportExporter`/`ExcelReportExporter` (chống CSV/Excel injection + 2 sheet `GiaoDich`/`TongHop`), OpenAPI 3 / Swagger `0` warning, cập nhật Postman, gỡ hết lớp/alias cũ (D4). | **`116`** (**`65`** engine) |
 | **5 (Docs)** | `docs/m5-analytics-explained` | Hoàn thiện `analytics_engine_explained.md`, `analytics_engine_contracts.md`, đặc tả cập nhật Class Diagram (`class_diagram_m5_changes.md`), đồng bộ `class_diagram_business_walkthrough.md` + skill conventions + `m5_question_bank.md` + báo cáo demo này. | **`116`** (**`65`** engine) |
+| **v2.0 (Scope)** | `docs/scope-contract-no-dl` | Chỉnh hợp đồng (SRS/README/báo cáo): bỏ Deep Learning, `RandomForest`, `IsolationForest`; xóa `MLModelRegistry` + `ModelProvider` + 4 file `artifacts/*.joblib` theo D3 (gỡ 2 test registry). | **`114`** (**`64`** engine) |
 
 ### Danh sách 6 REST API chuẩn (`/api/v1/`) + 3 Route tương thích ngược
 
@@ -36,14 +37,14 @@ Khi trình bày với giảng viên, đây là **5 điểm sáng kỹ thuật** 
 
 ### 2.1. Kiến trúc 5 tầng sạch tuyệt đối & Cô lập hoàn toàn Engine (`CS15`)
 - **Ranh giới rõ ràng**: `View` ([analytics_views.py](../apps/finance/views/analytics_views.py)) có **0** lần gọi `Model.objects` — chỉ làm nhiệm vụ HTTP, kiểm tra JWT qua `IsStudentOwner`, parse query qua Serializer và đẩy sang `AnalyticsService` ([analytics_service.py](../apps/finance/services/analytics_service.py)).
-- **Engine 100% Python thuần**: Toàn bộ thư mục [apps/finance/engines/](../apps/finance/engines/__init__.py) **không import `django` hay `rest_framework`**, được kiểm chứng tự động bằng phân tích cây cú pháp trừu tượng `ast.parse` trong [`test_engines_do_not_import_django`](../tests/engines/test_engine_isolation.py#L17). Nhờ vậy 65 unit test của Engine chạy chỉ mất ~2,5 giây không cần DB.
+- **Engine 100% Python thuần**: Toàn bộ thư mục [apps/finance/engines/](../apps/finance/engines/__init__.py) **không import `django` hay `rest_framework`**, được kiểm chứng tự động bằng phân tích cây cú pháp trừu tượng `ast.parse` trong [`test_engines_do_not_import_django`](../tests/engines/test_engine_isolation.py#L17). Nhờ vậy 64 unit test của Engine chạy chỉ mất ~2,5 giây không cần DB.
 - **Tối ưu truy vấn (chống N+1)**: `GET /api/v1/analytics/burn-rate/` kèm xác thực JWT thực thi tối đa **5 câu SQL** (`1` JWT user lookup + `4` truy vấn Repository dùng `.select_related(...).values(...)`).
 
 ### 2.2. OOP & Design Patterns thực chất (Không "pattern cho có")
 - **Abstraction + Template Method (`BaseFinancialAnalyzer<TResult>`)**: Phương thức `@final analyze()` ([base_analyzer.py:87](../apps/finance/engines/base_analyzer.py#L87)) khóa cứng thứ tự `validate_transactions → preprocess → has_enough_data → insufficient_result / compute`. Lớp con không thể "quên" validate hay quên trường hợp thiếu dữ liệu (sửa triệt để lỗi 1 giao dịch đã dự báo ngày cạn ví ở CS01).
 - **Encapsulation + Immutable Contract**: Mọi kết quả (`BurnRateResult`, `AnomalyResult`, `HealthScoreResult`) dùng `@dataclass(frozen=True, slots=True)` và bọc `dict` tham số trong `MappingProxyType` ([contracts.py:114](../apps/finance/engines/contracts.py#L114)), giúp View không thể sửa nhầm kết quả.
 - **Strategy Pattern kép**: `SavingStrategy` chọn chiến lược chi tiêu (`BalancedEarlyMonthStrategy` vs `EmergencyEndOfMonthStrategy` siết `0.75x`) theo `risk_level`; `BaseReportExporter` chọn định dạng `.csv` hoặc `.xlsx` qua tham số query mà vẫn giữ chung hàm `generate()` (mở rộng thêm PDF chỉ cần thêm lớp con — Open/Closed Principle).
-- **Từ chối giữ pattern hình thức**: Chủ động gỡ `RF/MLP` chưa có dữ liệu huấn luyện thật (D2), gỡ `IsolationForest` 1 chiều (D2/CS10) và tách liên kết hình thức từ `MLModelRegistry` khỏi 3 Engine mặc định (D3).
+- **Từ chối giữ pattern hình thức**: Chủ động gỡ `RF/MLP` chưa có dữ liệu huấn luyện thật (D2), gỡ `IsolationForest` 1 chiều (D2/CS10) và xóa hẳn `MLModelRegistry` (D3, phạm vi v2.0) khỏi 3 Engine mặc định (D3).
 
 ### 2.3. Tư duy định lượng & Sửa bẫy thực tế (15 Case Study)
 - **Tháng/Ngày theo giờ Việt Nam (`Asia/Ho_Chi_Minh`)**: Bữa sáng 06:30 sáng giờ VN (`23:30 UTC` hôm trước) được `tz_convert` trước `normalize` (CS05); chuỗi ngày được `reindex(..., fill_value=0)` tới `reference_date` để ngày về quê không tiêu không bị "biến mất" (CS02).
@@ -66,15 +67,15 @@ Khi trình bày với giảng viên, đây là **5 điểm sáng kỹ thuật** 
 | **Engines thuần Python** | [`tests/engines/test_anomaly_detector.py`](../tests/engines/test_anomaly_detector.py) | **12** | Không | Dữ liệu bình thường, masking 3 outlier, cross-category, nhóm `< 8` mẫu, `MAD=0`, chi cố định, dưới 100k, bất biến khi đảo thứ tự |
 | **Engines thuần Python** | [`tests/engines/test_base_analyzer.py`](../tests/engines/test_base_analyzer.py) | **6** | Không | Chặn khởi tạo `ABC`, lớp con thiếu `compute`, thứ tự Template Method, input rỗng `[]`, đóng băng `MappingProxyType`, từ chối `datetime` ở `reference_date` |
 | **Engines thuần Python** | [`tests/engines/test_burn_rate.py`](../tests/engines/test_burn_rate.py) | **16** | Không | Chi đều (`2026-11-30`), ngày 0đ xen kẽ, chuỗi ngày nghỉ cuối kỳ, tách KTX + hóa đơn chờ, Huber kháng spike, 6 ca biên (`INSUFFICIENT_DATA`, `ZERO_BURN`, `beyond_horizon`...), múi giờ VN, tính tái lập, từ chối `float` ở constructor |
-| **Engines thuần Python** | [`tests/engines/test_engine_isolation.py`](../tests/engines/test_engine_isolation.py) | **2** | Không | Quét AST toàn bộ `engines/*.py` (0 import `django`/`rest_framework`), nạp model từ `artifact_dir` tùy chỉnh |
+| **Engines thuần Python** | [`tests/engines/test_engine_isolation.py`](../tests/engines/test_engine_isolation.py) | **1** | Không | Quét AST toàn bộ `engines/*.py` (0 import `django`/`rest_framework`) |
 | **Engines thuần Python** | [`tests/engines/test_exporters.py`](../tests/engines/test_exporters.py) | **11** | Không | `sanitize_spreadsheet_cell` với `= + - @ \t \r`, CSV BOM `utf-8-sig`, Excel 2 sheet `GiaoDich` & `TongHop` |
 | **Engines thuần Python** | [`tests/engines/test_health_score.py`](../tests/engines/test_health_score.py) | **5** | Không | Khớp ví dụ tính tay 5 thành phần (73đ → `WARNING`), chỉ lọc tháng hiện tại, 3 dải `SAFE`/`WARNING`/`HIGH_RISK_BROKE` |
 | **Engines thuần Python** | [`tests/engines/test_validation.py`](../tests/engines/test_validation.py) | **13** | Không | 11 ca input hỏng (NaN, Inf, âm, bool, ngày sai, trùng ID), gom đủ mọi lỗi trên nhiều dòng, naive datetime + warning VN |
 | **API & Tích hợp M5** | [`tests/test_analytics_api.py`](../tests/test_analytics_api.py) | **16** | Có | API khớp 100% Service, lọc `start_date..end_date`, 7 ca HTTP 400 `validation_error`, chống IDOR 6 endpoint (`?user_id=<B>`), HTTP 401 khi thiếu token, `spending-structure` 0 gọi ML, `<= 5` SQL query trên `burn-rate`, export injection + RFC 5987, OpenAPI schema 0 warning, smoke test JWT thật `24520001` & `24520004` + `/dashboard/` |
 | **Service & Repo M5** | [`tests/test_analytics_service.py`](../tests/test_analytics_service.py) | **6** | Có | Ép `*, user_id` keyword-only (`TypeError`), DI stub repos, `spending_structure` rỗng & `groupby`/`pivot_table`, dịch `InvalidEngineInputError` → `DomainValidationException`, `build_export` lọc khoảng ngày + chống injection |
-| **Engine E2E & Scan** | [`tests/test_analytics_engine.py`](../tests/test_analytics_engine.py) | **6** | Có | `burn-rate` endpoint, `SpendingAnomalyDetector`, `scan_anomalies` idempotent trên cả legacy + canonical route, `MLModelRegistry`, `financial-health`, `export` |
+| **Engine E2E & Scan** | [`tests/test_analytics_engine.py`](../tests/test_analytics_engine.py) | **5** | Có | `burn-rate` endpoint, `SpendingAnomalyDetector`, `scan_anomalies` idempotent trên cả legacy + canonical route, `financial-health`, `export` |
 | **Nền tảng & Module 1–4** | `test_auth.py` (6), `test_core.py` (4), `test_seed_data.py` (4), `test_transactions.py` (5), `test_wallet_transfer.py` (4) | **23** | Có | Auth/JWT/RBAC, `BaseModel`/`BaseRepository`/`APIResponse`, seed 7 bảng idempotent, ghi giao dịch real-time + hoàn tiền soft delete + hóa đơn KTX, chuyển ví `@transaction.atomic` |
-| **Tổng cộng** | **15 file test** | **116** | **65 + 51** | **100% XANH (tăng từ 28 test ban đầu lên 116 test)** |
+| **Tổng cộng** | **15 file test** | **114** | **64 + 50** | **100% XANH (tăng từ 28 test ban đầu lên 114 test; toàn repo sau khi gộp M1/M4 là 144 test)** |
 
 ### 3.2. Kết quả chạy thực tế mới nhất (Ghi nhận trực tiếp từ terminal)
 
@@ -86,7 +87,7 @@ System check identified no issues (0 silenced).
 (exit code 0 — 0 errors, 0 warnings)
 
 > .\.venv\Scripts\python.exe -m pytest tests/engines -v
-============================= 65 passed in 2.56s ==============================
+============================= 64 passed in 2.43s ==============================
 
 > .\.venv\Scripts\python.exe -m pytest tests -q
 ============================ 116 passed in 46.89s =============================
@@ -149,7 +150,7 @@ System check identified no issues (0 silenced).
 ### 4.3. Kịch bản Demo 8 phút gợi ý (Thao tác mượt, trúng điểm chấm)
 
 1. **Phút 1 — Chạy nhanh Engine tests & Kiến trúc (trên VS Code / Terminal Light Mode)**:
-   - Chạy `pytest tests/engines -v` (~2,5s ra **65 passed**) để chứng minh toàn bộ logic toán học chạy thuần Python không phụ thuộc Django/DB (`test_engine_isolation.py` xác minh bằng AST).
+   - Chạy `pytest tests/engines -v` (~2,5s ra **64 passed**) để chứng minh toàn bộ logic toán học chạy thuần Python không phụ thuộc Django/DB (`test_engine_isolation.py` xác minh bằng AST).
 2. **Phút 2 — Mở Web Dashboard Hybrid MVT**:
    - Truy cập `http://127.0.0.1:8000/dashboard/?student=24520001&reference_date=2026-11-23` và đổi `?student=24520004` để thầy thấy cùng 1 `AnalyticsService` phục vụ cả HTML Template lẫn REST API.
 3. **Phút 3–4 — Đăng nhập JWT & Chạy 6 API trên Swagger UI** (`http://127.0.0.1:8000/api/schema/swagger/`):

@@ -18,7 +18,7 @@ finance/
 1. **File dài hàng nghìn dòng & Xung đột Git (Merge Conflict)**: Khi 3 thành viên cùng sửa chung 1 file `views.py` hoặc `models.py`, lúc `git merge` chắc chắn sẽ đụng độ (conflict) liên tục.
 2. **Vi phạm nguyên lý Single Responsibility (SRP - SOLID)**: Một hàm trong `views.py` vừa nhận HTTP Request, vừa kiểm tra số dư ví, vừa gọi ORM `filter/aggregate`, vừa chạy thuật toán Pandas/Scikit-learn $\rightarrow$ Khi sai số liệu thì không biết lỗi ở tầng giao diện, tầng CSDL hay tầng thuật toán.
 3. **Không thể tái sử dụng logic (Code Duplication)**: Ví dụ thao tác *"Trừ tiền ví + Cộng dồn ngân sách + Chấm điểm bất thường"* vừa dùng khi sinh viên thêm giao dịch tay (`POST /transactions/`), vừa dùng khi thanh toán tự động hóa đơn KTX (`POST /recurring-bills/{id}/pay/`). Nếu viết trong `views.py` thì phải copy-paste code ở 2 nơi.
-4. **Rất khó viết Unit Test (`pytest`)**: Muốn test riêng thuật toán dự báo ngày cạn ví (`BurnRateAnalyzer`) mà code thuật toán nằm dính trong `views.py` thì bắt buộc phải giả lập cả HTTP Request, Token xác thực và Database.
+4. **Rất khó viết Unit Test (`pytest`)**: Muốn test riêng thuật toán dự báo ngày cạn ví (`BurnRateForecaster`) mà code thuật toán nằm dính trong `views.py` thì bắt buộc phải giả lập cả HTTP Request, Token xác thực và Database.
 
 ---
 
@@ -35,7 +35,7 @@ Cụ thể sự ánh xạ chuẩn xác từng thành phần như sau:
 | **M — Model Layer**<br>*(Thuần Dữ liệu & ORM)* | `apps/finance/models/`<br>`core/models.py` | Đúng chuẩn MVT: **chỉ định nghĩa cấu trúc dữ liệu (7 bảng 3NF)**, trường/kiểu dữ liệu, khóa ngoại FK, ràng buộc toàn vẹn (`CheckConstraint`, `UniqueConstraint`) và lớp giao tiếp Django ORM kế thừa `BaseModel`. **Không chứa** Service nghiệp vụ hay ML Engine. |
 | **V — View Layer**<br>*(Trung tâm Điều phối — giống Controller trong MVC)* | `apps/finance/views/`<br>`config/urls.py`<br>`apps/finance/urls.py`<br>`core/permissions.py` | Tiếp nhận HTTP Request từ `urls.py`, kiểm tra quyền RBAC (`IsAdmin`, `IsStudentOwner`), lọc & kiểm tra đầu vào API bằng `Serializer.is_valid()`, ủy quyền xử lý sang Tầng Mở Rộng (`Service`) để tương tác với `Model [M]`, nhận đối tượng Python trả về rồi đẩy sang **Template / Serializer (`[T]`)** tạo HTTP Response. |
 | **T — Template Layer**<br>*(Tầng Hiển thị / Biểu diễn đầu ra)* | `templates/finance/`<br>`serializers/` *(chiều `.data` + `JSONRenderer`)* | Quyết định cách dữ liệu được trình bày cho người dùng cuối ở **Chiều RA**:<br>• **Với Web MVT (`/dashboard/`)**: File `templates/finance/dashboard.html` kết hợp HTML + Django Template Language (DTL) + Chart.js kết xuất trang web.<br>• **Với REST API (`/api/v1/...`)**: DRF thay HTML Template bằng `Serializer.data` + `JSONRenderer` để kết xuất đối tượng Python thành chuỗi JSON. |
-| **Tầng Mở Rộng (Extended Layers)**<br>*(Nằm giữa `[V]` và `[M]`, tách biệt để chống Fat Views)* | `apps/finance/services/`<br>`apps/finance/repositories/`<br>`apps/finance/engines/` | Tách khỏi `View [V]` và giữ tách biệt hoàn toàn với `Model [M]`:<br>• `services/`: Xử lý nghiệp vụ tài chính & giao dịch nguyên tử `@transaction.atomic`.<br>• `repositories/`: Đóng gói câu lệnh ORM truy xuất `Model [M]` (`select_related`, `select_for_update`).<br>• `engines/`: Phân tích chuỗi thời gian Pandas & suy luận ML/DL nạp sẵn từ `.joblib` (`MLModelRegistry` Singleton). |
+| **Tầng Mở Rộng (Extended Layers)**<br>*(Nằm giữa `[V]` và `[M]`, tách biệt để chống Fat Views)* | `apps/finance/services/`<br>`apps/finance/repositories/`<br>`apps/finance/engines/` | Tách khỏi `View [V]` và giữ tách biệt hoàn toàn với `Model [M]`:<br>• `services/`: Xử lý nghiệp vụ tài chính & giao dịch nguyên tử `@transaction.atomic`.<br>• `repositories/`: Đóng gói câu lệnh ORM truy xuất `Model [M]` (`select_related`, `select_for_update`).<br>• `engines/`: Phân tích chuỗi thời gian & thống kê bằng Pandas/Scikit-learn, Python thuần không phụ thuộc Django. |
 
 ### Phân biệt nhanh: Tại sao `Service`, `Repository`, `Engine` KHÔNG phải `View`/`Controller` và KHÔNG gộp vào `Model`?
 - **Logic điều phối HTTP (Controller / Presentation Logic → thuộc `View [V]`)**: Chỉ xử lý các việc gắn với giao thức Web/HTTP như nhận `HttpRequest`, kiểm tra RBAC (`IsStudentOwner`, `IsAdmin`), lọc payload (`Serializer.is_valid()`), quyết định HTTP status (`200/201/400/403/404`), rồi chuyển dữ liệu sang `[T]` (`Template` hoặc `Serializer.data`).
@@ -95,12 +95,12 @@ Bên trong `apps/finance/` được chia thành 7 thư mục con tương ứng v
    - **Vai trò**: Trái tim xử lý nghiệp vụ tài chính.
    - **Điểm ăn điểm kỹ thuật**: Mọi hàm làm thay đổi tiền bạc (`transfer_between_wallets`, `record_transaction`, `delete_transaction`, `pay_recurring_bill`) đều được gắn `@transaction.atomic`. Nếu bước 1 (trừ tiền ví nguồn) thành công nhưng bước 2 (cộng tiền ví đích hoặc lưu lịch sử giao dịch) gặp lỗi, PostgreSQL tự động **Rollback 100%**, không bao giờ làm sai lệch số dư của sinh viên.
 
-4. **`apps/finance/engines/` (Module Ăn Điểm — OOP, Design Patterns & Machine Learning Serving)**:
-   - **`base_analyzer.py`**: Lớp trừu tượng `BaseFinancialAnalyzer(ABC)` thể hiện tính **Trừu tượng (Abstraction)** và **Đóng gói (Encapsulation)** với `_raw_data`, `_dataframe` và Template Method `run_inference()`.
-   - **`model_registry.py`**: Lớp `MLModelRegistry` áp dụng **Singleton Pattern** nạp các file mô hình học máy từ thư mục `artifacts/*.joblib` lên RAM đúng 1 lần duy nhất, giúp API phản hồi trong vài mili-giây thay vì phải đọc lại file từ ổ cứng ở mỗi request.
-   - **`burn_rate_engine.py`**: Dùng Pandas `.resample('D').sum()`, trung bình trượt 7 ngày (`.rolling(7).mean()`) và `HuberRegressor` của Scikit-learn (kháng nhiễu khoản tiền trọ KTX đầu tháng) để dự báo ngày cạn ví (`predicted_exhaustion_date`) và hạn mức chi tiêu an toàn mỗi ngày (`safe_daily_allowance`).
-   - **`anomaly_engine.py`**: Kết hợp `IsolationForest`, kiểm định thống kê `Z-Score` ($\mu + 2.5\sigma$) và `IQR` để tự động bắt các khoản chi tiêu vung tay quá trán.
-   - **`risk_classifier.py`**: Dùng `RandomForestClassifier` dự báo xác suất vỡ ngân sách cuối tháng (`SAFE` / `WARNING` / `HIGH_RISK_BROKE`), chấm điểm sức khỏe tài chính thang 0–100 và áp dụng **Strategy Pattern (`SavingStrategy`)** để đưa ra lời khuyên phù hợp.
+4. **`apps/finance/engines/` (Module Ăn Điểm — OOP, Design Patterns & Phân tích dữ liệu)**:
+   - **`base_analyzer.py`**: Lớp trừu tượng `BaseFinancialAnalyzer(ABC)` thể hiện tính **Trừu tượng (Abstraction)** và **Template Method Pattern** `analyze(records)` (`validate → preprocess → has_enough_data → compute`); engine stateless, không import Django.
+   - **`burn_rate_engine.py`** (`BurnRateForecaster`): Dùng Pandas `.resample('D').sum()` trên chi tiêu biến đổi và `HuberRegressor` của Scikit-learn fit trên chuỗi chi theo ngày (kháng nhiễu ngày chi đột biến) để dự báo ngày cạn ví (`predicted_exhaustion_date`) và hạn mức chi an toàn mỗi ngày.
+   - **`anomaly_engine.py`** (`SpendingAnomalyDetector`): Robust (Modified) Z-Score `M >= 3,5` kết hợp rào Tukey `Q3 + 1,5·IQR` theo từng danh mục và ngưỡng sàn `100.000đ` để bắt các khoản chi vung tay quá trán, kèm câu giải thích.
+   - **`health_score.py`** (`FinancialHealthScorer`): Chấm điểm sức khỏe tài chính 0–100 từ 5 thành phần có trọng số (30/30/20/10/10), phân loại `SAFE` / `WARNING` / `HIGH_RISK_BROKE`.
+   - **`risk_classifier.py`**: Chứa **Strategy Pattern (`SavingStrategy`)** chọn lời khuyên tiết kiệm phù hợp với mức rủi ro.
    - **`exporters.py`**: Áp dụng **Strategy Pattern (`BaseReportExporter`)** với 2 lớp con `CSVReportExporter` và `ExcelReportExporter` cùng ghi đè phương thức đa hình `generate()`.
 
 5. **`apps/finance/serializers/` (5 file theo đúng 5 phân hệ)**:
@@ -113,12 +113,12 @@ Bên trong `apps/finance/` được chia thành 7 thư mục con tương ứng v
    - Gắn đầy đủ `@extend_schema` để tự động sinh tài liệu OpenAPI 3 / Swagger UI chuẩn xác.
 
 7. **`apps/finance/management/commands/seed_data.py`**:
-   - Lệnh CLI tùy chỉnh `python manage.py seed_data` giúp giảng viên hoặc thành viên nhóm khi vừa clone code về chỉ cần gõ 1 lệnh là có ngay 2 tài khoản, 3 ví, 6 danh mục, 4 hóa đơn KTX, 200 giao dịch mẫu trải đều 60 ngày và 3 file `.joblib` để demo biểu đồ dự báo ngay lập tức.
+   - Lệnh CLI tùy chỉnh `python manage.py seed_data` giúp giảng viên hoặc thành viên nhóm khi vừa clone code về chỉ cần gõ 1 lệnh là có ngay 2 tài khoản, 3 ví, 6 danh mục, 4 hóa đơn KTX, 200 giao dịch mẫu trải đều 60 ngày để demo dự báo ngay lập tức.
 
 ---
 
-### 3.4. Các Thư Mục Phụ Trợ Ở Cấp Gốc (`artifacts/`, `tests/`, `postman/`, `docs/`, `.github/`, `.agents/`)
-- **`artifacts/`**: Chứa 3 mô hình học máy đã huấn luyện và đóng gói bằng `joblib` (`burn_rate_huber.joblib`, `anomaly_iforest.joblib`, `risk_rf_classifier.joblib`). Tách riêng thư mục này để chứng minh kỹ thuật **ML Model Serialization & Serving** thực thụ.
+### 3.4. Các Thư Mục Phụ Trợ Ở Cấp Gốc (`tests/`, `postman/`, `docs/`, `data/`, `scripts/`, `.github/`, `.agents/`)
+- **`data/`** & **`scripts/`**: Bộ dữ liệu mẫu CSV và các script đánh giá (`evaluate_burn_rate.py`, `evaluate_anomaly_seed.py`) để tái lập số liệu backtest/độ chính xác trong báo cáo. *(Thư mục `artifacts/*.joblib` cũ đã được gỡ ở phạm vi v2.0 vì không còn dùng mô hình huấn luyện sẵn.)*
 - **`tests/`**: Chứa `conftest.py` (khởi tạo dữ liệu mẫu bằng Pytest Fixtures) và 5 file test (`test_core.py`, `test_auth.py`, `test_wallet_transfer.py`, `test_transactions.py`, `test_analytics_engine.py`) gồm **24 kịch bản kiểm thử tự động**.
 - **`postman/`**: Chứa bộ `IE221_Collection.json` (30 requests) và `IE221_Environment.json` tích hợp sẵn script tự động lưu Token JWT khi bấm **Run Collection**.
 - **`.github/` & `.agents/skills/`**: Lưu quy chuẩn Coding Conventions, mẫu Pull Request và SOP làm việc nhóm để đảm bảo code đồng nhất.
@@ -141,11 +141,11 @@ Trong kỹ thuật phần mềm (Software Engineering), không có kiến trúc 
    - Thành viên 3 làm trong `auth_*` và `budget_*`.
    - Mỗi người làm trên những file độc lập, ghép nhánh Git (`git merge`) cực kỳ trơn tru.
 3. **Kiểm thử tự động dễ dàng và nhanh chóng (High Testability)**:
-   - Có thể viết Unit Test trực tiếp cho `BurnRateAnalyzer`, `AnomalyDetectionEngine` hoặc `BaseRepository` chỉ bằng một mảng dữ liệu Python thuần mà không cần dựng Web Server hay gửi HTTP Request.
+   - Có thể viết Unit Test trực tiếp cho `BurnRateForecaster`, `SpendingAnomalyDetector` hoặc `BaseRepository` chỉ bằng một mảng dữ liệu Python thuần mà không cần dựng Web Server hay gửi HTTP Request.
 4. **Tái sử dụng nghiệp vụ an toàn (Reusability & ACID Consistency)**:
    - Hàm `TransactionService.record_transaction()` được gọi chung bởi cả API thêm giao dịch thủ công lẫn API thanh toán hóa đơn định kỳ KTX, đảm bảo mọi nơi đều được kiểm tra số dư, khóa dòng `select_for_update()` và chấm điểm Anomaly như nhau.
 5. **Khớp 1:1 với Sơ đồ Lớp (StarUML Class Diagram)**:
-   - Thể hiện trọn vẹn 4 tính chất OOP (Đóng gói, Kế thừa, Trừu tượng, Đa hình) và 4 Design Patterns (Repository, Service Layer, Singleton, Strategy) — đáp ứng đúng tiêu chí mốc điểm 9.5–10.0 của môn IE221.
+   - Thể hiện trọn vẹn 4 tính chất OOP (Đóng gói, Kế thừa, Trừu tượng, Đa hình) và 4 Design Patterns (Repository, Service Layer, Template Method, Strategy) — đáp ứng đúng tiêu chí mốc điểm 9.5–10.0 của môn IE221.
 
 ---
 
@@ -158,4 +158,4 @@ Trong kỹ thuật phần mềm (Software Engineering), không có kiến trúc 
    - *Cách nhóm khắc phục*: Nhóm đã viết sẵn tài liệu hướng dẫn `docs/core_usage_guide.md` và bộ quy trình 5 bước trong `.agents/skills/ie221-feature-workflow-git-testing/SKILL.md` quy định rõ từng bước từ trong ra ngoài.
 3. **Chi phí gọi qua nhiều lớp trung gian (Indirection Overhead)**:
    - *Nhược điểm*: Mỗi request đi qua thêm 1–2 lời gọi hàm Python giữa `View -> Service -> Repository`.
-   - *Đánh giá thực tế*: Trong Python, chi phí gọi hàm (function call overhead) chỉ tính bằng nano-giây, hoàn toàn không đáng kể so với thời gian truy vấn CSDL hay mạng I/O. Ngược lại, nhờ tầng `Repository` gom gọn `select_related("wallet", "category")` và tầng `MLModelRegistry` (Singleton) giữ model trên RAM, hiệu năng tổng thể của API lại **nhanh hơn rất nhiều** so với việc viết ORM rời rạc trong View.
+   - *Đánh giá thực tế*: Trong Python, chi phí gọi hàm (function call overhead) chỉ tính bằng nano-giây, hoàn toàn không đáng kể so với thời gian truy vấn CSDL hay mạng I/O. Ngược lại, nhờ tầng `Repository` gom gọn `select_related("wallet", "category")` (chống N+1, kiểm chứng bằng test giới hạn số query), hiệu năng tổng thể của API lại **nhanh hơn rất nhiều** so với việc viết ORM rời rạc trong View.

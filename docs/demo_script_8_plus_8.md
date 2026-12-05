@@ -19,14 +19,14 @@
 | :-: | :--- | :--- | :---: |
 | **1** | **Trang Bìa** | Tên đề tài (3 dòng in hoa), Tên 3 thành viên + MSSV. *(Không ghi tên GVHD)* | 15s |
 | **2** | **Bài Toán Thực Tế & Mục Tiêu** | Nỗi đau sinh viên KTX cuối tháng cạn tiền do thiếu dự báo tốc độ tiêu (Burn-rate); mục tiêu xây dựng 22 chức năng - 30 RESTful APIs. | 30s |
-| **3** | **Kiến Trúc Hybrid MVT Mở Rộng** | Sơ đồ 5 tầng: `View (APIView/TemplateView)` $\rightarrow$ `Serializer/Template` $\rightarrow$ `Service (@transaction.atomic)` $\rightarrow$ `Repository (ORM)` $\rightarrow$ `Model (7 bảng 3NF)` & `Engine (ML)`. | 45s |
+| **3** | **Kiến Trúc Hybrid MVT Mở Rộng** | Sơ đồ 5 tầng: `View (APIView/TemplateView)` $\rightarrow$ `Serializer/Template` $\rightarrow$ `Service (@transaction.atomic)` $\rightarrow$ `Repository (ORM)` $\rightarrow$ `Model (7 bảng 3NF)` & `Engine (Pandas/Scikit-learn thuần Python)`. | 45s |
 | **4** | **Thiết Kế CSDL (7 Bảng Chuẩn 3NF)** | Hình ERD 7 bảng (`UserAccount`, `Wallet`, `ExpenseCategory`, `MonthlyBudget`, `ExpenseTransaction`, `RecurringBill`, `BudgetAlertLog`). | 45s |
-| **5** | **Thiết Kế OOP & Design Patterns (StarUML)** | Hình Class Diagram: `BaseModel`, `BaseFinancialAnalyzer(ABC)`, `MLModelRegistry` (Singleton), `SavingStrategy` & `BaseReportExporter` (Strategy Pattern). | 60s |
-| **6** | **Module Ăn Điểm 1: Burn-Rate Forecaster** | Quy trình Pandas `.resample('D').sum()`, trung bình trượt 7 ngày và lý do chọn `HuberRegressor` kháng nhiễu tiền phòng KTX đầu tháng. | 60s |
-| **7** | **Module Ăn Điểm 2 & 3: Anomaly & RiskClassifier** | Kết hợp `IsolationForest` + Z-Score ($\mu + 2.5\sigma$) phát hiện chi tiêu đột biến & `RandomForestClassifier` chấm điểm sức khỏe tài chính thang 100. | 45s |
+| **5** | **Thiết Kế OOP & Design Patterns (StarUML)** | Hình Class Diagram: `BaseModel`, `BaseFinancialAnalyzer(ABC)` (Template Method), `SavingStrategy` & `BaseReportExporter` (Strategy Pattern). | 60s |
+| **6** | **Module Ăn Điểm 1: Burn-Rate Forecaster** | Quy trình Pandas `.resample('D').sum()` trên chi tiêu biến đổi (đã tách tiền phòng KTX) và lý do chọn `HuberRegressor` kháng nhiễu ngày chi đột biến; bảng backtest Huber thắng 4/6 SV. | 60s |
+| **7** | **Module Ăn Điểm 2 & 3: Anomaly & Health Score** | Robust Z-Score ($M \ge 3{,}5$) + rào IQR theo danh mục phát hiện chi tiêu đột biến (Precision 0,90 / Recall 1,00 trên 18 nhãn mẫu) & điểm sức khỏe tài chính 0–100 từ 5 thành phần có trọng số. | 45s |
 | **8** | **Bảo Toàn Tiền Tệ ACID (`@transaction.atomic`)** | Sequence Diagram luồng ghi nhận giao dịch: khóa dòng `select_for_update()` $\rightarrow$ chấm Anomaly $\rightarrow$ trừ ví $\rightarrow$ đồng bộ `MonthlyBudget` & sinh cảnh báo `WARNING_80`. | 45s |
-| **9** | **Tổng Hợp 5 Phân Hệ - 30 RESTful APIs** | Bảng tổng hợp 5 Module (Auth 6 APIs, Wallet 6 APIs, Transaction & KTX 9 APIs, Budget 5 APIs, Analytics ML 5 APIs). | 30s |
-| **10** | **Kết Quả Kiểm Thử Tự Động (`Pytest` & Postman)** | Kết quả 20 kịch bản Unit/Integration Test xanh 100% + Postman Runner 30/30 requests. | 30s |
+| **9** | **Tổng Hợp 5 Phân Hệ - 30 RESTful APIs** | Bảng tổng hợp 5 Module (Auth 6 APIs, Wallet 6 APIs, Transaction & KTX 9 APIs, Budget 5 APIs, Analytics 6 APIs). | 30s |
+| **10** | **Kết Quả Kiểm Thử Tự Động (`Pytest` & Postman)** | Kết quả 144 Unit/Integration Test xanh 100% + Postman Runner 51 requests (10 folder). | 30s |
 | **11** | **Demo Trực Tiếp Hệ Thống** | Chuyển sang màn hình Live Demo (Swagger UI, Postman Runner, `pytest -v`, Xuất file Excel). | 3 phút |
 | **12** | **Kết Luận & Hạn Chế** | Tóm tắt kết quả đạt được và 2 hạn chế thực tế. | 15s |
 
@@ -53,9 +53,9 @@
 
 ### Câu hỏi 4: *"4 tính chất OOP và các Design Pattern được thể hiện ở file nào trong source code của nhóm?"*
 - **Trả lời**:
-  1. **Trừu tượng (Abstraction)**: Lớp `BaseFinancialAnalyzer(ABC)` tại `apps/finance/engines/base_analyzer.py` với `@abstractmethod preprocess()` và `execute_analysis()`.
-  2. **Kế thừa (Inheritance)**: 7 bảng CSDL kế thừa `BaseModel` (`core/models.py`); 3 bộ máy `BurnRateAnalyzer`, `AnomalyDetectionEngine`, `RiskClassifier` kế thừa `BaseFinancialAnalyzer`.
-  3. **Đóng gói (Encapsulation)**: Các thuộc tính nội bộ `_raw_data`, `_dataframe`, `_daily_burn_rate`, `_safety_threshold` được đóng gói và truy xuất qua `@property`.
-  4. **Đa hình (Polymorphism / Strategy Pattern & Singleton Pattern)**:
+  1. **Trừu tượng (Abstraction)**: Lớp `BaseFinancialAnalyzer(ABC)` tại `apps/finance/engines/base_analyzer.py` với 4 `@abstractmethod`: `preprocess()`, `has_enough_data()`, `insufficient_result()`, `compute()`.
+  2. **Kế thừa (Inheritance)**: 7 bảng CSDL kế thừa `BaseModel` (`core/models.py`); 3 bộ máy `BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer` kế thừa `BaseFinancialAnalyzer`.
+  3. **Đóng gói (Encapsulation)**: Cấu hình engine (`_reference_date`, `_tz`, `_lookback_days`, `_z_threshold`…) được đóng gói bằng tiền tố `_`, kiểm tra trong constructor và chỉ đọc qua `@property`.
+  4. **Đa hình (Polymorphism / Strategy Pattern & Template Method Pattern)**:
      - **Strategy Pattern**: `SavingStrategy` (`BalancedEarlyMonthStrategy` vs `EmergencyEndOfMonthStrategy` tại `risk_classifier.py`) và `BaseReportExporter` (`CSVReportExporter` vs `ExcelReportExporter` tại `exporters.py` cùng ghi đè hàm `generate()`).
-     - **Singleton Pattern**: `MLModelRegistry` (`model_registry.py`) đảm bảo các model `.joblib` chỉ nạp lên RAM đúng 1 lần duy nhất.
+     - **Template Method Pattern**: `BaseFinancialAnalyzer.analyze()` cố định thứ tự `validate → preprocess → has_enough_data → compute`; 3 engine chỉ ghi đè từng bước riêng.

@@ -20,7 +20,7 @@
 ## 3. Kiểm tra Quy chuẩn Kiến trúc & OOP (Architecture Guardrails)
 - [ ] **Tách tầng MVT nghiêm ngặt**: Không viết câu lệnh ORM hay tính toán tiền tệ trực tiếp trong `views/`.
 - [ ] **Bảo toàn giao dịch tiền tệ**: Mọi thao tác cộng/trừ `Wallet.balance` hoặc cập nhật `MonthlyBudget.spent_amount` đều bọc trong `@transaction.atomic` và khóa dòng bằng `select_for_update()`.
-- [ ] **Chuẩn OOP & StarUML 1:1**: Giữ nguyên tên lớp kế thừa (`BaseModel`, `BaseFinancialAnalyzer(ABC)`, `MLModelRegistry`, `SavingStrategy`, `BaseReportExporter`) và tiền tố đóng gói `_`.
+- [ ] **Chuẩn OOP & StarUML 1:1**: Giữ nguyên tên lớp kế thừa (`BaseModel`, `BaseFinancialAnalyzer(ABC)`, `SavingStrategy`, `BaseReportExporter`) và tiền tố đóng gói `_`.
 - [ ] **Không vượt quá 7 bảng CSDL chuẩn 3NF**.
 
 ---

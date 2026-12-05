@@ -15,7 +15,7 @@
 | `RiskClassifier` (RF + MLP) | Thay bằng **`FinancialHealthScorer`** (5 thành phần theo tháng, bỏ mũi tên tới `MLModelRegistry`, giữ mũi tên phụ thuộc tới `SavingStrategy`) | D2 & D4 — minh bạch, tính tay được 100%, không dùng model thiếu script train. |
 | Không có cụm Data Contract | Thêm cụm bất biến: **`AnalysisResult`** `◆──>` **`EngineMeta`**, và 3 lớp con `BurnRateResult`, `AnomalyResult`, `HealthScoreResult` kế thừa **`──▷`** `AnalysisResult` | Khóa kết quả bất biến (`frozen=True, slots=True`), chuẩn hóa `status` & `meta.version`. |
 | `AnalyticsAPIViews` gọi thẳng Engine & Exporter | Chèn **`AnalyticsService`** vào giữa: `AnalyticsAPIViews` `- - ->` `AnalyticsService`; `AnalyticsService` `◇──>` 3 Repository (`TransactionRepository`, `WalletRepository`, `BudgetRepository`) và `- - ->` 3 Engine + `BaseReportExporter` | Tách biệt View (HTTP) khỏi Business Logic & ORM (`0` gọi `Model.objects` ở View). |
-| `MLModelRegistry` nối trực tiếp với 3 Engine | Giữ tách biệt là **`ModelRegistry`** (cài `ModelProvider` Protocol) / **`MLModelRegistry`** (Singleton tùy chọn cho Pha 6 — D3), **không** còn nối vào 3 Engine mặc định | Trung thực 100% với code chạy thực tế (tránh bị trừ điểm "pattern hình thức"). |
+| `MLModelRegistry` nối trực tiếp với 3 Engine | **Xóa hẳn** `ModelRegistry` / `MLModelRegistry` / `ModelProvider` (phạm vi v2.0, quyết định D3) | Trung thực 100% với code chạy thực tế (tránh bị trừ điểm "pattern hình thức"). |
 
 ---
 
@@ -228,7 +228,7 @@ classDiagram
 2. Đổi tên và phương thức của 4 hộp Engine chính đúng theo bảng §1 và sơ đồ §2 (lưu ý in nghiêng 4 phương thức `@abstractmethod`: `preprocess`, `has_enough_data`, `insufficient_result`, `compute`).
 3. Thêm hộp `AnalyticsService` nối từ `AnalyticsAPIViews` xuống 3 Engine, 3 Repository và `BaseReportExporter`.
 4. Thêm hộp `AnalysisResult` + `EngineMeta` (mũi tên Composition `◆──>`) và 3 lớp con Result (`──▷`).
-5. Di chuyển hộp `MLModelRegistry` / `ModelRegistry` sang góc chú thích *(Optional — D3, dùng cho Pha 6 dữ liệu thật)* và bỏ 3 đường nét đứt nối vào 3 Engine.
+5. Xóa hộp `MLModelRegistry` / `ModelRegistry` cùng 3 đường nét đứt nối vào 3 Engine (phạm vi v2.0, D3).
 6. Xuất lại:
    - `File → Export as → PNG...` (Zoom `200%`) → ghi đè `docs/diagrams/class_03_oop_design_patterns.png`.
    - `File → Export as → PDF...` (All Pages) → ghi đè `docs/diagrams/UIT-IE221_Class_Diagram_Final.pdf`.

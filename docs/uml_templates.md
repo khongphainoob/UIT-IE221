@@ -48,8 +48,8 @@ flowchart TD
     M4 --> F4_4["4.4. Quản lý nhật ký cảnh báo & Đánh dấu đã đọc"]
 
     M5 --> F5_1["5.1. Dự báo tốc độ đốt tiền & Ngày cạn ví (HuberRegressor)"]
-    M5 --> F5_2["5.2. Phát hiện giao dịch bất thường (IsolationForest + Z-Score)"]
-    M5 --> F5_3["5.3. Phân loại rủi ro & Chấm điểm sức khỏe tài chính (RandomForest)"]
+    M5 --> F5_2["5.2. Phát hiện giao dịch bất thường (Robust Z-Score + IQR)"]
+    M5 --> F5_3["5.3. Chấm điểm sức khỏe tài chính 0-100 & SavingStrategy"]
     M5 --> F5_4["5.4. Thống kê tỷ trọng Essential vs Non-essential (Pandas)"]
     M5 --> F5_5["5.5. Xuất báo cáo tài chính đa định dạng CSV/Excel (Strategy)"]
 ```
@@ -80,49 +80,39 @@ classDiagram
         +soft_delete(instance) T
     }
 
-    class BaseFinancialAnalyzer {
+    class BaseFinancialAnalyzer~TResult~ {
         <<abstract>>
-        #List~Dict~ _raw_data
-        #DataFrame _dataframe
-        #bool _is_preprocessed
-        +dataframe() DataFrame
-        +preprocess()* DataFrame
-        +execute_analysis()* Dict
-        +analyze(dataframe) Dict
-        +export_report() Dict
-        +run_inference() Dict
+        #date _reference_date
+        #tzinfo _tz
+        +reference_date() date
+        +tz() tzinfo
+        +analyze(records) TResult
+        +export_report(result) Dict
+        +preprocess(df)* DataFrame
+        +has_enough_data(df)* bool
+        +insufficient_result(df)* TResult
+        +compute(df)* TResult
     }
 
-    class MLModelRegistry {
-        <<Singleton>>
-        -MLModelRegistry _instance$
-        -Dict _models
-        +get_instance()$ MLModelRegistry
-        +get_model(model_name) Any
+    class BurnRateForecaster {
+        #Decimal _current_balance
+        #int _lookback_days
+        +preprocess(df) DataFrame
+        +has_enough_data(df) bool
+        +compute(df) BurnRateResult
     }
 
-    class BurnRateAnalyzer {
-        #float _current_balance
-        #float _daily_burn_rate
-        #float _safety_threshold
-        +daily_burn_rate() float
-        +preprocess() DataFrame
-        +execute_analysis() Dict
-    }
-
-    class AnomalyDetectionEngine {
+    class SpendingAnomalyDetector {
         #float _z_threshold
-        #float _iqr_multiplier
-        +preprocess() DataFrame
-        +execute_analysis() Dict
-        +evaluate_single_transaction(candidate_amount) Tuple~bool, float~
+        #float _iqr_k
+        +preprocess(df) DataFrame
+        +compute(df) AnomalyResult
+        +evaluate_candidate(history, candidate) AnomalyCandidateEvaluation
     }
 
-    class RiskClassifier {
-        #float _current_balance
-        #float _monthly_budget_limit
-        +preprocess() DataFrame
-        +execute_analysis() Dict
+    class FinancialHealthScorer {
+        +preprocess(df) DataFrame
+        +compute(df) HealthScoreResult
     }
 
     class SavingStrategy {
@@ -140,8 +130,6 @@ classDiagram
 
     class BaseReportExporter {
         <<abstract>>
-        #List _transactions
-        #Dict _summary
         +generate()* bytes
     }
 
@@ -153,11 +141,10 @@ classDiagram
         +generate() bytes
     }
 
-    BaseFinancialAnalyzer <|-- BurnRateAnalyzer
-    BaseFinancialAnalyzer <|-- AnomalyDetectionEngine
-    BaseFinancialAnalyzer <|-- RiskClassifier
-    RiskClassifier ..> MLModelRegistry : uses Singleton
-    RiskClassifier ..> SavingStrategy : delegates Strategy
+    BaseFinancialAnalyzer <|-- BurnRateForecaster
+    BaseFinancialAnalyzer <|-- SpendingAnomalyDetector
+    BaseFinancialAnalyzer <|-- FinancialHealthScorer
+    FinancialHealthScorer ..> SavingStrategy : delegates Strategy
     SavingStrategy <|-- BalancedEarlyMonthStrategy
     SavingStrategy <|-- EmergencyEndOfMonthStrategy
     BaseReportExporter <|-- CSVReportExporter

@@ -371,7 +371,7 @@ AnalysisResult (frozen=True, slots=True)
 ### 4.4. `SpendingStructure` & `ReportExporters` (triển khai ở Pha 4 — W4.04)
 
 1. **`AnalyticsService.spending_structure(...)` (`apps/finance/services/analytics_service.py`)**:
-   - **Phương pháp**: `pandas_groupby_pivot` (thuần Pandas `groupby` + `pd.pivot_table`, **không gọi `ModelRegistry`/`MLModelRegistry`**).
+   - **Phương pháp**: `pandas_groupby_pivot` (thuần Pandas `groupby` + `pd.pivot_table`, **không dùng mô hình học máy nào**).
    - **Cửa sổ mặc định**: 30 ngày gần nhất (`[end - 29 days, end]`), tối đa 366 ngày.
    - **Đầu ra JSON** (output chạy thật từ SV `24520001`, `seed=221`, `reference_date = 2026-11-23`):
      - `status`: `"OK"` (hoặc `"INSUFFICIENT_DATA"` nếu cửa sổ không có giao dịch)
