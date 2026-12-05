@@ -6,7 +6,7 @@ threshold checks (WARNING_80, CRITICAL/EXCEEDED), and alert management.
 from decimal import Decimal
 from typing import Any, Dict, List, Optional
 from uuid import UUID
-from django.db import transaction
+from django.db import IntegrityError, transaction
 from django.utils import timezone
 from apps.finance.models import BudgetAlertLog, ExpenseTransaction, MonthlyBudget
 from apps.finance.repositories.budget_repo import BudgetRepository
@@ -30,10 +30,17 @@ class BudgetService:
         user_id: UUID | str,
         month: Optional[int] = None,
         year: Optional[int] = None,
+        category_id: Optional[UUID | str] = None,
     ):
-        return self.budget_repo.get_user_budgets(
-            user_id=user_id, month=month, year=year
-        )
+        budgets = list(self.budget_repo.get_user_budgets(
+            user_id=user_id, month=month, year=year, category_id=category_id
+        ))
+        for budget in budgets:
+            budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
+                user_id=user_id, month=budget.month, year=budget.year,
+                category_id=budget.category_id,
+            )
+        return budgets
 
     def list_user_alerts(self, user_id: UUID | str):
         return self.budget_repo.get_user_alerts(user_id=user_id)
@@ -57,7 +64,7 @@ class BudgetService:
         return alert
 
     @transaction.atomic
-    def create_or_update_budget(
+    def create_budget(
         self, user_id: UUID | str, validated_data: Dict[str, Any]
     ) -> MonthlyBudget:
         month = validated_data["month"]
@@ -67,33 +74,21 @@ class BudgetService:
         alert_threshold_pct = validated_data.get("alert_threshold_pct", 80)
 
         category_id = category.id if category else None
-        existing = (
-            self.budget_repo.get_queryset()
-            .filter(user_id=user_id, month=month, year=year, category_id=category_id)
-            .first()
-        )
+        if self.budget_repo.find_period_budget(user_id, month, year, category_id):
+            raise BusinessLogicException("Ngân sách tháng và danh mục này đã tồn tại.")
 
         current_spent = self.transaction_repo.get_monthly_expense_sum(
             user_id=user_id, month=month, year=year, category_id=category_id
         )
 
-        if existing:
-            budget = self.budget_repo.update(
-                existing,
-                allocated_amount=allocated_amount,
-                spent_amount=current_spent,
-                alert_threshold_pct=alert_threshold_pct,
-            )
-        else:
+        try:
             budget = self.budget_repo.create(
-                user_id=user_id,
-                category=category,
-                month=month,
-                year=year,
-                allocated_amount=allocated_amount,
-                spent_amount=current_spent,
+                user_id=user_id, category=category, month=month, year=year,
+                allocated_amount=allocated_amount, spent_amount=current_spent,
                 alert_threshold_pct=alert_threshold_pct,
             )
+        except IntegrityError as exc:
+            raise BusinessLogicException("Ngân sách tháng và danh mục này đã tồn tại.") from exc
 
         self.evaluate_budget_thresholds(budget=budget)
         return budget
@@ -106,6 +101,12 @@ class BudgetService:
         validated_data: Dict[str, Any],
     ) -> MonthlyBudget:
         budget = self.budget_repo.get_by_id(record_id=budget_id, user_id=user_id)
+        if set(validated_data) - {"allocated_amount", "alert_threshold_pct"}:
+            raise BusinessLogicException("Chỉ được cập nhật hạn mức và ngưỡng cảnh báo.")
+        budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
+            user_id=user_id, month=budget.month, year=budget.year,
+            category_id=budget.category_id,
+        )
         budget = self.budget_repo.update(budget, **validated_data)
         self.evaluate_budget_thresholds(budget=budget)
         return budget
@@ -125,7 +126,7 @@ class BudgetService:
         """
         Sao chép cấu hình hạn mức ngân sách của tháng trước sang tháng mới (`target_month`/`target_year`).
         """
-        now = timezone.now()
+        now = timezone.localtime(timezone.now())
         t_month = target_month or now.month
         t_year = target_year or now.year
 
@@ -144,9 +145,12 @@ class BudgetService:
                 f"Không tìm thấy cấu hình ngân sách tháng {prev_month}/{prev_year} để sao chép."
             )
 
+        if self.budget_repo.target_period_has_budgets(user_id, t_month, t_year):
+            raise BusinessLogicException("Tháng đích đã có ngân sách; không thể sao chép đè.")
+
         cloned: List[MonthlyBudget] = []
         for pb in prev_budgets:
-            budget = self.create_or_update_budget(
+            budget = self.create_budget(
                 user_id=user_id,
                 validated_data={
                     "category": pb.category,
@@ -163,7 +167,7 @@ class BudgetService:
     def sync_budgets_on_expense(
         self, expense_tx: ExpenseTransaction
     ) -> List[BudgetAlertLog]:
-        tx_date = expense_tx.transaction_date
+        tx_date = timezone.localtime(expense_tx.transaction_date)
         matching_budgets = self.budget_repo.find_matching_budgets(
             user_id=expense_tx.user_id,
             month=tx_date.month,
@@ -173,7 +177,12 @@ class BudgetService:
 
         generated_alerts: List[BudgetAlertLog] = []
         for budget in matching_budgets:
-            budget.spent_amount += expense_tx.amount
+            budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
+                user_id=expense_tx.user_id,
+                month=tx_date.month,
+                year=tx_date.year,
+                category_id=budget.category_id,
+            )
             budget.save(update_fields=["spent_amount", "updated_at"])
             alert = self.evaluate_budget_thresholds(
                 budget=budget, transaction_id=expense_tx.id
@@ -182,6 +191,13 @@ class BudgetService:
                 generated_alerts.append(alert)
 
         return generated_alerts
+
+    def recalculate_period_budgets(self, user_id, month, year) -> None:
+        for budget in self.budget_repo.get_user_budgets(user_id, month, year):
+            budget.spent_amount = self.transaction_repo.get_monthly_expense_sum(
+                user_id=user_id, month=month, year=year, category_id=budget.category_id,
+            )
+            budget.save(update_fields=["spent_amount", "updated_at"])
 
     def evaluate_budget_thresholds(
         self, budget: MonthlyBudget, transaction_id: Optional[UUID | str] = None

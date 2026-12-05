@@ -57,7 +57,18 @@ class MonthlyBudget(BaseModel):
         db_table = "finance_monthly_budget"
         verbose_name = "Ngân sách tháng"
         verbose_name_plural = "Danh sách ngân sách tháng"
-        unique_together = ("user", "category", "month", "year")
+        constraints = [
+            models.UniqueConstraint(
+                fields=["user", "category", "month", "year"],
+                condition=models.Q(is_deleted=False, category__isnull=False),
+                name="unique_active_category_budget",
+            ),
+            models.UniqueConstraint(
+                fields=["user", "month", "year"],
+                condition=models.Q(is_deleted=False, category__isnull=True),
+                name="unique_active_overall_budget",
+            ),
+        ]
 
     @property
     def usage_percentage(self) -> float:

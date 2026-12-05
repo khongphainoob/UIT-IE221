@@ -8,7 +8,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
-from apps.finance.models import BudgetAlertLog, MonthlyBudget, RecurringBill
+from apps.finance.models import BudgetAlertLog, ExpenseTransaction, MonthlyBudget, RecurringBill
 
 
 @pytest.mark.django_db
@@ -25,6 +25,11 @@ class TestTransactionsAndBudgets:
             year=now.year,
             allocated_amount=Decimal("500000.00"),
             spent_amount=Decimal("380000.00"),
+        )
+        ExpenseTransaction.objects.create(
+            user=student_user, wallet=cash, category=food_category,
+            transaction_type=ExpenseTransaction.TransactionType.EXPENSE,
+            amount=Decimal("380000.00"), transaction_date=now,
         )
 
         payload = {

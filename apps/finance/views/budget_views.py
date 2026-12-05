@@ -3,15 +3,22 @@ Module 4 (budget_alert): MonthlyBudget (CRUD + Clone Previous Month),
 RecurringBill CRUD, and BudgetAlertLog APIViews.
 """
 from drf_spectacular.types import OpenApiTypes
-from drf_spectacular.utils import extend_schema
+from drf_spectacular.utils import OpenApiExample, OpenApiParameter, extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from rest_framework.exceptions import ValidationError
 from apps.finance.models import RecurringBill
 from apps.finance.serializers import (
     BudgetAlertLogSerializer,
     MonthlyBudgetSerializer,
     RecurringBillSerializer,
+)
+from apps.finance.serializers.budget_serializers import (
+    BudgetPeriodSerializer,
+    MonthlyBudgetListResponseSerializer,
+    MonthlyBudgetResponseSerializer,
+    MonthlyBudgetUpdateSerializer,
 )
 from apps.finance.services import BudgetService
 from core.exceptions import ResourceNotFoundException
@@ -25,31 +32,51 @@ class BudgetListCreateAPIView(APIView):
     budget_service = BudgetService()
 
     @extend_schema(
-        responses={200: MonthlyBudgetSerializer(many=True)},
+        parameters=[
+            OpenApiParameter("month", int, description="Tháng (1-12)"),
+            OpenApiParameter("year", int, description="Năm (2020-2100)"),
+            OpenApiParameter("category", OpenApiTypes.UUID, description="UUID danh mục chi"),
+        ],
+        responses={200: MonthlyBudgetListResponseSerializer},
         tags=["4. Budgets & Alerts"],
         summary="Danh sách hạn mức & tiến độ sử dụng ngân sách tháng",
     )
     def get(self, request):
-        month = request.query_params.get("month")
-        year = request.query_params.get("year")
+        period = BudgetPeriodSerializer(data=request.query_params)
+        period.is_valid(raise_exception=True)
         budgets = self.budget_service.list_user_budgets(
             user_id=request.user.id,
-            month=int(month) if month else None,
-            year=int(year) if year else None,
+            month=period.validated_data.get("month"),
+            year=period.validated_data.get("year"),
+            category_id=period.validated_data.get("category"),
         )
         serializer = MonthlyBudgetSerializer(budgets, many=True)
         return Response({"success": True, "data": serializer.data})
 
     @extend_schema(
         request=MonthlyBudgetSerializer,
-        responses={201: MonthlyBudgetSerializer},
+        responses={201: MonthlyBudgetResponseSerializer, 400: OpenApiTypes.OBJECT},
         tags=["4. Budgets & Alerts"],
-        summary="Thiết lập hoặc cập nhật ngân sách tháng",
+        summary="Tạo ngân sách tháng (báo lỗi nếu trùng)",
+        examples=[OpenApiExample("Tạo ngân sách danh mục", value={
+            "category": "00000000-0000-0000-0000-000000000001",
+            "month": 6, "year": 2026, "allocated_amount": "500000.00",
+            "alert_threshold_pct": 80,
+        }, request_only=True), OpenApiExample("Tạo ngân sách thành công", value={
+            "success": True, "data": {
+                "id": "00000000-0000-0000-0000-000000000002",
+                "category": "00000000-0000-0000-0000-000000000001",
+                "category_name": "Ăn uống", "month": 6, "year": 2026,
+                "allocated_amount": "500000.00", "spent_amount": "0.00",
+                "remaining_amount": "500000.00", "alert_threshold_pct": 80,
+                "usage_percentage": 0.0,
+            },
+        }, response_only=True, status_codes=["201"])],
     )
     def post(self, request):
-        serializer = MonthlyBudgetSerializer(data=request.data)
+        serializer = MonthlyBudgetSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
-        budget = self.budget_service.create_or_update_budget(
+        budget = self.budget_service.create_budget(
             user_id=request.user.id, validated_data=serializer.validated_data
         )
         return Response(
@@ -65,13 +92,15 @@ class BudgetDetailAPIView(APIView):
     budget_service = BudgetService()
 
     @extend_schema(
-        request=MonthlyBudgetSerializer,
-        responses={200: MonthlyBudgetSerializer},
+        request=MonthlyBudgetUpdateSerializer,
+        responses={200: MonthlyBudgetResponseSerializer},
         tags=["4. Budgets & Alerts"],
         summary="Điều chỉnh hạn mức ngân sách tháng",
     )
     def put(self, request, budget_id):
-        serializer = MonthlyBudgetSerializer(data=request.data, partial=True)
+        if set(request.data) - {"allocated_amount", "alert_threshold_pct"}:
+            raise ValidationError("Chỉ được cập nhật allocated_amount và alert_threshold_pct.")
+        serializer = MonthlyBudgetUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         budget = self.budget_service.update_budget_by_id(
             user_id=request.user.id,
@@ -99,18 +128,19 @@ class BudgetClonePreviousMonthAPIView(APIView):
     budget_service = BudgetService()
 
     @extend_schema(
-        request=OpenApiTypes.OBJECT,
-        responses={201: MonthlyBudgetSerializer(many=True)},
+        request=BudgetPeriodSerializer,
+        responses={201: MonthlyBudgetListResponseSerializer, 400: OpenApiTypes.OBJECT},
         tags=["4. Budgets & Alerts"],
         summary="Sao chép hạn mức ngân sách tháng trước sang tháng mới",
+        examples=[OpenApiExample("Sao chép sang tháng 1", value={"month": 1, "year": 2026}, request_only=True)],
     )
     def post(self, request):
-        month = request.data.get("month") if isinstance(request.data, dict) else None
-        year = request.data.get("year") if isinstance(request.data, dict) else None
+        period = BudgetPeriodSerializer(data=request.data)
+        period.is_valid(raise_exception=True)
         cloned = self.budget_service.clone_previous_month_budgets(
             user_id=request.user.id,
-            target_month=int(month) if month else None,
-            target_year=int(year) if year else None,
+            target_month=period.validated_data.get("month"),
+            target_year=period.validated_data.get("year"),
         )
         return Response(
             {"success": True, "data": MonthlyBudgetSerializer(cloned, many=True).data},
