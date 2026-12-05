@@ -36,8 +36,8 @@ class WalletRepository(BaseRepository[Wallet]):
             )
         return wallet
 
-    def get_total_balance(self, user_id: UUID | str) -> Decimal:
-        """Aggregate total balance across all active wallets of a student."""
+    def get_total_balance(self, *, user_id: UUID | str) -> Decimal:
+        """Aggregate total balance across all active wallets of a student (keyword-only `user_id`)."""
         result = self.get_user_wallets(user_id).aggregate(total=Sum("balance"))
         return result["total"] or Decimal("0.00")
 

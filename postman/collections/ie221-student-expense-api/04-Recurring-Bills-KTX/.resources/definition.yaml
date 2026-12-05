@@ -1,0 +1,4 @@
+$kind: collection
+name: 04-Recurring-Bills-KTX
+description: Quản lý hóa đơn định kỳ KTX (tiền phòng, 4G, điện nước) và kích hoạt thanh toán tự động.
+order: 4000

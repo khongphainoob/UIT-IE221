@@ -1,0 +1,17 @@
+$kind: http-request
+order: 4000
+method: GET
+url: '{{base_url}}/api/v1/analytics/spending-structure/?start_date=2025-01-01&end_date=2026-11-23'
+queryParams:
+- key: start_date
+  value: '2025-01-01'
+- key: end_date
+  value: '2026-11-23'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Khoảng thời gian > 366 ngày trả về HTTP 400 validation_error', function () {
+        pm.response.to.have.status(400);
+        pm.expect(pm.response.json().error_code).to.eql('validation_error');
+    });

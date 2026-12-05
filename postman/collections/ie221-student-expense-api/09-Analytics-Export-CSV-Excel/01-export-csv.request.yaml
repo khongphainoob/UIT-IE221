@@ -1,0 +1,21 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/analytics/export/?export_format=csv&reference_date={{reference_date}}'
+queryParams:
+- key: export_format
+  value: csv
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xuất báo cáo CSV trả về 200, đúng Content-Type và RFC 5987 Content-Disposition', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv');
+        const disp = pm.response.headers.get('Content-Disposition') || '';
+        pm.expect(disp).to.include('bao-cao-chi-tieu_');
+        pm.expect(disp).to.include('.csv');
+        pm.expect(disp).to.include("filename*=UTF-8''");
+    });

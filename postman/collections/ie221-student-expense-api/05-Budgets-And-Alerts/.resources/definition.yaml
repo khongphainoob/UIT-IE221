@@ -1,0 +1,4 @@
+$kind: collection
+name: 05-Budgets-And-Alerts
+description: Thiết lập ngân sách tháng, điều chỉnh, sao chép từ tháng trước, xem danh sách cảnh báo và đánh dấu đã đọc.
+order: 5000

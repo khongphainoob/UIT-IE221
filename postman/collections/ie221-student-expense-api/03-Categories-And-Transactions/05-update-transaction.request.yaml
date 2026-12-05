@@ -1,0 +1,23 @@
+$kind: http-request
+order: 5000
+method: PUT
+url: '{{base_url}}/api/v1/transactions/{{transaction_id}}/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": "40000.00",
+      "note": "Cơm trưa UIT + Trà đá (Updated)"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Cập nhật số tiền giao dịch đồng bộ ví thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(Number(body.data.amount)).to.eql(40000);
+    });

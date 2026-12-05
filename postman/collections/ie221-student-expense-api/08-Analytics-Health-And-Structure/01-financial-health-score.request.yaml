@@ -1,0 +1,20 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/analytics/financial-health/?reference_date={{reference_date}}'
+queryParams:
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Health Score nằm trong 0..100 kèm components breakdown & SavingStrategy (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const d = pm.response.json().data;
+        pm.expect(d.meta.engine).to.eql('financial_health_scorer');
+        pm.expect(d.financial_health_score).to.be.within(0, 100);
+        pm.expect(['SAFE', 'WARNING', 'HIGH_RISK_BROKE']).to.include(d.risk_level);
+        pm.expect(d.components.length).to.be.at.least(1);
+        pm.expect(d.saving_recommendation.strategy_mode).to.be.a('string').and.not.be.empty;
+    });

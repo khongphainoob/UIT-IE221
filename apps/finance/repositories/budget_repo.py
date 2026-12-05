@@ -2,9 +2,11 @@
 Budget & Alert Repository (Data Access Layer).
 Handles ORM queries for MonthlyBudget, ExpenseCategory, RecurringBill, and BudgetAlertLog.
 """
+from datetime import date
+from decimal import Decimal
 from typing import Optional
 from uuid import UUID
-from django.db.models import Q, QuerySet
+from django.db.models import Q, QuerySet, Sum
 from apps.finance.models import (
     BudgetAlertLog,
     ExpenseCategory,
@@ -113,4 +115,68 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
         return RecurringBill.objects.select_related("wallet", "category").filter(
             user_id=user_id, is_active=True, is_deleted=False
         )
+
+    def get_fixed_category_ids(self, *, user_id: UUID | str) -> frozenset[str]:
+        """Lấy tập ID danh mục gắn với `RecurringBill` đang hoạt động của riêng user."""
+        category_ids = (
+            RecurringBill.objects.filter(
+                user_id=user_id,
+                is_active=True,
+                is_deleted=False,
+                category_id__isnull=False,
+            )
+            .values_list("category_id", flat=True)
+            .distinct()
+        )
+        return frozenset(str(cid) for cid in category_ids)
+
+    def get_pending_fixed_bills_total(
+        self, *, user_id: UUID | str, reference_date: date
+    ) -> Decimal:
+        """Tính tổng tiền các hóa đơn định kỳ đang chờ (`PENDING`) có `due_day` từ hôm nay đến cuối tháng."""
+        agg = RecurringBill.objects.filter(
+            user_id=user_id,
+            is_active=True,
+            is_deleted=False,
+            status=RecurringBill.BillStatus.PENDING,
+            due_day__gte=reference_date.day,
+        ).aggregate(total=Sum("amount"))
+        return agg["total"] or Decimal("0.00")
+
+    def get_month_budget_limit(
+        self, *, user_id: UUID | str, month: int, year: int
+    ) -> Optional[Decimal]:
+        """Lấy hạn mức ngân sách tháng của user (ưu tiên ngân sách tổng `category=None`, trả `None` nếu chưa đặt)."""
+        base_qs = self.get_queryset().filter(user_id=user_id, month=month, year=year)
+        overall = base_qs.filter(category__isnull=True).first()
+        if overall is not None:
+            return overall.allocated_amount
+        agg = base_qs.aggregate(total=Sum("allocated_amount"))
+        return agg["total"]
+
+    def create_anomaly_alert_if_absent(
+        self,
+        *,
+        user_id: UUID | str,
+        transaction_id: UUID | str,
+        message: str,
+        budget_id: Optional[UUID | str] = None,
+    ) -> tuple[BudgetAlertLog, bool]:
+        """Tạo cảnh báo `ANOMALY` gắn `transaction_id` nếu chưa tồn tại (hỗ trợ idempotent scan)."""
+        existing = BudgetAlertLog.objects.filter(
+            user_id=user_id,
+            transaction_id=transaction_id,
+            alert_type=BudgetAlertLog.AlertType.ANOMALY,
+            is_deleted=False,
+        ).first()
+        if existing is not None:
+            return existing, False
+        created = self.create_alert(
+            user_id=user_id,
+            alert_type=BudgetAlertLog.AlertType.ANOMALY,
+            message=message,
+            budget_id=budget_id,
+            transaction_id=transaction_id,
+        )
+        return created, True
 

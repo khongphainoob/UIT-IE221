@@ -2,13 +2,17 @@
 Transaction Repository (Data Access Layer).
 Handles optimized queries with `select_related`, advanced filtering, and DataFrame extraction.
 """
-from datetime import datetime
+from datetime import date, datetime, time, tzinfo
 from decimal import Decimal
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Mapping, Optional
 from uuid import UUID
+from zoneinfo import ZoneInfo
 from django.db.models import Q, QuerySet, Sum
+from django.utils import timezone
 from apps.finance.models import ExpenseTransaction
 from core.repositories import BaseRepository
+
+_DEFAULT_TZ = ZoneInfo("Asia/Ho_Chi_Minh")
 
 
 class TransactionRepository(BaseRepository[ExpenseTransaction]):
@@ -59,12 +63,13 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
 
     def get_expense_records_for_analytics(
         self,
+        *,
         user_id: UUID | str,
         start_date: Optional[datetime] = None,
         end_date: Optional[datetime] = None,
     ) -> List[Dict[str, Any]]:
         """
-        Fetch flat dictionaries of EXPENSE transactions for Pandas Analytics Engines.
+        Fetch flat dictionaries of EXPENSE transactions for Pandas Analytics Engines (keyword-only `user_id`).
         """
         qs = self.get_user_transactions(
             user_id=user_id,
@@ -74,6 +79,60 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
         )
         return list(
             qs.values(
+                "id",
+                "amount",
+                "transaction_date",
+                "category_id",
+                "category__name",
+                "category__is_essential",
+                "wallet_id",
+                "wallet__name",
+                "note",
+                "is_anomaly",
+                "anomaly_score",
+            )
+        )
+
+    def get_expense_history(
+        self,
+        *,
+        user_id: UUID | str,
+        start: date | datetime | None = None,
+        end: date | datetime | None = None,
+        tz: tzinfo = _DEFAULT_TZ,
+    ) -> List[Dict[str, Any]]:
+        """Lấy lịch sử chi tiêu (`EXPENSE`) theo đúng `user_id` (keyword-only bắt buộc) và khoảng ngày.
+
+        Nếu `start`/`end` là `datetime.date`, tự quy đổi thành 00:00:00 đầu ngày `start`
+        tới 23:59:59.999999 cuối ngày `end` theo múi giờ `tz` để không bỏ sót giao dịch trong ngày cuối.
+        """
+        start_dt: Optional[datetime]
+        if isinstance(start, date) and not isinstance(start, datetime):
+            start_dt = datetime.combine(start, time.min, tzinfo=tz)
+        else:
+            start_dt = start
+
+        end_dt: Optional[datetime]
+        if isinstance(end, date) and not isinstance(end, datetime):
+            end_dt = datetime.combine(end, time.max, tzinfo=tz)
+        else:
+            end_dt = end
+
+        qs = (
+            self.get_queryset()
+            .select_related("wallet", "category")
+            .filter(
+                user_id=user_id,
+                transaction_type=ExpenseTransaction.TransactionType.EXPENSE,
+            )
+        )
+        if start_dt is not None:
+            qs = qs.filter(transaction_date__gte=start_dt)
+        if end_dt is not None:
+            qs = qs.filter(transaction_date__lte=end_dt)
+
+        return list(
+            qs.order_by("transaction_date", "id").values(
                 "id",
                 "amount",
                 "transaction_date",
@@ -106,3 +165,53 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
             qs = qs.filter(category_id=category_id)
         result = qs.aggregate(total=Sum("amount"))
         return result["total"] or Decimal("0.00")
+
+    def get_monthly_income_sum(
+        self,
+        *,
+        user_id: UUID | str,
+        month: int,
+        year: int,
+        end_date: date | None = None,
+        tz: tzinfo = _DEFAULT_TZ,
+    ) -> Decimal:
+        """Tổng thu nhập (`INCOME`) từ đầu tháng tới `end_date` của đúng `user_id` (keyword-only)."""
+        start_dt = datetime(year, month, 1, 0, 0, 0, tzinfo=tz)
+        qs = self.get_queryset().filter(
+            user_id=user_id,
+            transaction_type=ExpenseTransaction.TransactionType.INCOME,
+            transaction_date__gte=start_dt,
+        )
+        if end_date is not None:
+            end_dt = datetime.combine(end_date, time.max, tzinfo=tz)
+            qs = qs.filter(transaction_date__lte=end_dt)
+        else:
+            qs = qs.filter(transaction_date__month=month, transaction_date__year=year)
+        result = qs.aggregate(total=Sum("amount"))
+        return result["total"] or Decimal("0.00")
+
+    def bulk_update_anomaly_flags(
+        self,
+        *,
+        user_id: UUID | str,
+        score_by_tx_id: Mapping[str, float],
+    ) -> int:
+        """Cập nhật hàng loạt `is_anomaly=True` + `anomaly_score` và tự gán `updated_at` (Q8.4)."""
+        if not score_by_tx_id:
+            return 0
+        txs = list(
+            self.get_queryset()
+            .select_for_update()
+            .filter(user_id=user_id, id__in=list(score_by_tx_id.keys()))
+        )
+        now = timezone.now()
+        for tx in txs:
+            tx.is_anomaly = True
+            tx.anomaly_score = float(score_by_tx_id[str(tx.id)])
+            tx.updated_at = now
+        if txs:
+            # bulk_update bỏ qua save()/auto_now nên phải đưa updated_at vào danh sách fields.
+            ExpenseTransaction.objects.bulk_update(
+                txs, ["is_anomaly", "anomaly_score", "updated_at"]
+            )
+        return len(txs)

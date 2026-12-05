@@ -1,0 +1,51 @@
+$kind: http-request
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/budgets/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "category": "{{temp_budget_cat_id}}",
+      "month": 6,
+      "year": 2026,
+      "allocated_amount": "2000000.00",
+      "alert_threshold_pct": 80
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+    pm.sendRequest({
+        url: baseUrl + '/api/v1/categories/',
+        method: 'POST',
+        header: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer ' + pm.environment.get('access_token')
+        },
+        body: {
+            mode: 'raw',
+            raw: JSON.stringify({
+                name: 'Ngân sách Tạm ' + Date.now(),
+                category_type: 'EXPENSE',
+                is_essential: true
+            })
+        }
+    }, function (err, res) {
+        if (!err && res && res.code === 201) {
+            pm.environment.set('temp_budget_cat_id', res.json().data.id);
+        }
+    });
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Tạo ngân sách tháng thành công (201 Created)', function () {
+        pm.response.to.have.status(201);
+        const body = pm.response.json();
+        pm.environment.set('temp_budget_id', body.data.id);
+        pm.expect(Number(body.data.allocated_amount)).to.eql(2000000);
+    });

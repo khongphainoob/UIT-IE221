@@ -1,0 +1,21 @@
+$kind: http-request
+order: 3000
+method: PUT
+url: '{{base_url}}/api/v1/budgets/{{temp_budget_id}}/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "allocated_amount": "2200000.00"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Điều chỉnh hạn mức ngân sách thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        pm.expect(Number(pm.response.json().data.allocated_amount)).to.eql(2200000);
+    });

@@ -1,0 +1,4 @@
+$kind: collection
+name: 07-Analytics-Anomalies-And-Scan
+description: Module 5 — Phát hiện bất thường chỉ đọc (Modified Z + IQR) và quét gắn cờ idempotent 2 lần liên tiếp.
+order: 7000

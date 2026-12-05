@@ -1,0 +1,20 @@
+$kind: http-request
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/analytics/spending-structure/?reference_date={{reference_date}}'
+queryParams:
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Spending Structure dùng Pandas groupby + pivot_table (không gọi ML)', function () {
+        pm.response.to.have.status(200);
+        const d = pm.response.json().data;
+        pm.expect(d.status).to.eql('OK');
+        pm.expect(d.meta.method).to.eql('pandas_groupby_pivot');
+        pm.expect(d.summary.total_spent).to.be.above(0);
+        pm.expect(d.by_category.length).to.be.at.least(1);
+        pm.expect(d.by_week.length).to.be.at.least(1);
+    });

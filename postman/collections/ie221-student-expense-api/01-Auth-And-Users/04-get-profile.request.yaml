@@ -1,0 +1,15 @@
+$kind: http-request
+order: 4000
+method: GET
+url: '{{base_url}}/api/v1/users/me/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Lấy hồ sơ cá nhân thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.email).to.eql(pm.variables.get('student_email'));
+        pm.environment.set('main_user_id', body.data.id);
+    });

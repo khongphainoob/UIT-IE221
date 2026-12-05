@@ -1,0 +1,13 @@
+$kind: http-request
+order: 3000
+method: GET
+url: '{{base_url}}/api/v1/wallets/{{temp_wallet_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xem chi tiết ví thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data.id).to.eql(pm.environment.get('temp_wallet_id'));
+    });

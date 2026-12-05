@@ -1,0 +1,11 @@
+$kind: http-request
+order: 4000
+method: DELETE
+url: '{{base_url}}/api/v1/transactions/{{paid_bill_tx_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Hoàn tiền ví từ giao dịch hóa đơn tạm (200 OK)', function () {
+        pm.response.to.have.status(200);
+    });

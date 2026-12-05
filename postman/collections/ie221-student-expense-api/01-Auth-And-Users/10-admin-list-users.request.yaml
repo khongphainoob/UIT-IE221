@@ -1,0 +1,20 @@
+$kind: http-request
+order: 10000
+method: GET
+url: '{{base_url}}/api/v1/admin/users/'
+auth:
+  type: bearer
+  credentials:
+  - key: token
+    value: '{{admin_access_token}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Admin xem danh sách và thống kê toàn hệ thống (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.system_statistics.total_students).to.be.at.least(6);
+        pm.expect(body.data.users).to.be.an('array');
+    });

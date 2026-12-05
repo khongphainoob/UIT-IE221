@@ -1,0 +1,21 @@
+$kind: http-request
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/analytics/export/?export_format=xlsx&reference_date={{reference_date}}'
+queryParams:
+- key: export_format
+  value: xlsx
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xuất báo cáo Excel trả về 200, đúng MIME spreadsheetml và RFC 5987', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.headers.get('Content-Type')).to.include('spreadsheetml.sheet');
+        const disp = pm.response.headers.get('Content-Disposition') || '';
+        pm.expect(disp).to.include('bao-cao-chi-tieu_');
+        pm.expect(disp).to.include('.xlsx');
+        pm.expect(disp).to.include("filename*=UTF-8''");
+    });

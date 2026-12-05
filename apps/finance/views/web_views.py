@@ -1,19 +1,21 @@
-"""
-Hybrid MVT Presentation Layer (`web_views.py`):
+"""Hybrid MVT Presentation Layer (`web_views.py`):
 Renders `templates/finance/dashboard.html` with Chart.js visualizations
-for Student Expense Burn-Rate & Anomaly Analytics.
+for Student Expense Burn-Rate, Anomaly Detection & Financial Health Analytics.
 """
+from datetime import date
+
 from django.views.generic import TemplateView
-from apps.finance.engines import AnomalyDetectionEngine, BurnRateAnalyzer, RiskClassifier
+
 from apps.finance.models import UserAccount
-from apps.finance.repositories import TransactionRepository, WalletRepository
+from apps.finance.repositories import WalletRepository
+from apps.finance.services import AnalyticsService
 
 
 class StudentDashboardTemplateView(TemplateView):
-    """
-    [V - VIEW / T - TEMPLATE HTML] Render trang Web Dashboard trực quan (Chart.js)
-    minh họa chuẩn mô hình Hybrid MVT của Django cho buổi bảo vệ Đồ án IE221.
-    Hỗ trợ chọn sinh viên qua query `?student=24520001` (mặc định ưu tiên 24520001@gm.uit.edu.vn).
+    """[V - VIEW / T - TEMPLATE HTML] Render trang Web Dashboard trực quan (Chart.js).
+
+    Hỗ trợ chọn sinh viên qua query `?student=24520001` (mặc định ưu tiên
+    `24520001@gm.uit.edu.vn`) và tùy chọn `?reference_date=YYYY-MM-DD` để tái lập demo.
     """
 
     template_name = "finance/dashboard.html"
@@ -21,6 +23,14 @@ class StudentDashboardTemplateView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         requested_code = self.request.GET.get("student", "").strip()
+        ref_raw = self.request.GET.get("reference_date", "").strip()
+        ref_date: date | None = None
+        if ref_raw:
+            try:
+                ref_date = date.fromisoformat(ref_raw)
+            except ValueError:
+                ref_date = None
+
         student = None
         if requested_code:
             student = (
@@ -40,21 +50,20 @@ class StudentDashboardTemplateView(TemplateView):
             return context
 
         wallet_repo = WalletRepository()
-        tx_repo = TransactionRepository()
-        total_balance = wallet_repo.get_total_balance(user_id=student.id)
-        expense_records = tx_repo.get_expense_records_for_analytics(user_id=student.id)
+        analytics_service = AnalyticsService(wallet_repo=wallet_repo)
 
-        burn_report = BurnRateAnalyzer(
-            raw_transactions=expense_records, current_balance=total_balance
-        ).run_inference()
-        anomaly_report = AnomalyDetectionEngine(
-            raw_transactions=expense_records
-        ).run_inference()
-        health_report = RiskClassifier(
-            raw_transactions=expense_records,
-            current_balance=total_balance,
-            monthly_budget_limit=student.monthly_income_limit,
-        ).run_inference()
+        burn_report = analytics_service.forecast_burn_rate(
+            user_id=student.id, reference_date=ref_date
+        ).to_dict()
+        anomaly_report = analytics_service.detect_anomalies(
+            user_id=student.id, reference_date=ref_date
+        ).to_dict()
+        health_report = analytics_service.financial_health(
+            user_id=student.id, reference_date=ref_date
+        ).to_dict()
+        structure_report = analytics_service.spending_structure(
+            user_id=student.id, reference_date=ref_date
+        )
 
         context.update(
             {
@@ -64,6 +73,7 @@ class StudentDashboardTemplateView(TemplateView):
                 "burn_report": burn_report,
                 "anomaly_report": anomaly_report,
                 "health_report": health_report,
+                "structure_report": structure_report,
             }
         )
         return context

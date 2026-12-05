@@ -1,0 +1,4 @@
+$kind: collection
+name: 02-Wallets-And-Transfer
+description: CRUD Ví tiền, chuyển tiền nội bộ nguyên tử (@transaction.atomic) và test số dư không đủ.
+order: 2000

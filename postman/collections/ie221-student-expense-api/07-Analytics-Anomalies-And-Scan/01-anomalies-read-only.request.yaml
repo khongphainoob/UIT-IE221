@@ -1,0 +1,21 @@
+$kind: http-request
+order: 1000
+method: GET
+url: '{{base_url}}/api/v1/analytics/anomalies/?reference_date={{reference_date}}'
+queryParams:
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('GET /analytics/anomalies/ trả về báo cáo bất thường kèm reason (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const d = pm.response.json().data;
+        pm.expect(d.status).to.eql('OK');
+        pm.expect(d.meta.engine).to.eql('spending_anomaly_detector');
+        pm.expect(d.meta.method).to.eql('robust_z+iqr');
+        pm.expect(d.anomaly_count).to.be.at.least(1);
+        pm.expect(d.anomalies[0].reason).to.be.a('string').and.not.be.empty;
+        pm.environment.set('main_total_analyzed', String(d.total_analyzed));
+    });

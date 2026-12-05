@@ -1,0 +1,63 @@
+$kind: http-request
+order: 2000
+method: GET
+url: '{{base_url}}/api/v1/analytics/burn-rate/?user_id={{other_user_id}}&reference_date={{reference_date}}'
+queryParams:
+- key: user_id
+  value: '{{other_user_id}}'
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    const baseUrl = pm.variables.get('base_url') || 'http://127.0.0.1:8000';
+    if (!pm.environment.get('main_current_balance')) {
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/analytics/burn-rate/?reference_date=' + pm.environment.get('reference_date'),
+            method: 'GET',
+            header: { 'Authorization': 'Bearer ' + pm.environment.get('access_token') }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                pm.environment.set('main_current_balance', String(res.json().data.current_balance));
+            }
+        });
+    }
+    if (!pm.environment.get('other_user_id')) {
+        pm.sendRequest({
+            url: baseUrl + '/api/v1/auth/login/',
+            method: 'POST',
+            header: { 'Content-Type': 'application/json' },
+            body: {
+                mode: 'raw',
+                raw: JSON.stringify({
+                    email: pm.variables.get('other_student_email') || '24520004@gm.uit.edu.vn',
+                    password: pm.variables.get('student_password') || 'Student@123'
+                })
+            }
+        }, function (err, res) {
+            if (!err && res && res.code === 200) {
+                const otherToken = res.json().access;
+                pm.sendRequest({
+                    url: baseUrl + '/api/v1/users/me/',
+                    method: 'GET',
+                    header: { 'Authorization': 'Bearer ' + otherToken }
+                }, function (err2, res2) {
+                    if (!err2 && res2 && res2.code === 200) {
+                        pm.environment.set('other_user_id', res2.json().data.id);
+                    }
+                });
+            }
+        });
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Chống IDOR: Truyền ?user_id của SV khác vẫn chỉ trả dữ liệu của chính JWT hiện tại', function () {
+        pm.response.to.have.status(200);
+        const d = pm.response.json().data;
+        const expectedBalance = Number(pm.environment.get('main_current_balance'));
+        pm.expect(d.current_balance).to.eql(expectedBalance);
+        // Số dư của 24520004 là 980000 -> tuyệt đối không bao giờ lọt vào response của 24520001
+        pm.expect(d.current_balance).to.not.eql(980000);
+    });

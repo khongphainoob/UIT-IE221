@@ -1,0 +1,19 @@
+$kind: http-request
+order: 7000
+method: GET
+url: '{{base_url}}/api/v1/users/me/'
+auth:
+  type: bearer
+  credentials:
+  - key: token
+    value: '{{other_access_token}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Lưu UUID của SV thứ 2 (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data.email).to.eql(pm.variables.get('other_student_email'));
+        pm.environment.set('other_user_id', body.data.id);
+    });

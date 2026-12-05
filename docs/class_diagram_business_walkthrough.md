@@ -17,7 +17,7 @@ Trên cả 4 trang sơ đồ lớp, bạn chỉ cần nhớ đúng **4 loại m�
 | **`──────▷`**<br>*(Nét liền, tam giác rỗng)* | **Kế thừa** (*Generalization / is-a*) | `class Con(Cha):` — Lớp con thừa hưởng thuộc tính và hàm của lớp cha. | • 7 Models kế thừa `BaseModel`<br>• 3 Repositories kế thừa `BaseRepository<T>`<br>• 3 ML Engines kế thừa `BaseFinancialAnalyzer` |
 | **`◆──────>`**<br>*(Nét liền, hình thoi **đặc**)* | **Hợp thành chặt** (*Composition / CASCADE*) | Mối quan hệ sống còn: Xóa lớp cha thì dữ liệu lớp con gắn theo cũng bị xóa (`on_delete=CASCADE`). | • `UserAccount ◆──> Wallet` (Xóa User thì Ví mất)<br>• `Wallet ◆──> ExpenseTransaction` |
 | **`◇──────>`**<br>*(Nét liền, hình thoi **rỗng**)* | **Kết tập lỏng** (*Aggregation / has-a / SET_NULL*) | Lớp A giữ đối tượng lớp B làm thuộc tính (hoặc `on_delete=SET_NULL`, xóa danh mục thì giao dịch vẫn còn). | • `TransactionService ◇──> WalletRepository`<br>• `ExpenseCategory ◇──> ExpenseTransaction` |
-| **`- - - ->`**<br>*(Nét đứt, mũi tên mở)* | **Phụ thuộc tạm thời** (*Dependency / uses-a*) | Lớp A chỉ gọi/khởi tạo tạm lớp B bên trong 1 phương thức rồi thôi (không giữ làm thuộc tính). | • `APIView - - -> Serializer` (`is_valid()`)<br>• `BurnRateAnalyzer - - -> MLModelRegistry` (`get_instance()`) |
+| **`- - - ->`**<br>*(Nét đứt, mũi tên mở)* | **Phụ thuộc tạm thời** (*Dependency / uses-a*) | Lớp A chỉ gọi/khởi tạo tạm lớp B bên trong 1 phương thức rồi thôi (không giữ làm thuộc tính). | • `APIView - - -> Serializer` (`is_valid()`)<br>• `AnalyticsService - - -> BurnRateForecaster` (`analyze()`) |
 
 **Ký hiệu thuộc tính**: **`+`** Public (ai cũng gọi được) | **`#`** Protected (lớp con dùng chung) | **`-`** Private (đóng gói nội bộ như `_daily_burn_rate`, `- is_deleted`).
 
@@ -60,21 +60,24 @@ Trên cả 4 trang sơ đồ lớp, bạn chỉ cần nhớ đúng **4 loại m�
 
 ---
 
-### Trang 03: `03 - Module Ăn Điểm OOP & Design Patterns (ML Serving & Export)`
+### Trang 03: `03 - Module Ăn Điểm OOP & Design Patterns (Analytics Engine & Export)`
 
 ![Trang 03 - OOP & Design Patterns](diagrams/class_03_oop_design_patterns.png)
 
-**Nội dung**: Tách làm **2 cụm rõ rệt**, thể hiện trọn vẹn 4 tính chất OOP và 3 Design Patterns:
-- **Cụm 1 (Bên trái) — ML & Deep Learning Serving Engine**:
-  - `AnalyticsAPIViews` gọi `run_inference()` trên lớp cha trừu tượng *`BaseFinancialAnalyzer`* (**Template Method Pattern**: luôn chạy `preprocess()` chuyển Pandas DataFrame rồi chạy `execute_analysis()`).
-  - 3 Engine con kế thừa **`──▷`** từ *`BaseFinancialAnalyzer`*:
-    1. `BurnRateAnalyzer`: Dự báo tốc độ tiêu tiền & ngày cạn ví (`HuberRegressor`).
-    2. `AnomalyDetectionEngine`: Phát hiện khoản chi đột biến (`IsolationForest` + Z-Score + IQR).
-    3. `RiskClassifier`: Phân loại rủi ro vỡ ngân sách (`RandomForestClassifier` + `MLPClassifier` 2 tầng ẩn) & chấm điểm sức khỏe tài chính (0–100).
-  - **Singleton Pattern (`MLModelRegistry`)**: Cả 3 Engine đều gọi `MLModelRegistry.get_instance().get_model(...)` để **chỉ nạp (load-only)** các file trọng số đã đóng gói sẵn từ `artifacts/*.joblib` (`burn_rate_huber.joblib`, `anomaly_iforest.joblib`, `risk_rf_classifier.joblib`, `deep_mlp_risk.joblib`) lên RAM đúng 1 lần duy nhất.
-  - **Strategy Pattern (`SavingStrategy`)**: `RiskClassifier` ủy quyền đa hình cho `SavingStrategy` để chọn `BalancedEarlyMonthStrategy` (quy tắc 50/30/20 khi an toàn) hoặc `EmergencyEndOfMonthStrategy` (cắt giảm 75% chi tiêu không thiết yếu khi sắp cạn ví).
+> **Lưu ý đồng bộ W4.04**: Sau nâng cấp Module 5 (Pha 1–4), chi tiết các lớp/phương thức cập nhật trên Trang 03 được đặc tả đầy đủ tại [`class_diagram_m5_changes.md`](class_diagram_m5_changes.md) (kèm sơ đồ Mermaid khớp 1:1 với code hiện tại).
+
+**Nội dung**: Tách làm **2 cụm rõ rệt**, thể hiện trọn vẹn 4 tính chất OOP, Template Method và Strategy Pattern (100% Python thuần, độc lập Django/HTTP):
+- **Cụm 1 (Bên trái) — Analytics Engine & Orchestration (`AnalyticsService`)**:
+  - 6 API chuẩn trong `AnalyticsAPIViews` ủy quyền toàn bộ xuống **`AnalyticsService`** (DI nhận `TransactionRepository`, `WalletRepository`, `BudgetRepository` với `user_id` keyword-only).
+  - Lớp cha trừu tượng **`BaseFinancialAnalyzer<TResult>`** áp dụng **Template Method Pattern** (`@final analyze(records)`) cố định thứ tự `validate_transactions → preprocess → has_enough_data → insufficient_result / compute`, trả về các dataclass bất biến kế thừa `AnalysisResult` (`◆──> EngineMeta`).
+  - 3 Engine con kế thừa **`──▷`** từ *`BaseFinancialAnalyzer<TResult>`*:
+    1. **`BurnRateForecaster`**: Tách chi cố định từ `RecurringBill`, lấp đầy ngày 0đ theo múi giờ Việt Nam và fit trực tiếp `HuberRegressor` trên chuỗi chi biến đổi theo ngày (đối chiếu 4 phương pháp qua backtest 23/7 ngày).
+    2. **`SpendingAnomalyDetector`**: Thống kê kháng nhiễu theo nhóm danh mục (Modified Z-Score `M >= 3.5` kết hợp rào trên IQR và ngưỡng sàn `100.000đ`, có luật dự phòng `MAD = 0`), hỗ trợ cả `evaluate_candidate()` real-time và `scan_anomalies()` idempotent.
+    3. **`FinancialHealthScorer`**: Chấm điểm sức khỏe tài chính (0–100) trên riêng tháng của `reference_date` từ 5 thành phần minh bạch (`30/30/20/10/10`), nhận `days_until_exhaustion` từ `AnalyticsService` (không lồng engine).
+  - **Strategy Pattern (`SavingStrategy`)**: `FinancialHealthScorer` ủy quyền đa hình cho `SavingStrategy` để chọn `BalancedEarlyMonthStrategy` (quy tắc 50/30/20 khi `SAFE`) hoặc `EmergencyEndOfMonthStrategy` (siết trần chi tiêu xuống `75%` khi `WARNING`/`HIGH_RISK_BROKE`).
+  - **`ModelRegistry` / `MLModelRegistry` (Singleton tùy chọn — D3)**: Đã tách hoàn toàn khỏi `django.conf.settings`, sẵn sàng nạp artifact thật ở Pha 6 (không còn nối hình thức vào 3 engine mặc định sau khi loại bỏ các artifact giả lập ở D1–D2).
 - **Cụm 2 (Bên phải) — Xuất Báo Cáo Đa Hình (`BaseReportExporter`)**:
-  - `ReportExportAPIView` chọn Strategy dựa trên tham số `?export_format=csv|xlsx` và gọi chung 1 hàm `generate()` trên `CSVReportExporter` hoặc `ExcelReportExporter`.
+  - `ReportExportAPIView` gọi `AnalyticsService.build_export()`, chọn Strategy dựa trên `?export_format=csv|xlsx` (`CSVReportExporter` mã hóa `utf-8-sig` BOM hoặc `ExcelReportExporter` xuất 2 sheet `GiaoDich` & `TongHop`), mọi ô chữ đều qua `sanitize_spreadsheet_cell()` chống CSV/Excel injection.
 
 ---
 
@@ -118,7 +121,7 @@ Trên cả 4 trang sơ đồ lớp, bạn chỉ cần nhớ đúng **4 loại m�
 2. **Phân hệ 2 — Quản lý Ví & Danh mục Thu Chi** (`FR-05`..`FR-08` / 6 APIs): CRUD & xóa mềm Ví tiền, chuyển tiền nội bộ nguyên tử `@transaction.atomic`, phân loại Danh mục Thiết yếu.
 3. **Phân hệ 3 — Giao dịch & Hóa đơn Định kỳ KTX** (`FR-09`..`FR-13` / 9 APIs): Ghi/sửa/xóa hoàn tiền giao dịch + chấm điểm bất thường, lọc đa tiêu chí, thanh toán tự động hóa đơn KTX.
 4. **Phân hệ 4 — Ngân sách & Cảnh báo Tự động** (`FR-14`..`FR-17` / 5 APIs): Thiết lập/sao chép ngân sách tháng, cảnh báo ngưỡng 80% / 100%, đánh dấu đã đọc cảnh báo.
-5. **Phân hệ 5 — Dự báo Học máy & Xuất Báo cáo** (`FR-18`..`FR-22` / 5 APIs): Dự báo Burn-rate (`HuberRegressor`), quét Anomaly (`IsolationForest` + Z-Score), chấm điểm Sức khỏe Tài chính (`RandomForest` + `Deep MLP`), thống kê Dashboard và xuất CSV/Excel.
+5. **Phân hệ 5 — Phân tích Dự báo & Xuất Báo cáo** (`FR-18`..`FR-22` / 6 APIs): Dự báo Burn-rate (`BurnRateForecaster` — Huber trên chuỗi ngày), phát hiện & quét Anomaly (`SpendingAnomalyDetector` — Robust Z + IQR), chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer` + `SavingStrategy`), thống kê cơ cấu chi tiêu (`groupby`/`pivot_table`) và xuất CSV/Excel an toàn.
 
 ### Trang 02: Sơ đồ Use Case Tổng quan (`STUDENT` & `ADMIN`)
 

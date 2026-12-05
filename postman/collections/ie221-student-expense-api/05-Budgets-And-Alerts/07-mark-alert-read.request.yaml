@@ -1,0 +1,21 @@
+$kind: http-request
+order: 7000
+method: PATCH
+url: '{{base_url}}/api/v1/alerts/{{alert_id}}/read/'
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    if (!pm.environment.get('alert_id')) {
+        console.log('Chưa có alert_id (06-list-alerts trả về rỗng) -> bỏ qua request này.');
+        pm.execution.skipRequest();
+    }
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Đánh dấu cảnh báo của chính mình đã đọc (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.data.id).to.eql(pm.environment.get('alert_id'));
+        pm.expect(body.data.is_read).to.eql(true);
+    });

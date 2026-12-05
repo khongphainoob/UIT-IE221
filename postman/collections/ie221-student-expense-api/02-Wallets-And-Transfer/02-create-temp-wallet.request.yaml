@@ -1,0 +1,25 @@
+$kind: http-request
+order: 2000
+method: POST
+url: '{{base_url}}/api/v1/wallets/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "Ví Tạm Kiểm Thử Postman",
+      "wallet_type": "OTHER",
+      "balance": "100000.00"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Tạo ví tạm thành công (201 Created)', function () {
+        pm.response.to.have.status(201);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.environment.set('temp_wallet_id', body.data.id);
+    });

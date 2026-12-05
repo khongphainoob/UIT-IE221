@@ -1,0 +1,40 @@
+$kind: http-request
+order: 1000
+method: POST
+url: '{{base_url}}/api/v1/auth/register/'
+auth:
+  type: noauth
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "{{reg_email}}",
+      "student_code": "{{reg_student_code}}",
+      "full_name": "Sinh Viên Test Postman",
+      "password": "Student@123",
+      "monthly_income_limit": "4500000.00",
+      "dorm_area": "KTX Khu B - ĐHQG TP.HCM"
+    }
+scripts:
+- type: beforeRequest
+  language: text/javascript
+  code: |-
+    const suffix = String(Math.floor(1000 + Math.random() * 9000)) + String(Date.now()).slice(-3);
+    const code = '2459' + suffix.slice(0, 4);
+    pm.environment.set('reg_student_code', code);
+    pm.environment.set('reg_email', code + '@gm.uit.edu.vn');
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Đăng ký tài khoản UIT trả về 201 Created', function () {
+        pm.response.to.have.status(201);
+    });
+    pm.test('Email và role STUDENT hợp lệ', function () {
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.role).to.eql('STUDENT');
+        pm.expect(body.data.email).to.eql(pm.environment.get('reg_email'));
+    });

@@ -1,0 +1,4 @@
+$kind: collection
+name: 10-Security-And-Edge-Cases
+description: Kiểm thử bảo mật Auth 401, chống IDOR (?user_id=SV khác), validate khoảng ngày (>366 ngày, start>end) và route deprecated.
+order: 10000

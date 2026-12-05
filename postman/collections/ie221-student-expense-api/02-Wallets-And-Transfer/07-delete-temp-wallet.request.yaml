@@ -1,0 +1,12 @@
+$kind: http-request
+order: 7000
+method: DELETE
+url: '{{base_url}}/api/v1/wallets/{{temp_wallet_id}}/'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Xóa mềm ví tạm dọn dẹp sạch (200 OK)', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().success).to.eql(true);
+    });

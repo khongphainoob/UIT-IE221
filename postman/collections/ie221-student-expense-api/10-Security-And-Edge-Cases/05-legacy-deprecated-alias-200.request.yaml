@@ -1,0 +1,15 @@
+$kind: http-request
+order: 5000
+method: GET
+url: '{{base_url}}/api/v1/analytics/burn-rate-forecast/?reference_date={{reference_date}}'
+queryParams:
+- key: reference_date
+  value: '{{reference_date}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Route alias cũ vẫn hoạt động tương thích ngược (200 OK)', function () {
+        pm.response.to.have.status(200);
+        pm.expect(pm.response.json().data.meta.engine).to.eql('burn_rate_forecaster');
+    });
