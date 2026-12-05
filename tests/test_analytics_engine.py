@@ -1,7 +1,7 @@
 """
 Tests for Module 5 (analytics_engine):
 BurnRateForecaster, SpendingAnomalyDetector (Batch + Idempotent Scan),
-MLModelRegistry (pure-Python path), FinancialHealthScorer + SavingStrategy,
+FinancialHealthScorer + SavingStrategy,
 and Report Export (CSV / Excel Strategy Pattern).
 """
 from decimal import Decimal
@@ -9,10 +9,7 @@ import pytest
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
-from apps.finance.engines import (
-    MLModelRegistry,
-    SpendingAnomalyDetector,
-)
+from apps.finance.engines import SpendingAnomalyDetector
 from apps.finance.engines.contracts import VN_TZ
 from apps.finance.models import BudgetAlertLog, ExpenseTransaction
 from apps.finance.services import AnalyticsService
@@ -113,13 +110,6 @@ class TestAnalyticsEngines:
         # Kiểm chứng gọi trực tiếp AnalyticsService().scan_anomalies cũng idempotent tương tự.
         _, extra_ids = AnalyticsService().scan_anomalies(user_id=student_user.id)
         assert extra_ids == []
-
-    def test_ml_model_registry_singleton_pattern(self):
-        reg1 = MLModelRegistry.get_instance()
-        reg2 = MLModelRegistry()
-        assert reg1 is reg2
-        rf_model = reg1.get_model("risk_rf_classifier")
-        assert rf_model is not None
 
     def test_financial_health_score_and_risk_classifier_endpoint(
         self, auth_client, historical_transactions

@@ -10,7 +10,7 @@ from datetime import date, datetime
 from decimal import Decimal, ROUND_HALF_UP
 from enum import Enum
 from types import MappingProxyType
-from typing import Any, Final, Mapping, Protocol, runtime_checkable
+from typing import Any, Final, Mapping
 from zoneinfo import ZoneInfo
 
 # Múi giờ mặc định của ứng dụng được truyền tường minh qua constructor thay vì đọc settings.
@@ -35,21 +35,6 @@ class AnalysisStatus(str, Enum):
     INSUFFICIENT_DATA = "INSUFFICIENT_DATA"
     ZERO_BURN = "ZERO_BURN"
     NON_POSITIVE_BALANCE = "NON_POSITIVE_BALANCE"
-
-
-@runtime_checkable
-class ModelProvider(Protocol):
-    """Giao diện trừu tượng (Protocol) cung cấp mô hình ML đã lưu trên đĩa.
-
-    Vì sao dùng `typing.Protocol`:
-        Engine chỉ phụ thuộc vào hành vi `get_model(model_name)` thay vì phụ thuộc cứng
-        vào lớp `ModelRegistry` cụ thể. Khi viết unit test, có thể truyền vào một
-        `FakeModelProvider` nhẹ mà không cần đọc file `.joblib` thật hay đụng Django.
-    """
-
-    def get_model(self, model_name: str) -> Any:
-        """Trả về mô hình ứng với `model_name`."""
-        ...
 
 
 def _serialize_contract_value(value: Any) -> Any:

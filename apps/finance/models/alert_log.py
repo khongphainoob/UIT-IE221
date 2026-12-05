@@ -11,7 +11,7 @@ class BudgetAlertLog(BaseModel):
     Bảng 7: BudgetAlertLog - Nhật ký cảnh báo & Dự báo rủi ro tài chính:
     - WARNING_80: Chạm ngưỡng cảnh báo (mặc định 80% ngân sách)
     - CRITICAL / EXCEEDED: Vượt 100% hạn mức ngân sách
-    - ANOMALY: Giao dịch chi tiêu bất thường (IsolationForest / Z-Score / IQR)
+    - ANOMALY: Giao dịch chi tiêu bất thường (Robust Z-Score + IQR theo danh mục)
     - BURN_RATE / BURN_RATE_RISK: Tốc độ đốt tiền nguy cơ cạn ví trước cuối tháng
     """
 

@@ -15,7 +15,6 @@ from rest_framework import status
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
-from apps.finance.engines import MLModelRegistry, ModelRegistry
 from apps.finance.engines.contracts import VN_TZ
 from apps.finance.models import (
     ExpenseCategory,
@@ -223,17 +222,10 @@ class TestAnalyticsRestAPIs:
         assert api_client.get(reverse("analytics-spending-structure")).status_code == status.HTTP_401_UNAUTHORIZED
         assert api_client.get(reverse("analytics-export")).status_code == status.HTTP_401_UNAUTHORIZED
 
-    def test_spending_structure_no_ml_models_loaded(
-        self, auth_client, historical_transactions, monkeypatch
+    def test_spending_structure_uses_pandas_groupby_pivot(
+        self, auth_client, historical_transactions
     ):
-        """`spending-structure` dùng Pandas groupby/pivot thuần túy, tuyệt đối không gọi ModelRegistry."""
-
-        def _forbid(*args, **kwargs):
-            raise AssertionError("spending_structure không được phép gọi MLModelRegistry/ModelRegistry")
-
-        monkeypatch.setattr(ModelRegistry, "get_model", _forbid)
-        monkeypatch.setattr(MLModelRegistry, "get_model", _forbid)
-
+        """`spending-structure` là thống kê mô tả thuần Pandas `groupby`/`pivot_table`."""
         res = auth_client.get(reverse("analytics-spending-structure"))
         assert res.status_code == status.HTTP_200_OK
         assert res.data["data"]["meta"]["method"] == "pandas_groupby_pivot"

@@ -24,7 +24,6 @@ from django.utils import timezone
 
 from apps.finance.engines import (
     BurnRateForecaster,
-    MLModelRegistry,
     SpendingAnomalyDetector,
     VN_TZ,
 )
@@ -768,16 +767,6 @@ class Command(BaseCommand):
 
         admin_password = os.getenv("SEED_DEMO_ADMIN_PASSWORD", "Admin@123")
         student_password = os.getenv("SEED_DEMO_STUDENT_PASSWORD", "Student@123")
-
-        # 0. Kiểm tra cả 4 pre-trained ML/DL artifacts qua Singleton MLModelRegistry (load-only)
-        registry = MLModelRegistry.get_instance()
-        for model_name in (
-            "burn_rate_huber",
-            "anomaly_iforest",
-            "risk_rf_classifier",
-            "deep_mlp_risk",
-        ):
-            registry.get_model(model_name)
 
         # 1. Tạo hoặc cập nhật tài khoản Admin
         admin_user, admin_created = UserAccount.objects.get_or_create(

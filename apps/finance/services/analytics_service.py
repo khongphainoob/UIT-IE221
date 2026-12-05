@@ -347,8 +347,8 @@ class AnalyticsService:
         """Thống kê cơ cấu chi tiêu Thiết yếu vs Không thiết yếu bằng Pandas `groupby` và `pivot_table`.
 
         Vì sao tách riêng khỏi ML (plan §7.1):
-        - Đây là bài toán thống kê mô tả thuần túy theo danh mục và theo tuần, tuyệt đối
-          không nạp hay gọi `ModelRegistry` / `MLModelRegistry`.
+        - Đây là bài toán thống kê mô tả thuần túy theo danh mục và theo tuần, không cần
+          mô hình học máy nào.
         Input:   `user_id` (bắt buộc), `start_date`, `end_date`, `reference_date` (mặc định 30 ngày gần nhất).
         Output:  Dict JSON-safe gồm `status`, `meta`, `summary`, `by_category`, `by_week`.
         Giới hạn: Khoản nào thuộc danh mục chưa gắn `is_essential` được mặc định coi là thiết yếu (`True`).
