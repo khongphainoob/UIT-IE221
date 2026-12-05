@@ -59,15 +59,20 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       │   ├── burn_rate_engine.py     # BurnRateForecaster: resample('D') + HuberRegressor
 │       │   ├── anomaly_engine.py       # SpendingAnomalyDetector: Robust Z-Score + IQR theo danh mục
 │       │   ├── health_score.py         # FinancialHealthScorer: điểm 0-100 từ 5 thành phần
+│       │   ├── risk_features.py        # 9 đặc trưng tỷ lệ dùng chung cho train Berka & serving
+│       │   ├── ml_risk.py              # MLRiskClassifier: RandomForest (tham khảo)
+│       │   ├── model_registry.py       # MLModelRegistry (Singleton) nạp file .joblib 1 lần/process
 │       │   ├── risk_classifier.py      # SavingStrategy (Strategy Pattern)
 │       │   └── exporters.py            # CSVReportExporter & ExcelReportExporter
 │       ├── serializers/            # [T] DRF Serializers (Template JSON)
 │       ├── templates/finance/      # [T] HTML Dashboard (dashboard.html + Chart.js)
 │       ├── views/                  # [V] 30+ RESTful APIViews & Hybrid MVT TemplateView
 │       └── management/commands/seed_data.py # Seed 200 giao dịch mẫu trong 60 ngày
+├── artifacts/                      # risk_rf_berka.joblib + manifest (sha256, số đo CV, ngưỡng)
+├── scripts/research/               # Tải dữ liệu Berka & huấn luyện lại RandomForest
 ├── postman/                        # Bộ Postman Collection 30 APIs & Environment
 ├── docs/                           # ERD, StarUML Class Diagram, Bản nháp Báo cáo Word & Kịch bản Demo
-└── tests/                          # 144 test tự động bằng Pytest (API, Service, Engine thuần Python)
+└── tests/                          # 174 test tự động bằng Pytest (API, Service, Engine thuần Python)
 ```
 
 ---
@@ -88,13 +93,14 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 
 ## 4. Kiến trúc 3 Bài toán Phân tích & Dự báo (`apps/finance/engines/`)
 
-> Phạm vi v2.0: **không dùng Deep Learning / mô hình huấn luyện sẵn**. Ba bài toán dưới đây đều demo được trên dữ liệu seed, tính tay được và giải thích được bằng 1–2 câu (chi tiết & số liệu kiểm chứng: [docs/analytics_engine_explained.md](docs/analytics_engine_explained.md)).
+> Phạm vi v2.1: **không dùng Deep Learning**. Ba bài toán 1–3 đều demo được trên dữ liệu seed, tính tay được và giải thích được bằng 1–2 câu (chi tiết & số liệu kiểm chứng: [docs/analytics_engine_explained.md](docs/analytics_engine_explained.md)). Bài toán 4 là **mô hình ML duy nhất**, train trên dữ liệu ngân hàng thật có nhãn và chỉ là tín hiệu tham khảo ([docs/ml_risk_berka_model_card.md](docs/ml_risk_berka_model_card.md)).
 
 | Bài toán | Thuật toán & Thư viện | Đầu ra (JSON Output) & Kết quả kiểm chứng |
 | :--- | :--- | :--- |
 | **1. Dự báo Tốc độ Đốt tiền & Ngày Cạn Ví (`BurnRateForecaster`)** | Pandas (`.resample('D').sum()`) gom chi biến đổi theo ngày + Scikit-learn `HuberRegressor` fit trên chuỗi chi theo ngày của chính sinh viên (kháng nhiễu ngày chi đột biến); `< 14` ngày dữ liệu thì dùng trung bình | `daily_burn_rate`, `days_until_exhaustion`, `predicted_exhaustion_date` (ngày ví về 0đ), hạn mức chi an toàn mỗi ngày. Backtest 6 SV: Huber cho MAE thấp nhất, thắng 4/6 SV. |
 | **2. Phát hiện Giao dịch Bất thường (`SpendingAnomalyDetector`)** | Robust (Modified) Z-Score `M >= 3,5` **và** rào Tukey `x > Q3 + 1,5·IQR` **và** `x >= 100.000đ`, so sánh theo từng danh mục (Pandas `groupby().transform()`) | Chấm ngay khi tạo giao dịch hoặc quét lại (idempotent); gắn cờ `is_anomaly`, lưu `BudgetAlertLog`, kèm câu lý do tiếng Việt. Đối chiếu 18 nhãn seed: Precision `0,90`, Recall `1,00`. |
 | **3. Chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer`)** | Tổng có trọng số 5 thành phần: tiến độ ngân sách 30%, số ngày trụ được 30%, tỷ lệ chi thiết yếu 20%, tỷ lệ bất thường 10%, dòng tiền 10% | `financial_health_score` (0–100), nhãn `SAFE` / `WARNING` / `HIGH_RISK_BROKE`, chi tiết từng thành phần và khuyến nghị `SavingStrategy` (Strategy Pattern). |
+| **4. Dự đoán Rủi ro Tài chính bằng ML (`MLRiskClassifier`, tham khảo)** | Scikit-learn `RandomForestClassifier` (400 cây) train offline trên **Berka PKDD'99** (giao dịch ngân hàng thật, 682 khoản vay, 76 vỡ nợ); 9 đặc trưng tỷ lệ từ 60 ngày dòng tiền (dùng chung hàm cho train & serving); nạp 1 lần qua Singleton `MLModelRegistry` | `risk_probability`, `risk_level`, 3 lý do chính, `disclaimer`. Kiểm chứng chéo 5×10: ROC-AUC `0,807` (LogisticRegression `0,741`, luật 1 ngưỡng `0,672`). |
 
 ---
 
@@ -134,12 +140,13 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 25. `POST /api/v1/budgets/clone-previous/` — Sao chép hạn mức tháng trước sang tháng hiện tại.
 26. `GET /api/v1/alerts/` & `PATCH /api/v1/alerts/{alert_id}/read/` — Danh sách cảnh báo (`WARNING_80`, `CRITICAL`, `ANOMALY`, `BURN_RATE`) & đánh dấu đã đọc.
 
-### Module 5: `analytics_engine` (Phân tích & Dự báo Chi tiêu, Xuất Báo cáo - 6 APIs)
+### Module 5: `analytics_engine` (Phân tích & Dự báo Chi tiêu, Xuất Báo cáo - 7 APIs)
 27. `GET /api/v1/analytics/burn-rate/` (alias cũ `burn-rate-forecast/`, `cashflow-forecast/`) — Pandas + `HuberRegressor` dự báo tốc độ tiêu tiền và ngày cạn ví.
 28. `GET /api/v1/analytics/anomalies/` & `POST /api/v1/analytics/anomalies/scan/` (alias cũ `detect-anomalies/`) — Robust Z-Score + IQR theo danh mục, xem và quét đánh dấu các giao dịch đột biến.
 29. `GET /api/v1/analytics/financial-health/` — Chấm điểm sức khỏe tài chính (thang 100) từ 5 thành phần có trọng số, phân loại `SAFE` / `WARNING` / `HIGH_RISK_BROKE` và gợi ý `SavingStrategy`.
 30. `GET /api/v1/analytics/spending-structure/` — Thống kê tỷ trọng chi tiêu `Essential` vs `Non-essential` bằng Pandas.
 31. `GET /api/v1/analytics/export/?export_format=csv|xlsx` — Dùng Strategy Pattern xuất báo cáo tổng hợp ra file `.xlsx` / `.csv`.
+32. `GET /api/v1/analytics/ml-risk/` — RandomForest (train trên Berka) trả xác suất khó khăn tài chính, mức rủi ro và lý do; **tín hiệu tham khảo** đặt cạnh Health Score.
 
 ---
 

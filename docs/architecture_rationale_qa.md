@@ -118,7 +118,8 @@ Bên trong `apps/finance/` được chia thành 7 thư mục con tương ứng v
 ---
 
 ### 3.4. Các Thư Mục Phụ Trợ Ở Cấp Gốc (`tests/`, `postman/`, `docs/`, `data/`, `scripts/`, `.github/`, `.agents/`)
-- **`data/`** & **`scripts/`**: Bộ dữ liệu mẫu CSV và các script đánh giá (`evaluate_burn_rate.py`, `evaluate_anomaly_seed.py`) để tái lập số liệu backtest/độ chính xác trong báo cáo. *(Thư mục `artifacts/*.joblib` cũ đã được gỡ ở phạm vi v2.0 vì không còn dùng mô hình huấn luyện sẵn.)*
+- **`data/`** & **`scripts/`**: Bộ dữ liệu mẫu CSV và các script đánh giá (`evaluate_burn_rate.py`, `evaluate_anomaly_seed.py`) để tái lập số liệu backtest/độ chính xác trong báo cáo. *(4 file `artifacts/*.joblib` cũ không có dữ liệu/script train đã bị gỡ ở v2.0.)*
+- **`artifacts/`** & **`scripts/research/`** (v2.1): `risk_rf_berka.joblib` là mô hình RandomForest duy nhất, kèm `risk_rf_berka.manifest.json` (sha256, số đo kiểm chứng chéo, ngưỡng, phiên bản scikit-learn). Script `berka_export.py` tải dữ liệu Berka (lưu ở `data/external/`, không commit) và `train_risk_berka.py` huấn luyện lại để tái lập đúng file này.
 - **`tests/`**: Chứa `conftest.py` (khởi tạo dữ liệu mẫu bằng Pytest Fixtures) và 5 file test (`test_core.py`, `test_auth.py`, `test_wallet_transfer.py`, `test_transactions.py`, `test_analytics_engine.py`) gồm **24 kịch bản kiểm thử tự động**.
 - **`postman/`**: Chứa bộ `IE221_Collection.json` (30 requests) và `IE221_Environment.json` tích hợp sẵn script tự động lưu Token JWT khi bấm **Run Collection**.
 - **`.github/` & `.agents/skills/`**: Lưu quy chuẩn Coding Conventions, mẫu Pull Request và SOP làm việc nhóm để đảm bảo code đồng nhất.

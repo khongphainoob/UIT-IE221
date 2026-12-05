@@ -87,7 +87,7 @@ Bấm "Đáp án" để mở phần đáp án. Hãy tự trả lời trước kh
 
 - Test `test_engines_do_not_import_django` ([test_engine_isolation.py:17](../tests/engines/test_engine_isolation.py#L17)) đọc mã nguồn mọi file `apps/finance/engines/*.py`, phân tích bằng `ast.parse`, duyệt `ast.walk` để tìm nút `Import`/`ImportFrom` có root module là `django` hoặc `rest_framework`.
 - Thêm vào đó, toàn bộ thư mục `tests/engines/` chạy **không** có `@pytest.mark.django_db`.
-- Ở Pha 1 đã gỡ bỏ `from django.conf import settings` khỏi `model_registry.py` (thay bằng constructor `artifact_dir`) nên test AST xanh 100%. Ở phạm vi v2.0, file này đã bị xóa hẳn (D3).
+- Ở Pha 1 đã gỡ bỏ `from django.conf import settings` khỏi `model_registry.py` (thay bằng constructor `artifact_dir`) nên test AST xanh 100%. File này bị xóa ở v2.0 và được khôi phục ở v2.1 (D3) khi Pha 6 có model RandomForest train trên Berka; test AST vẫn xanh.
 </details>
 
 **Q1.4 [Phản biện]** "Đồ án nhỏ mà chia nhiều tầng như vậy có phải over-engineering không?"
@@ -515,29 +515,29 @@ Trả lời thẳng thắn:
 
 ### 2.7. Model Registry (Singleton) và dữ liệu thật
 
-> *(Phạm vi v2.0 — 05/12/2026: `ModelRegistry`/`MLModelRegistry` và file `model_registry.py` **đã bị xóa** theo quyết định D3 vì không còn mô hình `.joblib` nào cần nạp.)* Các câu Q7.1–Q7.3 giữ lại để trả lời khi hội đồng hỏi *"vì sao không có Singleton / mô hình huấn luyện sẵn?"*.
+> *(Phạm vi v2.1 — 05/12/2026: Pha 6 **đã chạy** trên dữ liệu thật Berka; RandomForest thắng rõ LogisticRegression và luật 1 ngưỡng nên theo D3 **giữ lại** `MLModelRegistry` để nạp `artifacts/risk_rf_berka.joblib`. Số liệu: [ml_risk_berka_model_card.md](ml_risk_berka_model_card.md).)*
 
 **Q7.1 [Mục đích]** Singleton `MLModelRegistry` giải quyết vấn đề gì? Khi nào **không** nên dùng?
 <details><summary>Đáp án</summary>
 
 - `joblib.load` tốn công đọc đĩa và unpickle. Nếu có mô hình chỉ đọc, không đổi, thì chia sẻ một bản qua RAM cache giữa các request là an toàn và tiết kiệm — đó là lý do ban đầu nhóm có `MLModelRegistry`.
 - **Không** nên giữ Singleton khi không còn artifact thật nào cần nạp (quyết định D3), hoặc khi đối tượng có trạng thái thay đổi theo từng request.
-- **Hiện trạng v2.0:** cả 3 engine đều tính trực tiếp trên dữ liệu của sinh viên tại thời điểm gọi (Huber fit trên `<= 90` điểm chỉ mất vài ms), không nạp file `.joblib` nào, nên nhóm đã xóa registry để tránh "pattern hình thức".
+- **Hiện trạng v2.1:** 3 engine thống kê vẫn tính trực tiếp trên dữ liệu sinh viên (không nạp file). Chỉ `MLRiskClassifier` cần model RandomForest ~0,8 MB đã train trên Berka → registry nạp đúng 1 lần/process và dùng chung cho mọi request. Ở v2.0 (chưa có Pha 6) registry từng bị xóa; nó chỉ quay lại khi có artifact thật kèm script train + manifest.
 </details>
 
 **Q7.2 [Kỹ thuật]** Double-checked locking với `threading.Lock` trong `__new__` dùng để làm gì? `functools.cache` thay được không? Singleton có phải "duy nhất toàn hệ thống" không?
 <details><summary>Đáp án</summary>
 
-- (Thiết kế trước v2.0) Khóa `_singleton_lock` trong `__new__` và `_cache_lock` trong `get_model` ngăn hai luồng cùng lúc khởi tạo 2 đối tượng hoặc load cùng file `.joblib` hai lần.
-- Khi tách cấu hình khỏi `settings`, có thể tạo `ModelRegistry(artifact_dir=...)` hoặc dùng hàm helper bọc `@functools.cache` ở tầng Service nếu giữ D3.
+- Khóa lớp trong `MLModelRegistry.get_instance()` và `_cache_lock` trong `ModelRegistry.get_model()` ngăn hai luồng cùng lúc khởi tạo 2 đối tượng hoặc load cùng file `.joblib` hai lần ([model_registry.py](../apps/finance/engines/model_registry.py)).
+- `ModelRegistry(artifact_dir=...)` nhận đường dẫn qua constructor (không import Django). `functools.cache` trên một hàm helper cũng làm được việc cache, nhưng lớp có `reset_instance()` giúp test thay registry dễ hơn.
 - Singleton chỉ duy nhất **trong một process**. Chạy nhiều worker (ví dụ gunicorn với 4 worker) thì có 4 bản riêng.
 </details>
 
 **Q7.3 [Biên]** Thiếu file artifact thì chuyện gì xảy ra? Hệ thống nên phản ứng thế nào?
 <details><summary>Đáp án</summary>
 
-- (Thiết kế trước v2.0) `ModelRegistry.get_model()` ném `FileNotFoundError` rõ đường dẫn thiếu. Ở v2.0 không còn artifact nên rủi ro này không còn tồn tại.
-- Hệ thống ở tầng Service nên bắt trường hợp không có artifact (nếu dùng ở Pha 6) để báo tín hiệu ML không khả dụng, còn Health Score dựa trên quy tắc vẫn trả về bình thường — không được làm sập cả endpoint.
+- `ModelRegistry.get_model()` ném `FileNotFoundError` kèm đường dẫn thiếu.
+- `AnalyticsService.ml_risk()` bắt lỗi này và đổi thành `ModelUnavailableException` → HTTP `503 model_unavailable`; các API khác (Health Score, Burn-rate…) vẫn chạy bình thường. Có test `test_missing_artifact_returns_503`.
 </details>
 
 **Q7.4 [Mục đích]** Vì sao nói Berka là dữ liệu **thật**, còn Student Spending Habits thì không?
@@ -745,7 +745,7 @@ Kiểm chứng tại [test_anomaly_detector.py:179](../tests/engines/test_anomal
 **Q11.4** "Engine thì stateless, mà Registry lại là Singleton giữ trạng thái. Có mâu thuẫn không?"
 <details><summary>Đáp án</summary>
 
-Không mâu thuẫn. Registry chỉ giữ **mô hình chỉ đọc**, giống như hằng số được nạp một lần. Engine không giữ dữ liệu của bất kỳ người dùng nào giữa các request.
+Không mâu thuẫn. Registry chỉ giữ **mô hình chỉ đọc** (`risk_rf_berka.joblib`), giống như hằng số được nạp một lần. `MLRiskClassifier` vẫn được tạo mới mỗi request và không giữ dữ liệu của bất kỳ người dùng nào giữa các request.
 </details>
 
 **Q11.5** "Hai request cùng lúc gọi scan anomalies thì sao?"

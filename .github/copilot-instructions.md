@@ -2,7 +2,7 @@
 
 ## 1. Thông tin Đề tài
 - **Tên đề tài đăng ký**: XÂY DỰNG HỆ THỐNG BACKEND RESTFUL API QUẢN LÝ VÀ PHÂN TÍCH DỰ BÁO CHI TIÊU SINH VIÊN
-- **Tech Stack**: Python 3.12+, Django 5.x, Django REST Framework (DRF), SimpleJWT, drf-spectacular (Swagger UI), PostgreSQL 16 (`student_expense_db`), Pandas, NumPy, Scikit-learn (`HuberRegressor`), OpenPyXL, Pytest. **Không** dùng Deep Learning / mô hình huấn luyện sẵn `.joblib` (phạm vi v2.0).
+- **Tech Stack**: Python 3.12+, Django 5.x, Django REST Framework (DRF), SimpleJWT, drf-spectacular (Swagger UI), PostgreSQL 16 (`student_expense_db`), Pandas, NumPy, Scikit-learn (`HuberRegressor`, `RandomForestClassifier` train trên Berka), joblib, OpenPyXL, Pytest. **Không** dùng Deep Learning. Chỉ được commit file `.joblib` khi có dữ liệu nhãn thật + script huấn luyện tái lập + manifest (sha256, số đo kiểm chứng) — hiện chỉ có `artifacts/risk_rf_berka.joblib` (phạm vi v2.1).
 - **Repository**: `https://github.com/khongphainoob/UIT-IE221.git`
 
 ---

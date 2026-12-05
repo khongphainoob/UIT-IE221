@@ -52,6 +52,7 @@ flowchart TD
     M5 --> F5_3["5.3. Chấm điểm sức khỏe tài chính 0-100 & SavingStrategy"]
     M5 --> F5_4["5.4. Thống kê tỷ trọng Essential vs Non-essential (Pandas)"]
     M5 --> F5_5["5.5. Xuất báo cáo tài chính đa định dạng CSV/Excel (Strategy)"]
+    M5 --> F5_6["5.6. Tín hiệu rủi ro ML tham khảo (RandomForest train trên Berka)"]
 ```
 
 ---
@@ -115,6 +116,24 @@ classDiagram
         +compute(df) HealthScoreResult
     }
 
+    class MLRiskClassifier {
+        #ModelProvider _model_provider
+        +preprocess(df) DataFrame
+        +has_enough_data(df) bool
+        +compute(df) MLRiskResult
+    }
+
+    class ModelProvider {
+        <<Protocol>>
+        +get_model(name) Any
+    }
+
+    class MLModelRegistry {
+        <<Singleton>>
+        +get_instance()$ MLModelRegistry
+        +get_model(name) Any
+    }
+
     class SavingStrategy {
         <<abstract>>
         +build_recommendation(safe_daily_allowance, non_essential_pct)* Dict
@@ -144,6 +163,9 @@ classDiagram
     BaseFinancialAnalyzer <|-- BurnRateForecaster
     BaseFinancialAnalyzer <|-- SpendingAnomalyDetector
     BaseFinancialAnalyzer <|-- FinancialHealthScorer
+    BaseFinancialAnalyzer <|-- MLRiskClassifier
+    MLRiskClassifier ..> ModelProvider : depends on
+    MLModelRegistry ..|> ModelProvider : realizes
     FinancialHealthScorer ..> SavingStrategy : delegates Strategy
     SavingStrategy <|-- BalancedEarlyMonthStrategy
     SavingStrategy <|-- EmergencyEndOfMonthStrategy

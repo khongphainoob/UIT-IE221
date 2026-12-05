@@ -18,7 +18,7 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
                              └── Service (@transaction.atomic)
                                    ├── Repository (ORM: select_related, select_for_update, aggregate)
                                    │     └── Model (7 bảng chuẩn 3NF kế thừa BaseModel)
-                                   └── Engine (BaseFinancialAnalyzer ABC, Python thuần — không Deep Learning / .joblib)
+                                   └── Engine (BaseFinancialAnalyzer ABC, Python thuần — không Deep Learning; model .joblib nhận qua ModelProvider)
 ```
 
 ### Quy tắc Cấm (Anti-Patterns):
@@ -58,6 +58,9 @@ HTTP Request -> urls.py -> View (APIView/TemplateView)
    - **Phương pháp**: Chấm điểm minh bạch thang 0–100 trên **riêng tháng của `reference_date`** gồm 5 thành phần (`budget_pace 30%`, `runway 30%`, `essential_mix 20%`, `anomaly_rate 10%`, `cashflow 10%`), tự chuẩn hóa lại trọng số khi thiếu dữ liệu (vd chưa đặt ngân sách tháng). Nhận `days_until_exhaustion` từ `BurnRateForecaster` qua `AnalyticsService` (không lồng engine).
    - **Đầu ra (`HealthScoreResult`)**: `financial_health_score`, `risk_level` (`SAFE >= 75` / `WARNING 50–74` / `HIGH_RISK_BROKE < 50`), bảng `components` breakdown và khuyến nghị từ `SavingStrategy`.
    *(Lưu ý phạm vi v2.0 — quyết định D1–D3: Đã gỡ `burn_rate_huber.joblib` viết tay, `IsolationForest` 1 chiều, `RiskClassifier` RF/MLP (Deep Learning) và `MLModelRegistry`; **không** thêm lại mô hình huấn luyện sẵn nếu chưa có dữ liệu nhãn thật + script huấn luyện + số đo đánh giá. Mọi bài toán phân tích đều có số liệu đánh giá định lượng thật).*
+4. **ML Risk Classifier (`ml_risk.py` — `MLRiskClassifier`, v2.1, tham khảo)**:
+   - **Phương pháp**: `RandomForestClassifier` train offline trên Berka PKDD'99 (`scripts/research/train_risk_berka.py`), 9 đặc trưng tỷ lệ từ `risk_features.compute_risk_features()` (dùng chung train & serving), model nạp qua Singleton `MLModelRegistry` và truyền vào engine bằng Protocol `ModelProvider`.
+   - **Đầu ra (`MLRiskResult`)**: `risk_probability`, `risk_level` theo ngưỡng out-of-fold, `risk_factors`, `model_info`, `disclaimer`. Thiếu artifact → `ModelUnavailableException` (503). Số liệu: `docs/ml_risk_berka_model_card.md`.
 
 ---
 

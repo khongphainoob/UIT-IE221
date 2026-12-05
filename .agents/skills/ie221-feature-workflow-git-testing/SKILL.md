@@ -94,7 +94,7 @@ Khi code bất kỳ tính năng hay API nào, bắt buộc đi từ tầng trong
 - **Nếu là thuật toán Phân tích / Học máy (`apps/finance/engines/`)**:
   - Kế thừa `BaseFinancialAnalyzer(ABC)`, đặt tên thuộc tính cấu hình có dấu gạch dưới `_` (`_reference_date`, `_lookback_days`) và đọc qua `@property`; engine stateless, không import Django/DRF.
   - Hiện thực đầy đủ `preprocess()`, `has_enough_data()`, `insufficient_result()` và `compute()`.
-  - **Không** dùng Deep Learning hay mô hình huấn luyện sẵn `.joblib` (phạm vi v2.0); thuật toán phải demo được trên dữ liệu seed và giải thích được bằng công thức.
+  - **Không** dùng Deep Learning (phạm vi v2.1); thuật toán phải demo được trên dữ liệu seed và giải thích được. Mô hình `.joblib` chỉ được thêm khi có dữ liệu nhãn thật + script huấn luyện tái lập + manifest sha256 và thắng baseline đơn giản (hiện chỉ có `risk_rf_berka.joblib`).
 
 ### Bước 4: Tầng `serializers/` (`apps/finance/serializers/`)
 - Định nghĩa Serializer kiểm tra dữ liệu đầu vào (`min_value=Decimal("0.01")`, kiểm tra định dạng UUID/Email) và định dạng JSON đầu ra.
