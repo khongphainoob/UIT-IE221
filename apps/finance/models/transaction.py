@@ -77,6 +77,12 @@ class ExpenseTransaction(BaseModel):
         verbose_name = "Giao dịch tài chính"
         verbose_name_plural = "Danh sách giao dịch"
         ordering = ["-transaction_date", "-created_at"]
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name="check_transaction_amount_positive",
+            ),
+        ]
 
     def __str__(self) -> str:
         flag = " [ANOMALY]" if self.is_anomaly else ""

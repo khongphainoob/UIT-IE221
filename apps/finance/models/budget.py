@@ -58,6 +58,28 @@ class MonthlyBudget(BaseModel):
         verbose_name = "Ngân sách tháng"
         verbose_name_plural = "Danh sách ngân sách tháng"
         unique_together = ("user", "category", "month", "year")
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(month__range=(1, 12)),
+                name="check_budget_month_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(year__range=(2020, 2100)),
+                name="check_budget_year_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(allocated_amount__gt=0),
+                name="check_budget_allocation_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(spent_amount__gte=0),
+                name="check_budget_spent_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(alert_threshold_pct__range=(10, 100)),
+                name="check_budget_alert_threshold_range",
+            ),
+        ]
 
     @property
     def usage_percentage(self) -> float:
