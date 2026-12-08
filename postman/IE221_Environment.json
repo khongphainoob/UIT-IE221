@@ -16,7 +16,7 @@
     },
     {
       "key": "student_password",
-      "value": "Student@123",
+      "value": "",
       "type": "secret",
       "enabled": true
     },
@@ -28,20 +28,20 @@
     },
     {
       "key": "admin_password",
-      "value": "Admin@123",
+      "value": "",
       "type": "secret",
       "enabled": true
     },
     {
       "key": "access_token",
       "value": "",
-      "type": "any",
+      "type": "secret",
       "enabled": true
     },
     {
       "key": "refresh_token",
       "value": "",
-      "type": "any",
+      "type": "secret",
       "enabled": true
     },
     {
@@ -85,8 +85,43 @@
       "value": "",
       "type": "any",
       "enabled": true
+    },
+    {
+      "key": "demo_mode",
+      "value": "false",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "admin_access_token",
+      "value": "",
+      "type": "secret",
+      "enabled": true
+    },
+    {
+      "key": "student_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "register_email",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "register_student_code",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "register_password",
+      "value": "",
+      "type": "secret",
+      "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"
 }
-

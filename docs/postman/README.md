@@ -1,0 +1,18 @@
+# W4.07 · Postman cho IE221
+
+Import [Collection](IE221_Collection.json) và [Environment](IE221_Environment.json) vào Postman. Collection có 5 thư mục theo module và bao phủ 48 cặp phương thức/đường dẫn trong OpenAPI của phiên bản đã kiểm tra, gồm các thao tác bổ sung và alias. Mỗi request có kiểm tra mã HTTP.
+
+## Chạy demo trên dữ liệu seed
+
+1. Chạy `python manage.py migrate`, `python manage.py seed_data` và `python manage.py runserver` tại thư mục dự án.
+2. Chọn environment **IE221_Student_Expense_API_Local**. Giữ `base_url` mặc định nếu chạy trên cổng 8000. Nhập `student_password` trong Postman theo [hướng dẫn dữ liệu seed](../seed_data_guide.md). Các trường mật khẩu và token trong file export đều để trống.
+3. Đặt `demo_mode` thành `true` và chạy toàn Collection qua **Run collection**. Bắt đầu từ request đầu tiên, Login JWT. Runner tự định tuyến qua 10 request rồi dừng ở Financial Health Score.
+4. Xem kết quả của request **List Monthly Budgets**. Assertion kiểm tra đúng khoản chi **35.000 ₫**. Mỗi lượt Runner tạo ví và danh mục demo mới, rồi dùng ID trả về để ghi giao dịch và đặt ngân sách.
+
+Luồng demo đi qua đăng nhập → refresh → tạo ví → tạo danh mục → ghi giao dịch → tạo và xem ngân sách → dự báo, bất thường và điểm sức khỏe. Login tự lưu access và refresh token. Refresh thay access token đang dùng và lưu refresh token mới nếu máy chủ trả về.
+
+## Gửi request riêng lẻ
+
+Đặt `demo_mode` thành `false`, gửi Login JWT, sau đó chọn request muốn kiểm tra. Các request tạo hoặc liệt kê sẽ lưu ID phù hợp khi có dữ liệu. Với thao tác theo ID, có thể chọn bản ghi bằng cách điền biến tương ứng. Chuyển ví cần hai ví khác nhau. Sao chép cần ngân sách tháng nguồn và tháng đích trống. Đăng ký dùng các biến `register_email`, `register_student_code` và `register_password`. Với API Admin, điền `admin_password` và gửi **Admin Login** để lấy token Admin riêng. Thao tác đổi trạng thái cần `student_id` của tài khoản demo.
+
+Đã đối chiếu danh sách request với OpenAPI và chạy Newman trên SQLite seed riêng. Cả 10 request demo và 13 assertions đều đạt.
