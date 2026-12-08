@@ -112,7 +112,8 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"student_id\", pm.response.json().data.id);"
                 ]
               }
             }
@@ -205,6 +206,56 @@
           ]
         },
         {
+          "name": "POST Admin Login",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{admin_email}}\",\"password\":{{admin_password_json}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"admin_password_json\", JSON.stringify(pm.environment.get(\"admin_password\") || \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
+                  "    if (result.access) pm.environment.set(\"admin_access_token\", result.access);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "06. GET Admin System Users & Statistics",
           "request": {
             "method": "GET",
@@ -255,56 +306,6 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "POST Admin Login",
-          "request": {
-            "method": "POST",
-            "url": "{{base_url}}/api/v1/auth/login/",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\"email\":\"{{admin_email}}\",\"password\":{{admin_password_json}}}",
-              "options": {
-                "raw": {
-                  "language": "json"
-                }
-              }
-            },
-            "auth": {
-              "type": "noauth"
-            }
-          },
-          "event": [
-            {
-              "listen": "prerequest",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.variables.set(\"admin_password_json\", JSON.stringify(pm.environment.get(\"admin_password\") || \"\"));"
-                ]
-              }
-            },
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "    const result = pm.response.json();",
-                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
-                  "    if (result.access) pm.environment.set(\"admin_access_token\", result.access);",
-                  "}"
                 ]
               }
             }
@@ -572,10 +573,40 @@
           ]
         },
         {
+          "name": "POST Create Disposable Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ví Dự Phòng Học Tập\",\n  \"wallet_type\": \"OTHER\",\n  \"balance\": \"500000.00\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/wallets/",
+            "description": "Creates a separate record for the delete check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"delete_wallet_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "12. DELETE Soft-Delete Wallet",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
+            "url": "{{base_url}}/api/v1/wallets/{{delete_wallet_id}}/"
           },
           "event": [
             {
@@ -867,10 +898,45 @@
           ]
         },
         {
+          "name": "POST Create Disposable Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman {{$guid}}\",\"category_type\":\"EXPENSE\",\"is_essential\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/categories/",
+            "description": "Creates a separate record for the delete check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"delete_category_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
           "name": "DELETE Category",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/api/v1/categories/{{category_id}}/"
+            "url": "{{base_url}}/api/v1/categories/{{delete_category_id}}/"
           },
           "event": [
             {
@@ -941,38 +1007,6 @@
       "name": "4. Monthly Budgets & Alert Logs",
       "item": [
         {
-          "name": "22. GET List Monthly Budgets & Usage Progress",
-          "request": {
-            "method": "GET",
-            "url": "{{base_url}}/api/v1/budgets/?month={{demo_month}}&year={{demo_year}}&category={{category_id}}"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "    const record = pm.response.json().data[0];",
-                  "    if (record) pm.environment.set(\"budget_id\", record.id);",
-                  "}",
-                  "if (pm.environment.get(\"demo_mode\") === \"true\" && pm.response.code === 200) {",
-                  "    pm.test(\"Demo budget reflects 35000 spent\", () => {",
-                  "        const budgets = pm.response.json().data;",
-                  "        pm.expect(budgets).to.have.lengthOf(1);",
-                  "        pm.expect(Number(budgets[0].spent_amount)).to.eql(35000);",
-                  "    });",
-                  "}",
-                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
-                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"27. GET Burn-Rate Forecast (Pandas + HuberRegressor)\" : null);",
-                  "}"
-                ]
-              }
-            }
-          ]
-        },
-        {
           "name": "23. POST Create Monthly Budget (duplicate returns 400)",
           "request": {
             "method": "POST",
@@ -1003,6 +1037,38 @@
                   "if (pm.response.code === 201) pm.environment.set(\"budget_id\", pm.response.json().data.id);",
                   "if (pm.environment.get(\"demo_mode\") === \"true\") {",
                   "    pm.execution.setNextRequest(pm.response.code === 201 ? \"22. GET List Monthly Budgets & Usage Progress\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. GET List Monthly Budgets & Usage Progress",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/budgets/?month={{demo_month}}&year={{demo_year}}&category={{category_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data[0];",
+                  "    if (record) pm.environment.set(\"budget_id\", record.id);",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\" && pm.response.code === 200) {",
+                  "    pm.test(\"Demo budget reflects 35000 spent\", () => {",
+                  "        const budgets = pm.response.json().data;",
+                  "        pm.expect(budgets).to.have.lengthOf(1);",
+                  "        pm.expect(Number(budgets[0].spent_amount)).to.eql(35000);",
+                  "    });",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"27. GET Burn-Rate Forecast (Pandas + HuberRegressor)\" : null);",
                   "}"
                 ]
               }

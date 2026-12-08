@@ -121,6 +121,18 @@
       "value": "",
       "type": "secret",
       "enabled": true
+    },
+    {
+      "key": "delete_wallet_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
+      "key": "delete_category_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
     }
   ],
   "_postman_variable_scope": "environment"
