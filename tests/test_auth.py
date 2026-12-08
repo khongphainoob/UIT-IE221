@@ -6,12 +6,57 @@ import pytest
 from datetime import timedelta
 from django.urls import reverse
 from rest_framework import status
-from rest_framework_simplejwt.tokens import AccessToken
+from rest_framework_simplejwt.tokens import AccessToken, RefreshToken
 from apps.finance.models import UserAccount
 
 
 @pytest.mark.django_db
 class TestStudentAuthentication:
+    def test_registered_student_can_refresh_and_use_new_access_token(self, api_client):
+        credentials = {"email": "22527777@gm.uit.edu.vn", "password": "Student-Test!804"}
+        registration = api_client.post(reverse("auth-register"), {
+            **credentials, "student_code": "22527777", "full_name": "Sinh viên kiểm thử",
+        }, format="json")
+        assert registration.status_code == 201
+        login = api_client.post(reverse("auth-login"), credentials, format="json")
+        assert login.status_code == 200
+        renewed = api_client.post(reverse("auth-token-refresh"), {
+            "refresh": login.json()["refresh"],
+        }, format="json")
+        assert renewed.status_code == 200
+        access = renewed.json()["access"]
+        assert access != login.json()["access"]
+        api_client.credentials(HTTP_AUTHORIZATION=f"Bearer {access}")
+        profile = api_client.get(reverse("users-me"))
+        assert profile.status_code == 200
+        assert profile.json()["data"]["id"] == registration.json()["data"]["id"]
+
+    @pytest.mark.parametrize("token_kind", ["malformed", "expired", "access"])
+    def test_refresh_rejects_invalid_tokens(self, api_client, student_user, token_kind):
+        if token_kind == "expired":
+            token = RefreshToken.for_user(student_user)
+            token.set_exp(lifetime=timedelta(minutes=-5))
+        elif token_kind == "access":
+            token = AccessToken.for_user(student_user)
+        else:
+            token = "not-a-jwt"
+        response = api_client.post(reverse("auth-token-refresh"), {"refresh": str(token)}, format="json")
+        assert response.status_code == 401
+        body = response.json()
+        assert body["success"] is False
+        assert body["error"]["code"] == body["error_code"] == "authentication_failed"
+        assert "access" not in body
+
+    def test_student_cannot_disable_another_student(self, auth_client):
+        other = UserAccount.objects.create_user(
+            email="22527778@gm.uit.edu.vn", student_code="22527778", full_name="Other student",
+        )
+        response = auth_client.patch(reverse("admin-users-toggle-status", kwargs={"user_id": other.id}))
+        assert response.status_code == 403
+        assert response.json()["error"]["code"] == "permission_denied"
+        other.refresh_from_db()
+        assert other.is_active
+
     def test_registration_cannot_choose_admin_role(self, api_client):
         response = api_client.post(
             reverse("auth-register"),
