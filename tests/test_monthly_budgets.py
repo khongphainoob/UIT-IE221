@@ -12,6 +12,33 @@ from apps.finance.models import ExpenseCategory, ExpenseTransaction, MonthlyBudg
 
 @pytest.mark.django_db
 class TestMonthlyBudgets:
+    def test_invalid_budget_returns_field_errors_and_writes_nothing(self, auth_client, student_user):
+        response = auth_client.post(reverse("budget-list-create"), {
+            "month": 13, "year": 2026, "allocated_amount": "-1.00",
+        }, format="json")
+        assert response.status_code == 400
+        body = response.json()
+        assert body["success"] is False
+        assert body["status"] == "error"
+        assert body["error_code"] == body["error"]["code"] == "validation_error"
+        assert body["message"] == body["error"]["message"]
+        assert {"month", "allocated_amount"} <= body["error"]["details"].keys()
+        assert not MonthlyBudget.objects.filter(user=student_user).exists()
+
+    def test_clone_preserves_existing_target_configuration(self, auth_client, student_user, food_category):
+        for category in (None, food_category):
+            MonthlyBudget.objects.create(user=student_user, category=category, month=11,
+                                         year=2026, allocated_amount=Decimal("800000"))
+        target = MonthlyBudget.objects.create(user=student_user, month=12, year=2026,
+                                              allocated_amount=Decimal("350000"), alert_threshold_pct=95)
+        response = auth_client.post(reverse("budget-clone-previous"), {"month": 12, "year": 2026}, format="json")
+        assert response.status_code == 400
+        assert response.json()["error_code"] == "business_logic_error"
+        remaining = MonthlyBudget.objects.get(user=student_user, month=12, year=2026)
+        assert (remaining.id, remaining.allocated_amount, remaining.alert_threshold_pct) == (
+            target.id, Decimal("350000"), 95,
+        )
+
     def test_create_rejects_duplicate_and_client_spent(self, auth_client, student_user, food_category):
         payload = {"category": str(food_category.id), "month": 6, "year": 2026,
                    "allocated_amount": "500000.00", "spent_amount": "999999.00"}
