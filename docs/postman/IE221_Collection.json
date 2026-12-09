@@ -1,0 +1,1430 @@
+{
+  "info": {
+    "_postman_id": "ie221-uit-30-apis-collection",
+    "name": "IE221 | Student Expense API",
+    "description": "W4.07. Five modules. See docs/postman/README.md for the seeded demo.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{access_token}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "1. Auth & User Management",
+      "item": [
+        {
+          "name": "02. POST Login JWT (Auto-Save Token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{student_email}}\",\"password\":{{student_password_json}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"student_password_json\", JSON.stringify(pm.environment.get(\"student_password\") || \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
+                  "    if (result.access) pm.environment.set(\"access_token\", result.access);",
+                  "    if (result.refresh) pm.environment.set(\"refresh_token\", result.refresh);",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"03. POST Refresh JWT Access Token\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "01. POST Register Student Account",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{register_email}}\",\"student_code\":\"{{register_student_code}}\",\"full_name\":\"Postman Demo\",\"password\":{{register_password_json}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/auth/register/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"register_password_json\", JSON.stringify(pm.environment.get(\"register_password\") || \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"student_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "03. POST Refresh JWT Access Token",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh\": \"{{refresh_token}}\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/auth/token/refresh/",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
+                  "    if (result.access) pm.environment.set(\"access_token\", result.access);",
+                  "    if (result.refresh) pm.environment.set(\"refresh_token\", result.refresh);",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"08. POST Create New Wallet\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "04. GET Current Student Profile (/users/me/)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/users/me/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "05. PATCH Update Monthly Allowance & Dorm Area",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"monthly_income_limit\": \"4800000.00\",\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/users/me/allowance/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Admin Login",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/login/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"email\":\"{{admin_email}}\",\"password\":{{admin_password_json}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set(\"admin_password_json\", JSON.stringify(pm.environment.get(\"admin_password\") || \"\"));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
+                  "    if (result.access) pm.environment.set(\"admin_access_token\", result.access);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06. GET Admin System Users & Statistics",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/admin/users/",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Toggle Student Account (Admin)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/v1/admin/users/{{student_id}}/toggle-status/",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Update Profile",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/v1/users/me/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"Postman Demo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Alias auth/refresh/",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/auth/refresh/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"refresh\":\"{{refresh_token}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const result = pm.response.json();",
+                  "    pm.test(\"Access token received\", () => pm.expect(result.access).to.be.a(\"string\").and.not.empty);",
+                  "    if (result.access) pm.environment.set(\"access_token\", result.access);",
+                  "    if (result.refresh) pm.environment.set(\"refresh_token\", result.refresh);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Alias auth/me/",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/auth/me/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Alias auth/me/",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/v1/auth/me/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"full_name\":\"Postman Demo\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Wallets & Atomic Transfers",
+      "item": [
+        {
+          "name": "07. GET List Student Wallets",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/wallets/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data[0];",
+                  "    if (record) pm.environment.set(\"wallet_id\", record.id);",
+                  "    const second = pm.response.json().data[1];",
+                  "    if (second) pm.environment.set(\"target_wallet_id\", second.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08. POST Create New Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ví Dự Phòng Học Tập\",\n  \"wallet_type\": \"OTHER\",\n  \"balance\": \"500000.00\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/wallets/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"wallet_id\", pm.response.json().data.id);",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 201 ? \"14. POST Create Custom Expense Category\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "09. GET Wallet Detail by ID",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. PUT Update Wallet Name",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ví Tiền Mặt UIT\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/wallets/{{wallet_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11. POST Atomic Transfer Between Wallets",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"source_wallet_id\": \"{{wallet_id}}\",\n  \"target_wallet_id\": \"{{target_wallet_id}}\",\n  \"amount\": \"50000.00\",\n  \"note\": \"Chuyển tiền nội bộ sang MoMo\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/wallets/transfer/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create Disposable Wallet",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ví Dự Phòng Học Tập\",\n  \"wallet_type\": \"OTHER\",\n  \"balance\": \"500000.00\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/wallets/",
+            "description": "Creates a separate record for the delete check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"delete_wallet_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12. DELETE Soft-Delete Wallet",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/wallets/{{delete_wallet_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "3. Categories, Transactions & Recurring Bills KTX",
+      "item": [
+        {
+          "name": "13. GET List Expense/Income Categories",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/categories/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data.find(row => row.category_type === \"EXPENSE\");",
+                  "    if (record) pm.environment.set(\"category_id\", record.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "14. POST Create Custom Expense Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman {{$guid}}\",\"category_type\":\"EXPENSE\",\"is_essential\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/categories/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"category_id\", pm.response.json().data.id);",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 201 ? \"15. POST Record Expense Transaction (Real-time Anomaly Check)\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "15. POST Record Expense Transaction (Real-time Anomaly Check)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"wallet\":\"{{wallet_id}}\",\"category\":\"{{category_id}}\",\"transaction_type\":\"EXPENSE\",\"amount\":\"35000.00\",\"transaction_date\":\"{{demo_date}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/transactions/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"transaction_id\", pm.response.json().data.id);",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 201 ? \"23. POST Create Monthly Budget (duplicate returns 400)\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16. GET Filter Transactions (By Date, Category, Amount, Anomaly)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/transactions/?min_amount=10000&max_amount=2000000"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17. PUT Update Transaction & Sync Wallet Balance",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"40000.00\",\n  \"note\": \"Cơm trưa căn tin UIT + Trà đá\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "18. DELETE Soft-Delete Transaction & Refund Wallet",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/transactions/{{transaction_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "19. GET List Recurring Bills KTX",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/recurring-bills/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data[0];",
+                  "    if (record) pm.environment.set(\"bill_id\", record.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "20. POST Create Recurring Bill KTX",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet\": \"{{target_wallet_id}}\",\n  \"category\": \"{{category_id}}\",\n  \"title\": \"Phí gửi xe tháng KTX Khu B\",\n  \"amount\": \"60000.00\",\n  \"due_day\": 5,\n  \"frequency\": \"MONTHLY\",\n  \"auto_deduct\": true\n}"
+            },
+            "url": "{{base_url}}/api/v1/recurring-bills/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"bill_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "21. POST Pay Recurring Bill KTX Automatically",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"wallet_id\": \"{{target_wallet_id}}\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/recurring-bills/{{bill_id}}/pay/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Update Category",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/categories/{{category_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman Updated\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Create Disposable Category",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"Postman {{$guid}}\",\"category_type\":\"EXPENSE\",\"is_essential\":true}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/categories/",
+            "description": "Creates a separate record for the delete check."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"delete_category_id\", pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Category",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/categories/{{delete_category_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PUT Update Recurring Bill",
+          "request": {
+            "method": "PUT",
+            "url": "{{base_url}}/api/v1/recurring-bills/{{bill_id}}/",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"title\":\"Postman Updated Bill\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Recurring Bill",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/recurring-bills/{{bill_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "4. Monthly Budgets & Alert Logs",
+      "item": [
+        {
+          "name": "23. POST Create Monthly Budget (duplicate returns 400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"category\":\"{{category_id}}\",\"month\":{{demo_month}},\"year\":{{demo_year}},\"allocated_amount\":\"2000000.00\",\"alert_threshold_pct\":80}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/budgets/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) pm.environment.set(\"budget_id\", pm.response.json().data.id);",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 201 ? \"22. GET List Monthly Budgets & Usage Progress\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "22. GET List Monthly Budgets & Usage Progress",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/budgets/?month={{demo_month}}&year={{demo_year}}&category={{category_id}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data[0];",
+                  "    if (record) pm.environment.set(\"budget_id\", record.id);",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\" && pm.response.code === 200) {",
+                  "    pm.test(\"Demo budget reflects 35000 spent\", () => {",
+                  "        const budgets = pm.response.json().data;",
+                  "        pm.expect(budgets).to.have.lengthOf(1);",
+                  "        pm.expect(Number(budgets[0].spent_amount)).to.eql(35000);",
+                  "    });",
+                  "}",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"27. GET Burn-Rate Forecast (Pandas + HuberRegressor)\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "24. PUT Adjust Monthly Budget Allocation",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"allocated_amount\": \"2200000.00\"\n}"
+            },
+            "url": "{{base_url}}/api/v1/budgets/{{budget_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "25. POST Clone Previous Month Budgets (empty target only)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"month\":{{next_month}},\"year\":{{next_year}}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": "{{base_url}}/api/v1/budgets/clone-previous/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "26. GET Budget & Anomaly Alert Logs",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/alerts/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "    const record = pm.response.json().data[0];",
+                  "    if (record) pm.environment.set(\"alert_id\", record.id);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "PATCH Mark Own Alert As Read",
+          "request": {
+            "method": "PATCH",
+            "url": "{{base_url}}/api/v1/alerts/{{alert_id}}/read/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "DELETE Budget",
+          "request": {
+            "method": "DELETE",
+            "url": "{{base_url}}/api/v1/budgets/{{budget_id}}/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Alias budgets/alerts/",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/budgets/alerts/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "5. Analytics & ML Serving Engine",
+      "item": [
+        {
+          "name": "27. GET Burn-Rate Forecast (Pandas + HuberRegressor)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/burn-rate-forecast/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"28. GET Detect Anomalies\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "28. GET Detect Anomalies",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/detect-anomalies/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"29. GET Financial Health Score & RiskClassifier (RandomForest)\" : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "29. GET Financial Health Score & RiskClassifier (RandomForest)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/financial-health/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "if (pm.environment.get(\"demo_mode\") === \"true\") {",
+                  "    pm.execution.setNextRequest(pm.response.code === 200 ? null : null);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "30. GET Export Monthly Report (Excel / CSV Strategy Pattern)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/export/?export_format=xlsx"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Detect and Save Anomalies",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analytics/detect-anomalies/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Spending Structure",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/spending-structure/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Alias analytics/cashflow-forecast/",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/cashflow-forecast/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Alias analytics/burn-rate/",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/burn-rate/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET Alias analytics/anomalies/",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/anomalies/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "POST Alias analytics/anomalies/",
+          "request": {
+            "method": "POST",
+            "url": "{{base_url}}/api/v1/analytics/anomalies/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "const now = new Date(Date.now() + 7 * 60 * 60 * 1000);",
+          "const month = now.getUTCMonth() + 1;",
+          "const year = now.getUTCFullYear();",
+          "pm.variables.set(\"demo_date\", now.toISOString().slice(0, 10) + \"T12:00:00+07:00\");",
+          "pm.variables.set(\"demo_month\", month);",
+          "pm.variables.set(\"demo_year\", year);",
+          "pm.variables.set(\"next_month\", month === 12 ? 1 : month + 1);",
+          "pm.variables.set(\"next_year\", month === 12 ? year + 1 : year);"
+        ]
+      }
+    }
+  ]
+}
