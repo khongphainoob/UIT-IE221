@@ -16,6 +16,7 @@ from apps.finance.serializers import (
 )
 from apps.finance.services import TransactionService
 from core.exceptions import ResourceNotFoundException
+from core.openapi_contract import APIErrorSerializer
 from core.permissions import IsStudentOwner
 
 
@@ -198,9 +199,14 @@ class RecurringBillPayAPIView(APIView):
 
     @extend_schema(
         request=OpenApiTypes.OBJECT,
-        responses={200: OpenApiTypes.OBJECT},
+        responses={200: OpenApiTypes.OBJECT, 400: APIErrorSerializer},
         tags=["3. Categories, Transactions & Recurring Bills"],
         summary="Kích hoạt thanh toán hóa đơn định kỳ KTX (Tiền phòng, Điện nước, 4G)",
+        description=(
+            "Mỗi hóa đơn được thanh toán một lần trong kỳ theo múi giờ ứng dụng. "
+            "Kỳ là tháng, quý hoặc nửa năm dương lịch tùy theo tần suất. "
+            "Yêu cầu thanh toán lại trong cùng kỳ trả về HTTP 400."
+        ),
     )
     def post(self, request, bill_id):
         wallet_id = request.data.get("wallet_id") if isinstance(request.data, dict) else None
