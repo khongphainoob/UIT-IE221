@@ -1,14 +1,21 @@
 """
 Tests for Module 3 & 4 (transaction & budget_alert):
 ExpenseTransaction CRUD, Soft Delete refund, Anomaly flagging, RecurringBill auto-pay,
-Budget cloning, and Alert mark-read (5 tests).
+budget reconciliation, duplicate payments, budget cloning, and alert mark-read.
 """
+from datetime import datetime, timezone as datetime_timezone
 from decimal import Decimal
 import pytest
 from django.urls import reverse
 from django.utils import timezone
 from rest_framework import status
-from apps.finance.models import BudgetAlertLog, MonthlyBudget, RecurringBill
+from apps.finance.models import (
+    BudgetAlertLog,
+    ExpenseCategory,
+    ExpenseTransaction,
+    MonthlyBudget,
+    RecurringBill,
+)
 
 
 @pytest.mark.django_db
@@ -18,11 +25,19 @@ class TestTransactionsAndBudgets:
     ):
         cash, _ = sample_wallets
         now = timezone.now()
+        local_date = timezone.localdate(now)
+        ExpenseTransaction.objects.create(
+            user=student_user,
+            wallet=cash,
+            category=food_category,
+            amount=Decimal("380000.00"),
+            transaction_date=now,
+        )
         budget = MonthlyBudget.objects.create(
             user=student_user,
             category=food_category,
-            month=now.month,
-            year=now.year,
+            month=local_date.month,
+            year=local_date.year,
             allocated_amount=Decimal("500000.00"),
             spent_amount=Decimal("380000.00"),
         )
@@ -32,6 +47,7 @@ class TestTransactionsAndBudgets:
             "category": str(food_category.id),
             "transaction_type": "EXPENSE",
             "amount": "50000.00",
+            "transaction_date": now.isoformat(),
             "note": "Cơm trưa căn tin",
         }
         response = auth_client.post(
@@ -97,6 +113,68 @@ class TestTransactionsAndBudgets:
         cash.refresh_from_db()
         assert cash.balance == Decimal("1000000.00")
 
+    def test_edit_and_delete_expense_update_all_affected_budgets(
+        self, auth_client, student_user, sample_wallets, food_category
+    ):
+        cash, _ = sample_wallets
+        study_category = ExpenseCategory.objects.create(
+            name="Đồ dùng học tập", category_type=ExpenseCategory.CategoryType.EXPENSE
+        )
+
+        def create_budget(month, category=None):
+            return MonthlyBudget.objects.create(
+                user=student_user, month=month, year=2026, category=category,
+                allocated_amount=Decimal("500000.00"),
+            )
+
+        budget_ids = [
+            create_budget(1).pk,
+            create_budget(1, food_category).pk,
+            create_budget(2).pk,
+            create_budget(2, study_category).pk,
+        ]
+
+        def assert_balances(wallet_balance, spending):
+            cash.refresh_from_db()
+            stored = dict(MonthlyBudget.objects.values_list("pk", "spent_amount"))
+            assert cash.balance == Decimal(wallet_balance)
+            assert [stored[pk] for pk in budget_ids] == [Decimal(value) for value in spending]
+
+        response = auth_client.post(
+            reverse("transaction-list-create"),
+            {
+                "wallet": str(cash.id),
+                "category": str(food_category.id),
+                "transaction_type": "EXPENSE",
+                "amount": "120000.00",
+                "transaction_date": "2026-01-31T16:59:00Z",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_201_CREATED
+        detail_url = reverse(
+            "transaction-detail", kwargs={"transaction_id": response.data["data"]["id"]}
+        )
+        assert_balances("880000", ["120000", "120000", "0", "0"])
+
+        response = auth_client.put(detail_url, {"amount": "70000.00"}, format="json")
+        assert response.status_code == status.HTTP_200_OK
+        assert_balances("930000", ["70000", "70000", "0", "0"])
+
+        response = auth_client.put(
+            detail_url,
+            {
+                "category": str(study_category.id),
+                "transaction_date": "2026-01-31T17:00:00Z",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        assert_balances("930000", ["0", "0", "70000", "70000"])
+
+        assert auth_client.delete(detail_url).status_code == status.HTTP_200_OK
+        assert_balances("1000000", ["0", "0", "0", "0"])
+
     def test_pay_recurring_bill_ktx(
         self, auth_client, student_user, sample_wallets, food_category
     ):
@@ -118,6 +196,56 @@ class TestTransactionsAndBudgets:
         assert res.data["data"]["bill"]["status"] == "PAID"
         cash.refresh_from_db()
         assert cash.balance == Decimal("550000.00")
+
+    @pytest.mark.parametrize(
+        ("frequency", "retry_at", "next_period_at"),
+        [
+            ("MONTHLY", "2026-01-31T16:59:00Z", "2026-01-31T17:00:00Z"),
+            ("QUARTERLY", "2026-03-31T16:59:00Z", "2026-03-31T17:00:00Z"),
+            ("SEMESTER", "2026-06-30T16:59:00Z", "2026-06-30T17:00:00Z"),
+        ],
+    )
+    def test_recurring_bill_allows_only_one_payment_per_local_period(
+        self, auth_client, student_user, sample_wallets, food_category,
+        monkeypatch, frequency, retry_at, next_period_at,
+    ):
+        cash, momo = sample_wallets
+        bill = RecurringBill.objects.create(
+            user=student_user, wallet=cash, category=food_category,
+            title="Tiền phòng KTX", amount=Decimal("50000.00"), due_day=5,
+            frequency=frequency,
+        )
+        budget = MonthlyBudget.objects.create(
+            user=student_user, month=1, year=2026, allocated_amount=Decimal("500000.00")
+        )
+        pay_url = reverse("recurring-bill-pay", kwargs={"bill_id": bill.pk})
+        first_paid_at = datetime(2026, 1, 5, 5, tzinfo=datetime_timezone.utc)
+
+        monkeypatch.setattr(timezone, "now", lambda: first_paid_at)
+        assert auth_client.post(pay_url, {}, format="json").status_code == status.HTTP_200_OK
+
+        monkeypatch.setattr(timezone, "now", lambda: datetime.fromisoformat(retry_at))
+        duplicate = auth_client.post(pay_url, {"wallet_id": str(momo.pk)}, format="json")
+        assert duplicate.status_code == status.HTTP_400_BAD_REQUEST
+        assert duplicate.data["error"]["code"] == "business_logic_error"
+        cash.refresh_from_db()
+        momo.refresh_from_db()
+        bill.refresh_from_db()
+        budget.refresh_from_db()
+        assert cash.balance == Decimal("950000.00")
+        assert momo.balance == Decimal("500000.00")
+        assert bill.last_paid_at == first_paid_at
+        assert budget.spent_amount == Decimal("50000.00")
+        assert ExpenseTransaction.objects.filter(user=student_user).count() == 1
+
+        next_paid_at = datetime.fromisoformat(next_period_at)
+        monkeypatch.setattr(timezone, "now", lambda: next_paid_at)
+        assert auth_client.post(pay_url, {}, format="json").status_code == status.HTTP_200_OK
+        cash.refresh_from_db()
+        bill.refresh_from_db()
+        assert cash.balance == Decimal("900000.00")
+        assert bill.last_paid_at == next_paid_at
+        assert ExpenseTransaction.objects.filter(user=student_user).count() == 2
 
     def test_clone_previous_month_budget_and_mark_alert_read(
         self, auth_client, student_user, food_category

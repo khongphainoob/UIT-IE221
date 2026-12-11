@@ -11,6 +11,7 @@ from apps.finance.models import (
     MonthlyBudget,
     RecurringBill,
 )
+from core.exceptions import ResourceNotFoundException
 from core.repositories import BaseRepository
 
 
@@ -42,12 +43,27 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
         condition = Q(category__isnull=True)
         if category_id:
             condition |= Q(category_id=category_id)
+        return self.get_period_budgets_for_update(user_id, month, year).filter(condition)
+
+    def get_period_budgets_for_update(
+        self, user_id: UUID | str, month: int, year: int
+    ) -> QuerySet[MonthlyBudget]:
         return (
             self.get_queryset()
-            .select_for_update()
             .filter(user_id=user_id, month=month, year=year)
-            .filter(condition)
+            .order_by("pk")
+            .select_for_update()
         )
+
+    def get_user_budget_for_update(
+        self, user_id: UUID | str, budget_id: UUID | str
+    ) -> MonthlyBudget:
+        budget = self.get_queryset().select_for_update().filter(
+            id=budget_id, user_id=user_id
+        ).first()
+        if budget is None:
+            raise ResourceNotFoundException(f"Không tìm thấy MonthlyBudget với ID={budget_id}.")
+        return budget
 
     def get_available_categories(self, user_id: UUID | str) -> QuerySet[ExpenseCategory]:
         """Return system-wide categories (user=None) plus custom categories of this student."""
