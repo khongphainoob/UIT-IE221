@@ -20,17 +20,28 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
 
     model_class = MonthlyBudget
 
+    def find_period_budget(self, user_id, month, year, category_id=None):
+        return self.get_queryset().filter(
+            user_id=user_id, month=month, year=year, category_id=category_id
+        ).first()
+
+    def target_period_has_budgets(self, user_id, month, year):
+        return self.get_queryset().filter(user_id=user_id, month=month, year=year).exists()
+
     def get_user_budgets(
         self,
         user_id: UUID | str,
         month: Optional[int] = None,
         year: Optional[int] = None,
+        category_id: Optional[UUID | str] = None,
     ) -> QuerySet[MonthlyBudget]:
         qs = self.get_queryset().select_related("category").filter(user_id=user_id)
         if month:
             qs = qs.filter(month=month)
         if year:
             qs = qs.filter(year=year)
+        if category_id:
+            qs = qs.filter(category_id=category_id)
         return qs.order_by("-year", "-month")
 
     def find_matching_budgets(
@@ -79,6 +90,11 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
             .filter(user_id=user_id, is_deleted=False)
             .order_by("-created_at")
         )
+
+    def get_user_alert_for_update(self, user_id, alert_id):
+        return BudgetAlertLog.objects.select_for_update().filter(
+            id=alert_id, user_id=user_id
+        ).first()
 
     def create_alert(
         self,
