@@ -68,8 +68,8 @@ class BudgetService:
 
         category_id = category.id if category else None
         existing = (
-            self.budget_repo.get_queryset()
-            .filter(user_id=user_id, month=month, year=year, category_id=category_id)
+            self.budget_repo.get_period_budgets_for_update(user_id, month, year)
+            .filter(category_id=category_id)
             .first()
         )
 
@@ -105,7 +105,7 @@ class BudgetService:
         budget_id: UUID | str,
         validated_data: Dict[str, Any],
     ) -> MonthlyBudget:
-        budget = self.budget_repo.get_by_id(record_id=budget_id, user_id=user_id)
+        budget = self.budget_repo.get_user_budget_for_update(user_id, budget_id)
         budget = self.budget_repo.update(budget, **validated_data)
         self.evaluate_budget_thresholds(budget=budget)
         return budget
@@ -163,7 +163,7 @@ class BudgetService:
     def sync_budgets_on_expense(
         self, expense_tx: ExpenseTransaction
     ) -> List[BudgetAlertLog]:
-        tx_date = expense_tx.transaction_date
+        tx_date = timezone.localdate(expense_tx.transaction_date)
         matching_budgets = self.budget_repo.find_matching_budgets(
             user_id=expense_tx.user_id,
             month=tx_date.month,
@@ -173,8 +173,7 @@ class BudgetService:
 
         generated_alerts: List[BudgetAlertLog] = []
         for budget in matching_budgets:
-            budget.spent_amount += expense_tx.amount
-            budget.save(update_fields=["spent_amount", "updated_at"])
+            self._refresh_spent_amount(budget)
             alert = self.evaluate_budget_thresholds(
                 budget=budget, transaction_id=expense_tx.id
             )
@@ -182,6 +181,31 @@ class BudgetService:
                 generated_alerts.append(alert)
 
         return generated_alerts
+
+    @transaction.atomic
+    def recalculate_period_budgets(
+        self, user_id: UUID | str, month: int, year: int
+    ) -> None:
+        for budget in self.budget_repo.get_period_budgets_for_update(user_id, month, year):
+            previous_usage = budget.usage_percentage
+            self._refresh_spent_amount(budget)
+            usage = budget.usage_percentage
+            if any(
+                previous_usage < threshold <= usage
+                for threshold in (budget.alert_threshold_pct, 100)
+            ):
+                self.evaluate_budget_thresholds(budget=budget)
+
+    def _refresh_spent_amount(self, budget: MonthlyBudget) -> None:
+        spent_amount = self.transaction_repo.get_monthly_expense_sum(
+            user_id=budget.user_id,
+            month=budget.month,
+            year=budget.year,
+            category_id=budget.category_id,
+        )
+        if budget.spent_amount != spent_amount:
+            budget.spent_amount = spent_amount
+            budget.save(update_fields=["spent_amount", "updated_at"])
 
     def evaluate_budget_thresholds(
         self, budget: MonthlyBudget, transaction_id: Optional[UUID | str] = None

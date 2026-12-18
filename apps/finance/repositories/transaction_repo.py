@@ -8,6 +8,7 @@ from typing import Any, Dict, List, Optional
 from uuid import UUID
 from django.db.models import Q, QuerySet, Sum
 from apps.finance.models import ExpenseTransaction
+from core.exceptions import ResourceNotFoundException
 from core.repositories import BaseRepository
 
 
@@ -15,6 +16,18 @@ class TransactionRepository(BaseRepository[ExpenseTransaction]):
     """Data Access Layer for ExpenseTransaction model."""
 
     model_class = ExpenseTransaction
+
+    def get_user_transaction_for_update(
+        self, user_id: UUID | str, transaction_id: UUID | str
+    ) -> ExpenseTransaction:
+        record = self.get_queryset().select_for_update().filter(
+            id=transaction_id, user_id=user_id
+        ).first()
+        if record is None:
+            raise ResourceNotFoundException(
+                f"Không tìm thấy ExpenseTransaction với ID={transaction_id}."
+            )
+        return record
 
     def get_user_transactions(
         self,

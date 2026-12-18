@@ -287,6 +287,19 @@
         },
         {
           "name": "20. POST Create Recurring Bill KTX",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 201) {",
+                  "    pm.environment.set('bill_id', pm.response.json().data.id);",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
@@ -300,6 +313,7 @@
         {
           "name": "21. POST Pay Recurring Bill KTX Automatically",
           "request": {
+            "description": "Thanh toán hóa đơn vừa tạo. Gửi lại yêu cầu trong cùng kỳ sẽ nhận HTTP 400.",
             "method": "POST",
             "header": [{ "key": "Content-Type", "value": "application/json" }],
             "body": {

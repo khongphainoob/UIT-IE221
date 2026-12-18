@@ -127,9 +127,10 @@ class TransactionService:
         """
         Cập nhật số tiền / ghi chú / danh mục giao dịch và đồng bộ lại số dư ví một cách nguyên tử.
         """
-        tx_instance = self.transaction_repo.get_by_id(
-            record_id=transaction_id, user_id=user_id
+        tx_instance = self.transaction_repo.get_user_transaction_for_update(
+            user_id, transaction_id
         )
+        old_local_date = timezone.localdate(tx_instance.transaction_date)
         locked_wallet = self.wallet_repo.get_user_wallet_by_id(
             user_id=user_id, wallet_id=tx_instance.wallet_id, for_update=True
         )
@@ -157,6 +158,14 @@ class TransactionService:
             if field in validated_data:
                 setattr(tx_instance, field, validated_data[field])
         tx_instance.save()
+        if tx_instance.transaction_type == ExpenseTransaction.TransactionType.EXPENSE:
+            new_local_date = timezone.localdate(tx_instance.transaction_date)
+            periods = {
+                (old_local_date.year, old_local_date.month),
+                (new_local_date.year, new_local_date.month),
+            }
+            for year, month in sorted(periods):
+                self.budget_service.recalculate_period_budgets(user_id, month, year)
         return tx_instance
 
     @transaction.atomic
@@ -164,8 +173,8 @@ class TransactionService:
         """
         Xóa mềm (Soft Delete) giao dịch và hoàn trả lại số dư ví tương ứng.
         """
-        tx_instance = self.transaction_repo.get_by_id(
-            record_id=transaction_id, user_id=user_id
+        tx_instance = self.transaction_repo.get_user_transaction_for_update(
+            user_id, transaction_id
         )
         locked_wallet = self.wallet_repo.get_user_wallet_by_id(
             user_id=user_id, wallet_id=tx_instance.wallet_id, for_update=True
@@ -182,6 +191,11 @@ class TransactionService:
 
         locked_wallet.save(update_fields=["balance", "updated_at"])
         self.transaction_repo.soft_delete(tx_instance)
+        if tx_instance.transaction_type == ExpenseTransaction.TransactionType.EXPENSE:
+            local_date = timezone.localdate(tx_instance.transaction_date)
+            self.budget_service.recalculate_period_budgets(
+                user_id, local_date.month, local_date.year
+            )
 
     @transaction.atomic
     def pay_recurring_bill(
@@ -206,6 +220,20 @@ class TransactionService:
                 f"Không tìm thấy hóa đơn định kỳ với ID={bill_id}."
             )
 
+        paid_at = timezone.now()
+        if bill.last_paid_at is not None:
+            months_per_period = {
+                RecurringBill.Frequency.MONTHLY: 1,
+                RecurringBill.Frequency.QUARTERLY: 3,
+                RecurringBill.Frequency.SEMESTER: 6,
+            }[bill.frequency]
+            current_date = timezone.localdate(paid_at)
+            last_paid_date = timezone.localdate(bill.last_paid_at)
+            current_period = (current_date.month - 1) // months_per_period
+            last_paid_period = (last_paid_date.month - 1) // months_per_period
+            if last_paid_date.year == current_date.year and last_paid_period == current_period:
+                raise BusinessLogicException("Hóa đơn đã được thanh toán trong kỳ này.")
+
         target_wallet_id = wallet_id or bill.wallet_id
         if not target_wallet_id:
             raise BusinessLogicException(
@@ -223,13 +251,13 @@ class TransactionService:
                 "category": bill.category,
                 "transaction_type": ExpenseTransaction.TransactionType.EXPENSE,
                 "amount": bill.amount,
-                "transaction_date": timezone.now(),
+                "transaction_date": paid_at,
                 "note": f"[Thanh toán hóa đơn định kỳ] {bill.title}",
             },
         )
 
         bill.status = RecurringBill.BillStatus.PAID
-        bill.last_paid_at = timezone.now()
+        bill.last_paid_at = paid_at
         bill.save(update_fields=["status", "last_paid_at", "updated_at"])
 
         return {"bill": bill, "transaction": tx}
