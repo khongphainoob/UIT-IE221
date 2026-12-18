@@ -103,6 +103,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
+                  "pm.environment.unset(\"student_id\");",
                   "pm.variables.set(\"register_password_json\", JSON.stringify(pm.environment.get(\"register_password\") || \"\"));"
                 ]
               }
@@ -113,7 +114,11 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) pm.environment.set(\"student_id\", pm.response.json().data.id);"
+                  "if (pm.response.code === 201 && pm.response.json().data.id) {",
+                  "    pm.environment.set(\"student_id\", pm.response.json().data.id);",
+                  "} else {",
+                  "    pm.execution.setNextRequest(null);",
+                  "}"
                 ]
               }
             }
@@ -1034,10 +1039,27 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 201\", () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) pm.environment.set(\"budget_id\", pm.response.json().data.id);",
+                  "if (pm.response.code === 201) {",
+                  "    const budget = pm.response.json().data;",
+                  "    if (budget.id && budget.category === pm.environment.get(\"category_id\")) {",
+                  "        pm.variables.set(\"created_budget_id\", budget.id);",
+                  "        pm.environment.set(\"budget_id\", budget.id);",
+                  "    }",
+                  "}",
                   "if (pm.environment.get(\"demo_mode\") === \"true\") {",
                   "    pm.execution.setNextRequest(pm.response.code === 201 ? \"22. GET List Monthly Budgets & Usage Progress\" : null);",
                   "}"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.unset(\"created_budget_id\");",
+                  "pm.variables.unset(\"verified_budget_id\");",
+                  "pm.environment.unset(\"budget_id\");"
                 ]
               }
             }
@@ -1056,10 +1078,13 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "    const record = pm.response.json().data[0];",
-                  "    if (record) pm.environment.set(\"budget_id\", record.id);",
-                  "}",
+                  "pm.variables.unset(\"verified_budget_id\");",
+                  "const created = pm.variables.get(\"created_budget_id\");",
+                  "const rows = pm.response.code === 200 ? pm.response.json().data : [];",
+                  "const matched = created && rows.length === 1 && rows[0].id === created &&",
+                  "    rows[0].category === pm.environment.get(\"category_id\");",
+                  "pm.test(\"Only the newly created category budget was returned\", () => pm.expect(matched).to.be.true);",
+                  "if (matched) pm.variables.set(\"verified_budget_id\", created);",
                   "if (pm.environment.get(\"demo_mode\") === \"true\" && pm.response.code === 200) {",
                   "    pm.test(\"Demo budget reflects 35000 spent\", () => {",
                   "        const budgets = pm.response.json().data;",
@@ -1068,8 +1093,9 @@
                   "    });",
                   "}",
                   "if (pm.environment.get(\"demo_mode\") === \"true\") {",
-                  "    pm.execution.setNextRequest(pm.response.code === 200 ? \"27. GET Burn-Rate Forecast (Pandas + HuberRegressor)\" : null);",
-                  "}"
+                  "    pm.execution.setNextRequest(matched ? \"27. GET Burn-Rate Forecast (Pandas + HuberRegressor)\" : null);",
+                  "}",
+                  "if (!matched) pm.execution.setNextRequest(null);"
                 ]
               }
             }
@@ -1089,7 +1115,7 @@
               "mode": "raw",
               "raw": "{\n  \"allocated_amount\": \"2200000.00\"\n}"
             },
-            "url": "{{base_url}}/api/v1/budgets/{{budget_id}}/"
+            "url": "{{base_url}}/api/v1/budgets/{{verified_budget_id}}/"
           },
           "event": [
             {
@@ -1098,6 +1124,19 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.get(\"verified_budget_id\");",
+                  "if (!id || id !== pm.variables.get(\"created_budget_id\")) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }
@@ -1180,7 +1219,7 @@
           "name": "DELETE Budget",
           "request": {
             "method": "DELETE",
-            "url": "{{base_url}}/api/v1/budgets/{{budget_id}}/"
+            "url": "{{base_url}}/api/v1/budgets/{{verified_budget_id}}/"
           },
           "event": [
             {
@@ -1188,7 +1227,21 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.variables.unset(\"verified_budget_id\");"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const id = pm.variables.get(\"verified_budget_id\");",
+                  "if (!id || id !== pm.variables.get(\"created_budget_id\")) {",
+                  "    pm.execution.setNextRequest(null);",
+                  "    pm.execution.skipRequest();",
+                  "}"
                 ]
               }
             }
