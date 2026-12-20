@@ -37,6 +37,7 @@ from apps.finance.views import (
     WalletTransferAPIView,
 )
 
+# SimpleJWT xử lý đăng nhập và làm mới token. Hai lớp dưới bổ sung mô tả cho Swagger.
 DocumentedTokenObtainPairView = extend_schema_view(
     post=extend_schema(
         tags=["1. Auth & User Management"],

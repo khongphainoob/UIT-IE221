@@ -1,4 +1,4 @@
-"""Threshold crossing and alert history for monthly budgets."""
+"""Theo dõi ngưỡng chi tiêu và lịch sử cảnh báo ngân sách."""
 
 from decimal import Decimal
 from typing import Optional
@@ -12,7 +12,7 @@ from core.exceptions import ResourceNotFoundException
 
 
 class BudgetAlertService:
-    """Log each upward threshold crossing once per budget state transition."""
+    """Chỉ ghi cảnh báo khi tỷ lệ chi chuyển từ dưới ngưỡng lên đến hoặc vượt ngưỡng."""
 
     def __init__(self, budget_repo: BudgetRepository | None = None):
         self.budget_repo = budget_repo or BudgetRepository()
@@ -31,18 +31,20 @@ class BudgetAlertService:
         transaction_id: Optional[UUID | str] = None,
         previous_threshold_pct: Optional[int] = None,
     ) -> list[BudgetAlertLog]:
+        """Ví dụ với ngưỡng 80%, từ 79% lên 80% có cảnh báo, từ 80% lên 90% thì không."""
         before = self.usage_pct(previous_spent, previous_allocated)
         after = self.usage_pct(budget.spent_amount, budget.allocated_amount)
         threshold = Decimal(budget.alert_threshold_pct)
-        previous_threshold = Decimal(
-            previous_threshold_pct if previous_threshold_pct is not None
-            else budget.alert_threshold_pct
-        )
+        # Khi người dùng đổi ngưỡng, so trạng thái cũ với ngưỡng cũ.
+        previous_threshold = threshold if previous_threshold_pct is None else Decimal(previous_threshold_pct)
+        crossed_warning = before < previous_threshold and after >= threshold
+        crossed_limit = before < Decimal("100") <= after
         category_name = budget.category.name if budget.category else "Tổng chi tiêu tháng"
         context = f"'{category_name}' ({budget.month}/{budget.year})"
         alerts = []
 
-        if threshold < Decimal("100") and before < previous_threshold and after >= threshold:
+        # Nếu ngưỡng tùy chỉnh là 100%, chỉ ghi một cảnh báo CRITICAL.
+        if threshold < Decimal("100") and crossed_warning:
             alerts.append(self.budget_repo.create_alert(
                 user_id=budget.user_id, budget_id=budget.id,
                 transaction_id=transaction_id,
@@ -54,7 +56,8 @@ class BudgetAlertService:
                 ),
             ))
 
-        if before < Decimal("100") <= after:
+        # Hai nhánh độc lập vì một khoản chi có thể vượt cả hai mốc.
+        if crossed_limit:
             alerts.append(self.budget_repo.create_alert(
                 user_id=budget.user_id, budget_id=budget.id,
                 transaction_id=transaction_id,
@@ -76,6 +79,7 @@ class BudgetAlertService:
         alert = self.budget_repo.get_user_alert_for_update(user_id, alert_id)
         if alert is None:
             raise ResourceNotFoundException(f"Không tìm thấy cảnh báo với ID={alert_id}.")
+        # Đọc lại cùng cảnh báo không làm thay đổi thời điểm cập nhật.
         if not alert.is_read:
             alert.is_read = True
             alert.save(update_fields=["is_read", "updated_at"])
