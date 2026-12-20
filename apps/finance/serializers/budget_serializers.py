@@ -38,6 +38,8 @@ class MonthlyBudgetSerializer(serializers.ModelSerializer):
         ]
 
     def validate_category(self, category):
+        if category is None:
+            return None
         user = self.context["request"].user
         if category.is_deleted or category.category_type != ExpenseCategory.CategoryType.EXPENSE:
             raise serializers.ValidationError("Danh mục ngân sách phải là danh mục chi còn hoạt động.")

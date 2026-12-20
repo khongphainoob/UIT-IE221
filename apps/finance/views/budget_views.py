@@ -101,10 +101,10 @@ class BudgetDetailAPIView(APIView):
         summary="Điều chỉnh hạn mức ngân sách tháng",
     )
     def put(self, request, budget_id):
-        if set(request.data) - {"allocated_amount", "alert_threshold_pct"}:
-            raise ValidationError("Chỉ được cập nhật allocated_amount và alert_threshold_pct.")
         serializer = MonthlyBudgetUpdateSerializer(data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
+        if set(request.data) - set(serializer.fields):
+            raise ValidationError("Chỉ được cập nhật allocated_amount và alert_threshold_pct.")
         budget = self.budget_service.update_budget_by_id(
             user_id=request.user.id,
             budget_id=budget_id,

@@ -78,6 +78,16 @@ class RecurringBill(BaseModel):
         db_table = "finance_recurring_bill"
         verbose_name = "Hóa đơn định kỳ"
         verbose_name_plural = "Danh sách hóa đơn định kỳ"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(amount__gt=0),
+                name="check_bill_amount_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(due_day__range=(1, 31)),
+                name="check_bill_due_day_range",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.title} - {self.amount:,.0f} VND (Ngày {self.due_day} - {self.status})"

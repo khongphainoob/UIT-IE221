@@ -4,6 +4,8 @@ Authentication & User Account Serializers (DRF JSON Template Layer).
 from decimal import Decimal
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
+from django.db import IntegrityError, transaction
+from django.db.models import Q
 from rest_framework import serializers
 from apps.finance.models import UserAccount
 
@@ -38,7 +40,24 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("MSSV phải gồm đúng 8 chữ số.")
         return value
 
+    @staticmethod
+    def check_identity(attrs):
+        # Xóa mềm vẫn giữ email và MSSV nên phải kiểm tra cả tài khoản đã ẩn.
+        if UserAccount.all_objects.filter(
+            Q(email__iexact=attrs["email"]) | Q(student_code=attrs["student_code"])
+        ).exists():
+            raise serializers.ValidationError("Email hoặc MSSV đã được sử dụng.")
+
     def validate(self, attrs):
+        """Kiểm tra định danh trước khi kiểm tra độ mạnh của mật khẩu."""
+        attrs["email"] = attrs["email"].lower()
+        self.check_identity(attrs)
+        self._validate_password(attrs)
+        return attrs
+
+    @staticmethod
+    def _validate_password(attrs):
+        # Dùng đối tượng chưa lưu để Django phát hiện mật khẩu quá giống thông tin cá nhân.
         student = UserAccount(
             email=attrs.get("email", ""),
             student_code=attrs.get("student_code"),
@@ -48,11 +67,16 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
             validate_password(attrs["password"], user=student)
         except DjangoValidationError as exc:
             raise serializers.ValidationError({"password": exc.messages}) from exc
-        return attrs
 
     def create(self, validated_data):
         password = validated_data.pop("password")
-        return UserAccount.objects.create_user(password=password, **validated_data)
+        try:
+            with transaction.atomic():
+                return UserAccount.objects.create_user(password=password, **validated_data)
+        except IntegrityError:
+            # Một yêu cầu khác có thể vừa đăng ký xong trong lúc ta kiểm tra.
+            self.check_identity(validated_data)
+            raise
 
 
 class UserProfileSerializer(serializers.ModelSerializer):

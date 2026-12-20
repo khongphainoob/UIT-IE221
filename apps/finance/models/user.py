@@ -94,6 +94,12 @@ class UserAccount(BaseModel, AbstractBaseUser, PermissionsMixin):
         db_table = "finance_user_account"
         verbose_name = "Tài khoản người dùng"
         verbose_name_plural = "Danh sách tài khoản"
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(monthly_income_limit__gte=0),
+                name="check_user_monthly_income_non_negative",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.full_name} ({self.email}) - {self.role}"

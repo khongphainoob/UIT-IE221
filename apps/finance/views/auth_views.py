@@ -72,6 +72,7 @@ class UserProfileAPIView(APIView):
         summary="Cập nhật hồ sơ cá nhân",
     )
     def patch(self, request):
+        # JWT xác định chủ hồ sơ. Người gửi không được chọn tài khoản qua dữ liệu đầu vào.
         serializer = UserProfileSerializer(
             request.user, data=request.data, partial=True
         )
@@ -163,6 +164,7 @@ class AdminUserToggleStatusAPIView(APIView):
         summary="[ADMIN] Khóa hoặc mở khóa tài khoản sinh viên",
     )
     def patch(self, request, user_id):
+        # IsAdmin kiểm tra người gọi. Bên dưới kiểm tra tài khoản bị tác động.
         target_user = UserAccount.objects.filter(id=user_id).first()
         if not target_user:
             raise ResourceNotFoundException(

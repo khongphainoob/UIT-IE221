@@ -59,14 +59,34 @@ class MonthlyBudget(BaseModel):
         verbose_name_plural = "Danh sách ngân sách tháng"
         constraints = [
             models.UniqueConstraint(
-                fields=["user", "category", "month", "year"],
+                fields=("user", "category", "month", "year"),
                 condition=models.Q(is_deleted=False, category__isnull=False),
                 name="unique_active_category_budget",
             ),
             models.UniqueConstraint(
-                fields=["user", "month", "year"],
+                fields=("user", "month", "year"),
                 condition=models.Q(is_deleted=False, category__isnull=True),
                 name="unique_active_overall_budget",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(month__range=(1, 12)),
+                name="check_budget_month_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(year__range=(2020, 2100)),
+                name="check_budget_year_range",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(allocated_amount__gt=0),
+                name="check_budget_allocation_positive",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(spent_amount__gte=0),
+                name="check_budget_spent_non_negative",
+            ),
+            models.CheckConstraint(
+                condition=models.Q(alert_threshold_pct__range=(10, 100)),
+                name="check_budget_alert_threshold_range",
             ),
         ]
 

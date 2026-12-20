@@ -1,5 +1,7 @@
 # Kho Tài Liệu Thiết Kế & Sơ Đồ Kiến Trúc — Đồ Án IE221 (UIT)
 
+[Đọc code và luyện bảo vệ API](huong_dan_bao_ve_api.md) · Ba sơ đồ trình tự, ví dụ tính ngân sách và kịch bản hai phút.
+
 Tài liệu đặc tả yêu cầu, sơ đồ thiết kế (Draw.io / PNG / PDF) và cẩm nang giải trình bảo vệ đồ án **Hệ thống Backend RESTful API Quản lý & Phân tích Dự báo Chi tiêu Sinh viên**.
 
 ---
