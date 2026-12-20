@@ -113,8 +113,8 @@ Hệ thống tuân thủ mô hình MVT (Model - View - Template) của Django nh
 | 18 | **M4. Budgets** | 18. Điều chỉnh / Xóa mềm hạn mức ngân sách | `PUT, DELETE /api/v1/budgets/{budget_id}/` | Student | Hoàn thành |
 | 19 | **M4. Budgets** | 19. Sao chép cấu hình ngân sách tháng trước | `POST /api/v1/budgets/clone-previous/` | Student | Hoàn thành |
 | 20 | **M4. Budgets** | 20. Xem cảnh báo & Đánh dấu đã đọc | `GET /api/v1/alerts/`, `PATCH /api/v1/alerts/{id}/read/` | Student | Hoàn thành |
-| 21 | **M5. ML Engine** | 21. Dự báo tốc độ đốt tiền & Ngày cạn ví | `GET /api/v1/analytics/burn-rate-forecast/` | Student | Hoàn thành |
-| 22 | **M5. ML Engine** | 22. Quét Anomaly, Chấm điểm Sức khỏe & Xuất Excel | `POST /api/v1/analytics/detect-anomalies/`, `GET .../financial-health/`, `GET .../export/` | Student | Hoàn thành |
+| 21 | **M5. ML Engine** | 21. Dự báo tốc độ đốt tiền & Ngày cạn ví | `GET /api/v1/analytics/burn-rate/` | Student | Hoàn thành |
+| 22 | **M5. ML Engine** | 22. Quét Anomaly, Chấm điểm Sức khỏe, ML Risk & Xuất Excel | `POST /api/v1/analytics/anomalies/scan/`, `GET .../financial-health/`, `GET .../ml-risk/`, `GET .../export/` | Student | Hoàn thành |
 
 ---
 

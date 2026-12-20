@@ -4,7 +4,7 @@
 > **Checklist 5 phút trước khi lên bục báo cáo**:
 > 1. **Trang bìa Slide**: Tuyệt đối **KHÔNG** ghi tên Giảng viên hướng dẫn (GVHD).
 > 2. **VS Code**: Chuyển sang **Light Mode (Nền sáng)** (`Ctrl+K Ctrl+T` -> chọn `Light Modern`).
-> 3. **Terminal 1**: Chạy sẵn server (`cd student_expense_api && .\.venv\Scripts\python.exe manage.py runserver`).
+> 3. **Terminal 1**: Chạy sẵn server (`.\.venv\Scripts\python.exe manage.py runserver`).
 > 4. **Terminal 2**: Để sẵn lệnh `.\.venv\Scripts\pytest.exe -v` chờ bấm Enter khi thầy yêu cầu chạy test.
 > 5. **Trình duyệt**: Mở sẵn 2 tab:
 >    - Tab 1: Swagger UI (`http://127.0.0.1:8000/api/schema/swagger/`)
