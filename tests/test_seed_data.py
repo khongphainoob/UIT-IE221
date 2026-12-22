@@ -4,6 +4,7 @@ Covers fresh-DB seeding across all 7 3NF tables for the 2452xxxx UIT cohort (6 s
 CSV dataset export (`data/uit_student_expenses_dataset.csv`), idempotency, `--reset`/`--days`/`--count`/`--seed`,
 intentional anomaly & edge-case transactions, and end-to-end compatibility with ML engines and `/dashboard/`.
 """
+from datetime import datetime, timezone as datetime_timezone
 from decimal import Decimal
 from io import StringIO
 
@@ -28,6 +29,7 @@ from apps.finance.models import (
     Wallet,
 )
 from apps.finance.repositories import BudgetRepository, TransactionRepository, WalletRepository
+from apps.finance.services.budget_service import BudgetService
 
 
 @pytest.mark.django_db
@@ -69,7 +71,7 @@ class TestSeedDataCommand:
 
         budgets = MonthlyBudget.objects.filter(user=student)
         assert budgets.count() == 5
-        now = timezone.now()
+        now = timezone.localtime()
         curr_budgets = budgets.filter(month=now.month, year=now.year)
         assert curr_budgets.count() == 3
         assert any(b.usage_percentage >= 100.0 for b in curr_budgets)
@@ -78,6 +80,27 @@ class TestSeedDataCommand:
         assert alerts.filter(alert_type=BudgetAlertLog.AlertType.ANOMALY, transaction__isnull=False).exists()
         assert alerts.filter(alert_type=BudgetAlertLog.AlertType.BURN_RATE, budget__isnull=False).exists()
         assert "Hoàn tất seed dữ liệu Khóa 2024 UIT" in out.getvalue()
+
+    @pytest.mark.parametrize("seed_at", [
+        # 01:30 ngày 1 giờ VN = 18:30 UTC ngày cuối tháng trước: tháng địa phương khác tháng UTC.
+        datetime(2026, 11, 30, 18, 30, tzinfo=datetime_timezone.utc),
+        datetime(2026, 12, 22, 3, 0, tzinfo=datetime_timezone.utc),
+    ])
+    def test_seeded_budget_spent_matches_local_month_recalculation(self, monkeypatch, seed_at):
+        monkeypatch.setattr(timezone, "now", lambda: seed_at)
+        call_command("seed_data", stdout=StringIO())
+
+        local_now = timezone.localtime(seed_at)
+        service = BudgetService()
+        budgets = list(MonthlyBudget.objects.all())
+        assert budgets
+        assert {(b.year, b.month) for b in budgets if b.category_id is None} == {(local_now.year, local_now.month)}
+        mismatched = [
+            (b.user.student_code, b.month, b.spent_amount, service._calculate_spent(b))
+            for b in budgets
+            if b.spent_amount != service._calculate_spent(b)
+        ]
+        assert mismatched == []
 
     def test_seed_data_is_idempotent_without_reset(self):
         call_command("seed_data", stdout=StringIO())

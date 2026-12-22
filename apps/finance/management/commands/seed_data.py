@@ -373,6 +373,12 @@ def _current_month_timestamp(now, target_days_back: int, hour: int, minute: int)
     return candidate
 
 
+def _local_period(dt) -> Tuple[int, int]:
+    """(year, month) của một mốc thời gian theo múi giờ ứng dụng, không theo UTC."""
+    local = timezone.localtime(dt)
+    return local.year, local.month
+
+
 def _round_to_step(amount: Decimal, step: int = 10000) -> Decimal:
     units = (amount / Decimal(step)).quantize(Decimal("1"), rounding=ROUND_HALF_UP)
     return max(units * Decimal(step), Decimal(step))
@@ -945,8 +951,9 @@ class Command(BaseCommand):
         ExpenseTransaction.objects.bulk_create(tx_objects)
 
         # 6. Chạy suy luận SpendingAnomalyDetector & BurnRateForecaster + tạo MonthlyBudget & BudgetAlertLog cho từng sinh viên
-        prev_month = 12 if now.month == 1 else now.month - 1
-        prev_year = now.year - 1 if now.month == 1 else now.year
+        now_local = timezone.localtime(now)
+        prev_month = 12 if now_local.month == 1 else now_local.month - 1
+        prev_year = now_local.year - 1 if now_local.month == 1 else now_local.year
         cat_food = categories_by_name["Ăn uống Làng Đại học"]
         cat_transport = categories_by_name["Di chuyển & Xe buýt"]
         cat_ent = categories_by_name["Giải trí & Trà sữa"]
@@ -1001,16 +1008,10 @@ class Command(BaseCommand):
             if spec["is_primary"]:
                 primary_flagged_anomalies = len(flagged)
 
-            curr_exps = [
-                tx
-                for tx in stu_expenses
-                if tx.transaction_date.month == now.month and tx.transaction_date.year == now.year
-            ]
-            prev_exps = [
-                tx
-                for tx in stu_expenses
-                if tx.transaction_date.month == prev_month and tx.transaction_date.year == prev_year
-            ]
+            # Gom theo tháng giờ địa phương (TIME_ZONE) để khớp BudgetService._calculate_spent;
+            # so theo UTC sẽ đẩy khoản chi lúc 00:00-07:00 ngày 1 sang tháng trước.
+            curr_exps = [tx for tx in stu_expenses if _local_period(tx.transaction_date) == (now_local.year, now_local.month)]
+            prev_exps = [tx for tx in stu_expenses if _local_period(tx.transaction_date) == (prev_year, prev_month)]
 
             prev_food = sum(
                 (tx.amount for tx in prev_exps if tx.category_id == cat_food.id), Decimal("0.00")
@@ -1049,8 +1050,8 @@ class Command(BaseCommand):
             overall_b = MonthlyBudget.objects.create(
                 user=stu,
                 category=None,
-                month=now.month,
-                year=now.year,
+                month=now_local.month,
+                year=now_local.year,
                 allocated_amount=spec["monthly_income_limit"],
                 spent_amount=curr_total,
                 alert_threshold_pct=80,
@@ -1064,8 +1065,8 @@ class Command(BaseCommand):
             food_b = MonthlyBudget.objects.create(
                 user=stu,
                 category=cat_food,
-                month=now.month,
-                year=now.year,
+                month=now_local.month,
+                year=now_local.year,
                 allocated_amount=food_alloc,
                 spent_amount=curr_food,
                 alert_threshold_pct=80,
@@ -1082,8 +1083,8 @@ class Command(BaseCommand):
             ent_b = MonthlyBudget.objects.create(
                 user=stu,
                 category=cat_ent,
-                month=now.month,
-                year=now.year,
+                month=now_local.month,
+                year=now_local.year,
                 allocated_amount=ent_alloc,
                 spent_amount=curr_ent,
                 alert_threshold_pct=80,
