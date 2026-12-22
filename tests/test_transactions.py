@@ -15,7 +15,29 @@ from apps.finance.models import (
     ExpenseTransaction,
     MonthlyBudget,
     RecurringBill,
+    UserAccount,
+    Wallet,
 )
+
+
+@pytest.fixture
+def other_student_assets(db):
+    other = UserAccount.objects.create_user(
+        email="22520888@gm.uit.edu.vn",
+        password="Password@123",
+        student_code="22520888",
+        full_name="Sinh Viên Khác",
+        role=UserAccount.Role.STUDENT,
+    )
+    wallet = Wallet.objects.create(
+        user=other, name="Ví riêng của SV khác",
+        wallet_type=Wallet.WalletType.CASH, balance=Decimal("300000.00"),
+    )
+    category = ExpenseCategory.objects.create(
+        user=other, name="Danh mục riêng của SV khác",
+        category_type=ExpenseCategory.CategoryType.EXPENSE,
+    )
+    return wallet, category
 
 
 @pytest.mark.django_db
@@ -196,6 +218,35 @@ class TestTransactionsAndBudgets:
         assert res.data["data"]["bill"]["status"] == "PAID"
         cash.refresh_from_db()
         assert cash.balance == Decimal("550000.00")
+
+    def test_recurring_bill_rejects_wallet_or_category_of_another_student(
+        self, auth_client, student_user, sample_wallets, food_category, other_student_assets
+    ):
+        cash, _ = sample_wallets
+        foreign_wallet, foreign_category = other_student_assets
+        list_url = reverse("recurring-bill-list-create")
+        base = {"title": "Tiền mạng 4G", "amount": "90000.00", "due_day": 10}
+
+        res = auth_client.post(list_url, {**base, "wallet": str(foreign_wallet.pk)}, format="json")
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        res = auth_client.post(
+            list_url, {**base, "wallet": str(cash.pk), "category": str(foreign_category.pk)},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert not RecurringBill.objects.filter(user=student_user).exists()
+
+        res = auth_client.post(
+            list_url, {**base, "wallet": str(cash.pk), "category": str(food_category.pk)},
+            format="json",
+        )
+        assert res.status_code == status.HTTP_201_CREATED
+        bill_id = res.data["data"]["id"]
+
+        detail_url = reverse("recurring-bill-detail", kwargs={"bill_id": bill_id})
+        res = auth_client.put(detail_url, {"wallet": str(foreign_wallet.pk)}, format="json")
+        assert res.status_code == status.HTTP_400_BAD_REQUEST
+        assert RecurringBill.objects.get(pk=bill_id).wallet_id == cash.pk
 
     @pytest.mark.parametrize(
         ("frequency", "retry_at", "next_period_at"),

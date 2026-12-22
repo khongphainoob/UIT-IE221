@@ -100,6 +100,25 @@ class RecurringBillSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "last_paid_at", "created_at"]
 
+    def _owner_id(self):
+        """Chủ hóa đơn: chủ bản ghi khi cập nhật, người gửi yêu cầu khi tạo mới."""
+        if self.instance is not None:
+            return self.instance.user_id
+        request = self.context.get("request")
+        if request is None:
+            raise serializers.ValidationError("Thiếu ngữ cảnh người dùng để kiểm tra quyền sở hữu.")
+        return request.user.id
+
+    def validate_wallet(self, wallet):
+        if wallet is not None and wallet.user_id != self._owner_id():
+            raise serializers.ValidationError("Bạn không được sử dụng ví của sinh viên khác.")
+        return wallet
+
+    def validate_category(self, category):
+        if category is not None and category.user_id is not None and category.user_id != self._owner_id():
+            raise serializers.ValidationError("Bạn không được sử dụng danh mục của sinh viên khác.")
+        return category
+
 
 class BudgetAlertLogSerializer(serializers.ModelSerializer):
     """Serializer cho Nhật ký cảnh báo ngân sách & bất thường."""

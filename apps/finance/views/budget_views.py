@@ -222,7 +222,7 @@ class RecurringBillListCreateAPIView(APIView):
         summary="Thêm hóa đơn định kỳ mới",
     )
     def post(self, request):
-        serializer = RecurringBillSerializer(data=request.data)
+        serializer = RecurringBillSerializer(data=request.data, context={"request": request})
         serializer.is_valid(raise_exception=True)
         bill = serializer.save(user=request.user)
         return Response(
@@ -250,7 +250,9 @@ class RecurringBillDetailAPIView(APIView):
             raise ResourceNotFoundException(
                 f"Không tìm thấy hóa đơn định kỳ với ID={bill_id}."
             )
-        serializer = RecurringBillSerializer(bill, data=request.data, partial=True)
+        serializer = RecurringBillSerializer(
+            bill, data=request.data, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return Response({"success": True, "data": serializer.data})
