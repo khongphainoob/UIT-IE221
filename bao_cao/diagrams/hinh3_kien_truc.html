@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Kiến trúc phân tầng MVT mở rộng</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #ffffff;
+      --color-ink:    #1f2937;
+      --color-muted:  #4b5563;
+      --color-accent: #1f4e79;
+      --font-sans:    Arial, 'Segoe UI', sans-serif;
+      --font-mono:    Consolas, 'Courier New', monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--color-muted);
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: var(--font-sans);
+      font-size: 1.5rem;
+      font-weight: 600;
+      color: var(--color-ink);
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 920px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Hình 3 · Architecture</p>
+    <h1>Kiến trúc phân tầng MVT mở rộng</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 920 888" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hinh3-kien-truc-title hinh3-kien-truc-desc">
+        <title id="hinh3-kien-truc-title">Kiến trúc phân tầng MVT mở rộng</title>
+        <desc id="hinh3-kien-truc-desc">Yêu cầu từ máy khách đi qua urls.py và View, View dùng Serializer hoặc Template, rồi gọi Service; Service điều phối Repository, Model, PostgreSQL và Engine Python thuần nạp mô hình qua MLModelRegistry.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#4b5563"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f4e79"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1f2937"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+<!-- zone: V · views/, urls.py -->
+<rect x="40" y="144" width="344" height="224" rx="8" fill="rgba(31,41,55,0.02)" stroke="rgba(31,41,55,0.3)" stroke-width="0.8" stroke-dasharray="4,4"/>
+<rect x="52" y="137" width="156" height="14" rx="2" fill="#ffffff"/>
+<text x="130.0" y="148" fill="#6b7280" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle">V · views/, urls.py</text>
+<!-- zone: T · serializers/, templates/ -->
+<rect x="424" y="144" width="456" height="224" rx="8" fill="rgba(31,41,55,0.02)" stroke="rgba(31,41,55,0.3)" stroke-width="0.8" stroke-dasharray="4,4"/>
+<rect x="436" y="137" width="224" height="14" rx="2" fill="#ffffff"/>
+<text x="548.0" y="148" fill="#6b7280" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle">T · serializers/, templates/</text>
+<!-- zone: M · models/, repositories/, services/, engines/ -->
+<rect x="40" y="392" width="840" height="296" rx="8" fill="rgba(31,41,55,0.02)" stroke="rgba(31,41,55,0.3)" stroke-width="0.8" stroke-dasharray="4,4"/>
+<rect x="236" y="385" width="364" height="14" rx="2" fill="#ffffff"/>
+<text x="418.0" y="396" fill="#6b7280" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle">M · models/, repositories/, services/, engines/</text>
+<line x1="212" y1="112" x2="212" y2="176" stroke="#1f2937" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+<line x1="360" y1="212" x2="448" y2="212" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="360" y1="308" x2="448" y2="308" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="212" y1="344" x2="212" y2="432" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="360" y1="468" x2="448" y2="468" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="212" y1="504" x2="212" y2="576" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="360" y1="620" x2="448" y2="620" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<line x1="648" y1="664" x2="648" y2="720" stroke="#4b5563" stroke-width="1.2" marker-end="url(#arrow)"/>
+<rect x="222" y="118" width="88" height="14" rx="2" fill="#ffffff"/>
+<text x="266.0" y="129" fill="#1f2937" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.04em">HTTP + JWT</text>
+<rect x="372" y="448" width="64" height="14" rx="2" fill="#ffffff"/>
+<text x="404.0" y="459" fill="#4b5563" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.04em">RECORDS</text>
+<rect x="388" y="600" width="32" height="14" rx="2" fill="#ffffff"/>
+<text x="404.0" y="611" fill="#4b5563" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.04em">ORM</text>
+<rect x="658" y="697" width="32" height="14" rx="2" fill="#ffffff"/>
+<text x="674.0" y="708" fill="#4b5563" font-size="12" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.04em">SQL</text>
+<!-- node: Máy khách -->
+<rect x="64" y="40" width="296" height="72" rx="6" fill="#ffffff"/>
+<rect x="64" y="40" width="296" height="72" rx="6" fill="rgba(31,41,55,0.03)" stroke="rgba(31,41,55,0.35)" stroke-width="1"/>
+<rect x="72" y="48" width="60" height="16" rx="2" fill="none" stroke="#4b5563" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="102.0" y="60" fill="#4b5563" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">CLIENT</text>
+<text x="212" y="82" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Máy khách</text>
+<text x="212" y="101" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">Swagger UI · Postman · Trình duyệt</text>
+<!-- node: View (DRF + Django) -->
+<rect x="64" y="176" width="296" height="168" rx="6" fill="#ffffff"/>
+<rect x="64" y="176" width="296" height="168" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<rect x="72" y="184" width="20" height="16" rx="2" fill="none" stroke="#1f2937" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="82.0" y="196" fill="#1f2937" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">V</text>
+<text x="212" y="232" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">View (DRF + Django)</text>
+<text x="212" y="260" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">urls.py → APIView / TemplateView</text>
+<text x="212" y="282" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">quyền: IsAdmin, IsStudentOwner</text>
+<text x="212" y="304" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">lỗi: custom_exception_handler</text>
+<!-- node: Serializer -->
+<rect x="448" y="176" width="408" height="72" rx="6" fill="#ffffff"/>
+<rect x="448" y="176" width="408" height="72" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<rect x="456" y="184" width="20" height="16" rx="2" fill="none" stroke="#1f2937" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="466.0" y="196" fill="#1f2937" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">T</text>
+<text x="652" y="218" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Serializer</text>
+<text x="652" y="237" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">kiểm tra đầu vào · định dạng JSON trả về</text>
+<!-- node: Template -->
+<rect x="448" y="272" width="408" height="72" rx="6" fill="#ffffff"/>
+<rect x="448" y="272" width="408" height="72" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<rect x="456" y="280" width="20" height="16" rx="2" fill="none" stroke="#1f2937" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="466.0" y="292" fill="#1f2937" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">T</text>
+<text x="652" y="314" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Template</text>
+<text x="652" y="333" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">dashboard.html · trang tổng quan</text>
+<!-- node: Service -->
+<rect x="64" y="432" width="296" height="72" rx="6" fill="#ffffff"/>
+<rect x="64" y="432" width="296" height="72" rx="6" fill="rgba(31,78,121,0.08)" stroke="#1f4e79" stroke-width="1.5"/>
+<rect x="72" y="440" width="68" height="16" rx="2" fill="none" stroke="#1f4e79" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="106.0" y="452" fill="#1f4e79" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">SERVICE</text>
+<text x="212" y="474" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Service</text>
+<text x="212" y="493" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">nghiệp vụ · @transaction.atomic</text>
+<!-- node: Engine (Python thuần) -->
+<rect x="448" y="432" width="408" height="112" rx="6" fill="#ffffff"/>
+<rect x="448" y="432" width="408" height="112" rx="6" fill="rgba(31,78,121,0.08)" stroke="#1f4e79" stroke-width="1.5"/>
+<rect x="456" y="440" width="60" height="16" rx="2" fill="none" stroke="#1f4e79" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="486.0" y="452" fill="#1f4e79" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">ENGINE</text>
+<text x="652" y="474" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Engine (Python thuần)</text>
+<text x="652" y="493" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">Pandas · scikit-learn · không import Django</text>
+<rect x="456" y="508" width="392" height="28" rx="4" fill="rgba(31,41,55,0.05)" stroke="#4b5563" stroke-width="0.8"/>
+<text x="464" y="527" fill="#1f2937" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" font-weight="600">MLModelRegistry (Singleton)</text>
+<text x="840" y="527" fill="#4b5563" font-size="13" font-family="Consolas, 'Courier New', monospace" text-anchor="end">risk_rf_berka.joblib</text>
+<!-- node: Repository -->
+<rect x="64" y="576" width="296" height="88" rx="6" fill="#ffffff"/>
+<rect x="64" y="576" width="296" height="88" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<rect x="72" y="584" width="44" height="16" rx="2" fill="none" stroke="#1f2937" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="94.0" y="596" fill="#1f2937" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">REPO</text>
+<text x="212" y="618" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Repository</text>
+<text x="212" y="636" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">BaseRepository · select_related</text>
+<text x="212" y="654" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">select_for_update · aggregate</text>
+<!-- node: Model -->
+<rect x="448" y="576" width="408" height="88" rx="6" fill="#ffffff"/>
+<rect x="448" y="576" width="408" height="88" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<rect x="456" y="584" width="20" height="16" rx="2" fill="none" stroke="#1f2937" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="466.0" y="596" fill="#1f2937" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">M</text>
+<text x="652" y="618" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">Model</text>
+<text x="652" y="636" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">7 bảng · kế thừa BaseModel</text>
+<text x="652" y="654" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">xóa mềm bằng cờ is_deleted</text>
+<!-- node: PostgreSQL 16 -->
+<rect x="64" y="720" width="792" height="72" rx="6" fill="#ffffff"/>
+<rect x="64" y="720" width="792" height="72" rx="6" fill="rgba(31,41,55,0.05)" stroke="#4b5563" stroke-width="1"/>
+<rect x="72" y="728" width="28" height="16" rx="2" fill="none" stroke="#4b5563" stroke-opacity="0.6" stroke-width="0.8"/>
+<text x="86.0" y="740" fill="#4b5563" font-size="11" font-family="Consolas, 'Courier New', monospace" font-weight="600" text-anchor="middle" letter-spacing="0.06em">DB</text>
+<text x="460" y="762" fill="#1f2937" font-size="15" font-family="Arial, 'Segoe UI', sans-serif" font-weight="700" text-anchor="middle">PostgreSQL 16</text>
+<text x="460" y="781" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif" text-anchor="middle">SQLite dự phòng khi chạy dev (AUTO_FALLBACK_SQLITE)</text>
+<line x1="40" y1="824" x2="880" y2="824" stroke="rgba(31,41,55,0.15)" stroke-width="0.8"/>
+<rect x="40" y="843" width="18" height="13" rx="2" fill="rgba(31,78,121,0.08)" stroke="#1f4e79" stroke-width="1.5"/>
+<text x="66" y="854" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif">Tầng bổ sung ngoài MVT gốc</text>
+<rect x="270" y="843" width="18" height="13" rx="2" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="296" y="854" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif">Thành phần Django / DRF</text>
+<rect x="480" y="843" width="18" height="13" rx="2" fill="rgba(31,41,55,0.05)" stroke="#4b5563" stroke-width="1"/>
+<text x="506" y="854" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif">CSDL</text>
+<rect x="562" y="843" width="18" height="13" rx="2" fill="rgba(31,41,55,0.03)" stroke="rgba(31,41,55,0.35)" stroke-width="1"/>
+<text x="588" y="854" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif">Máy khách</text>
+<rect x="680" y="843" width="18" height="13" rx="2" fill="rgba(31,41,55,0.02)" stroke="rgba(31,41,55,0.45)" stroke-width="0.8" stroke-dasharray="3,2"/>
+<text x="706" y="854" fill="#4b5563" font-size="13" font-family="Arial, 'Segoe UI', sans-serif">Vùng ánh xạ M / V / T</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

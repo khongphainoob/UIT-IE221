@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sơ đồ lớp tầng phân tích tài chính</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --color-paper:  #ffffff;
+      --color-ink:    #1f2937;
+      --color-muted:  #4b5563;
+      --color-accent: #1f4e79;
+      --font-sans:    Arial, 'Segoe UI', sans-serif;
+      --font-mono:    Consolas, 'Courier New', monospace;
+    }
+    body {
+      font-family: var(--font-sans);
+      background: var(--color-paper);
+      color: var(--color-ink);
+      padding: 2rem;
+    }
+    .frame { max-width: 1040px; margin: 0 auto; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    svg { width: 100%; min-width: 1000px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <div class="diagram-container">
+      <svg viewBox="0 0 1000 962" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="hinh4-so-do-lop-title hinh4-so-do-lop-desc">
+        <title id="hinh4-so-do-lop-title">Sơ đồ lớp tầng phân tích tài chính</title>
+        <desc id="hinh4-so-do-lop-desc">Sơ đồ lớp UML gồm lớp trừu tượng BaseFinancialAnalyzer với bốn engine con theo Template Method, hai họ Strategy (SavingStrategy và BaseReportExporter) và Protocol ModelProvider do Singleton MLModelRegistry đáp ứng.</desc>
+                <defs>
+          <marker id="uml-tri" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+            <polygon points="1 1, 15 7, 1 13" fill="#ffffff" stroke="#1f2937" stroke-width="1.2"/>
+          </marker>
+          <marker id="uml-tri-accent" markerWidth="16" markerHeight="14" refX="15" refY="7" orient="auto" markerUnits="userSpaceOnUse">
+            <polygon points="1 1, 15 7, 1 13" fill="#ffffff" stroke="#1f4e79" stroke-width="1.4"/>
+          </marker>
+          <marker id="uml-open" markerWidth="12" markerHeight="12" refX="11" refY="6" orient="auto" markerUnits="userSpaceOnUse">
+            <path d="M1,1 L11,6 L1,11" fill="none" stroke="#1f2937" stroke-width="1.2"/>
+          </marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#ffffff"/>
+        <rect x="8" y="8" width="984" height="438" rx="8" fill="rgba(31,41,55,0.025)" stroke="rgba(31,41,55,0.22)" stroke-width="1"/>
+        <text x="20" y="30" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" font-weight="700" letter-spacing="0.06em">TEMPLATE METHOD · ABC + GENERIC</text>
+        <rect x="16" y="486" width="312" height="400" rx="8" fill="rgba(31,41,55,0.025)" stroke="rgba(31,41,55,0.22)" stroke-width="1"/>
+        <text x="28" y="508" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" font-weight="700" letter-spacing="0.06em">STRATEGY · KHUYẾN NGHỊ</text>
+        <rect x="340" y="486" width="324" height="400" rx="8" fill="rgba(31,41,55,0.025)" stroke="rgba(31,41,55,0.22)" stroke-width="1"/>
+        <text x="352" y="508" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" font-weight="700" letter-spacing="0.06em">STRATEGY · XUẤT BÁO CÁO</text>
+        <rect x="676" y="486" width="316" height="400" rx="8" fill="rgba(31,41,55,0.025)" stroke="rgba(31,41,55,0.22)" stroke-width="1"/>
+        <text x="774" y="508" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" font-weight="700" letter-spacing="0.06em">PROTOCOL + SINGLETON</text>
+        <path d="M136,320 V296 Q136,288 144,288 H838 Q846,288 846,296 V320" fill="none" stroke="#1f2937" stroke-width="1.2"/>
+        <line x1="368" y1="320" x2="368" y2="288" stroke="#1f2937" stroke-width="1.2"/>
+        <line x1="590" y1="320" x2="590" y2="288" stroke="#1f2937" stroke-width="1.2"/>
+        <path d="M500,288 V256" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#uml-tri)"/>
+        <path d="M284,400 V528" fill="none" stroke="#1f2937" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <path d="M760,400 V528" fill="none" stroke="#1f2937" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <rect x="292" y="458" width="203" height="16" rx="2" fill="#ffffff"/>
+        <text x="296" y="471" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">«use» chọn theo RiskLevel</text>
+        <rect x="768" y="458" width="187" height="16" rx="2" fill="#ffffff"/>
+        <text x="772" y="471" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">«use» tiêm qua __init__</text>
+        <path d="M836,638 V602" fill="none" stroke="#1f2937" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uml-tri)"/>
+        <path d="M836,766 V730" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#uml-tri)"/>
+        <path d="M50,739 V602" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#uml-tri)"/>
+        <line x1="50" y1="661" x2="68" y2="661" stroke="#1f2937" stroke-width="1.2"/>
+        <line x1="50" y1="739" x2="68" y2="739" stroke="#1f2937" stroke-width="1.2"/>
+        <path d="M370,787 V650" fill="none" stroke="#1f2937" stroke-width="1.2" marker-end="url(#uml-tri)"/>
+        <line x1="370" y1="709" x2="388" y2="709" stroke="#1f2937" stroke-width="1.2"/>
+        <line x1="370" y1="787" x2="388" y2="787" stroke="#1f2937" stroke-width="1.2"/>
+        <rect x="348" y="44" width="304" height="212" rx="6" fill="#ffffff"/>
+<rect x="348" y="44" width="304" height="212" rx="6" fill="rgba(31,78,121,0.07)" stroke="#1f4e79" stroke-width="1.4"/>
+<text x="500" y="62" fill="#1f4e79" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle">«abstract»</text>
+<text x="500" y="80" fill="#1f4e79" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700" font-style="italic">BaseFinancialAnalyzer&lt;TResult&gt;</text>
+<line x1="348" y1="88" x2="652" y2="88" stroke="rgba(31,78,121,0.45)" stroke-width="1"/>
+<text x="358" y="107" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace"># _reference_date: date</text>
+<text x="358" y="125" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace"># _tz: tzinfo</text>
+<line x1="348" y1="136" x2="652" y2="136" stroke="rgba(31,78,121,0.45)" stroke-width="1"/>
+<text x="358" y="155" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ analyze(records): TResult «final»</text>
+<text x="358" y="173" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ export_report(result): dict</text>
+<text x="358" y="191" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ preprocess(df): DataFrame</text>
+<text x="358" y="209" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ has_enough_data(df): bool</text>
+<text x="358" y="227" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ insufficient_result(df): TResult</text>
+<text x="358" y="245" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ compute(df): TResult</text>
+        <rect x="16" y="320" width="240" height="80" rx="6" fill="#ffffff"/>
+<rect x="16" y="320" width="240" height="80" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="136" y="341" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">BurnRateForecaster</text>
+<line x1="16" y1="352" x2="256" y2="352" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="26" y="371" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _current_balance: Decimal</text>
+<text x="26" y="389" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _lookback_days: int</text>
+        <rect x="268" y="320" width="200" height="80" rx="6" fill="#ffffff"/>
+<rect x="268" y="320" width="200" height="80" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="368" y="341" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">FinancialHealthScorer</text>
+<line x1="268" y1="352" x2="468" y2="352" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="278" y="371" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _income_mtd: Decimal</text>
+<text x="278" y="389" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _days_in_month: int</text>
+        <rect x="484" y="320" width="212" height="110" rx="6" fill="#ffffff"/>
+<rect x="484" y="320" width="212" height="110" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="590" y="341" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">SpendingAnomalyDetector</text>
+<line x1="484" y1="352" x2="696" y2="352" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="494" y="371" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _z_threshold: float</text>
+<text x="494" y="389" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _iqr_k: float</text>
+<line x1="484" y1="400" x2="696" y2="400" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="494" y="419" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ evaluate_candidate(…)</text>
+        <rect x="708" y="320" width="276" height="80" rx="6" fill="#ffffff"/>
+<rect x="708" y="320" width="276" height="80" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="846" y="341" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">MLRiskClassifier</text>
+<line x1="708" y1="352" x2="984" y2="352" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="718" y="371" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _model_provider: ModelProvider</text>
+<text x="718" y="389" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _model_name: str</text>
+        <rect x="32" y="528" width="268" height="74" rx="6" fill="#ffffff"/>
+<rect x="32" y="528" width="268" height="74" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="166" y="546" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle">«abstract»</text>
+<text x="166" y="564" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700" font-style="italic">SavingStrategy</text>
+<line x1="32" y1="572" x2="300" y2="572" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="42" y="591" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ build_recommendation(…): dict</text>
+        <rect x="68" y="630" width="244" height="62" rx="6" fill="#ffffff"/>
+<rect x="68" y="630" width="244" height="62" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="190" y="651" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">BalancedEarlyMonthStrategy</text>
+<line x1="68" y1="662" x2="312" y2="662" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="78" y="681" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ build_recommendation(…)</text>
+        <rect x="68" y="708" width="244" height="62" rx="6" fill="#ffffff"/>
+<rect x="68" y="708" width="244" height="62" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="190" y="729" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">EmergencyEndOfMonthStrategy</text>
+<line x1="68" y1="740" x2="312" y2="740" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="78" y="759" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ build_recommendation(…)</text>
+        <rect x="352" y="528" width="240" height="122" rx="6" fill="#ffffff"/>
+<rect x="352" y="528" width="240" height="122" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="472" y="546" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle">«abstract»</text>
+<text x="472" y="564" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700" font-style="italic">BaseReportExporter</text>
+<line x1="352" y1="572" x2="592" y2="572" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="362" y="591" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace"># _transactions: list[dict]</text>
+<text x="362" y="609" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace"># _summary: dict</text>
+<line x1="352" y1="620" x2="592" y2="620" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="362" y="639" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ generate(): bytes</text>
+        <rect x="388" y="678" width="192" height="62" rx="6" fill="#ffffff"/>
+<rect x="388" y="678" width="192" height="62" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="484" y="699" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">CSVReportExporter</text>
+<line x1="388" y1="710" x2="580" y2="710" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="398" y="729" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ generate(): bytes</text>
+        <rect x="388" y="756" width="192" height="62" rx="6" fill="#ffffff"/>
+<rect x="388" y="756" width="192" height="62" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="484" y="777" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">ExcelReportExporter</text>
+<line x1="388" y1="788" x2="580" y2="788" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="398" y="807" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ generate(): bytes</text>
+        <rect x="712" y="528" width="248" height="74" rx="6" fill="#ffffff"/>
+<rect x="712" y="528" width="248" height="74" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="836" y="546" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle">«protocol»</text>
+<text x="836" y="564" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">ModelProvider</text>
+<line x1="712" y1="572" x2="960" y2="572" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="722" y="591" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" font-style="italic">+ get_model(model_name): Any</text>
+        <rect x="712" y="638" width="248" height="92" rx="6" fill="#ffffff"/>
+<rect x="712" y="638" width="248" height="92" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="836" y="659" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">ModelRegistry</text>
+<line x1="712" y1="670" x2="960" y2="670" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="722" y="689" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">- _models: dict[str, Any]</text>
+<line x1="712" y1="700" x2="960" y2="700" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="722" y="719" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace">+ get_model(model_name): Any</text>
+        <rect x="696" y="766" width="280" height="104" rx="6" fill="#ffffff"/>
+<rect x="696" y="766" width="280" height="104" rx="6" fill="#ffffff" stroke="#1f2937" stroke-width="1"/>
+<text x="836" y="784" fill="#4b5563" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle">«singleton»</text>
+<text x="836" y="802" fill="#1f2937" font-size="14" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" text-anchor="middle" font-weight="700">MLModelRegistry</text>
+<line x1="696" y1="810" x2="976" y2="810" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="706" y="829" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" text-decoration="underline">- _instance: MLModelRegistry</text>
+<line x1="696" y1="840" x2="976" y2="840" stroke="rgba(31,41,55,0.18)" stroke-width="1"/>
+<text x="706" y="859" fill="#1f2937" font-size="13" font-family="Consolas, &#x27;Courier New&#x27;, monospace" text-decoration="underline">+ get_instance(): MLModelRegistry</text>
+        <line x1="16" y1="904" x2="984" y2="904" stroke="rgba(31,41,55,0.18)" stroke-width="0.8"/>
+        <line x1="16" y1="922" x2="56" y2="922" stroke="#1f2937" stroke-width="1.2" marker-end="url(#uml-tri)"/>
+        <text x="64" y="926" fill="#1f2937" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">kế thừa</text>
+        <line x1="144" y1="922" x2="184" y2="922" stroke="#1f2937" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uml-tri)"/>
+        <text x="192" y="926" fill="#1f2937" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">thỏa Protocol</text>
+        <line x1="314" y1="922" x2="354" y2="922" stroke="#1f2937" stroke-width="1.2" stroke-dasharray="5,4" marker-end="url(#uml-open)"/>
+        <text x="362" y="926" fill="#1f2937" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">phụ thuộc</text>
+        <text x="450" y="926" fill="#1f2937" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif" font-style="italic">chữ nghiêng: trừu tượng</text>
+        <text x="634" y="926" fill="#1f2937" font-size="13" font-family="Arial, &#x27;Segoe UI&#x27;, sans-serif">gạch chân: thành viên lớp</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>
