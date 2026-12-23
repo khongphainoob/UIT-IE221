@@ -56,7 +56,7 @@ def _runs(p, text, bold_all=False, italic=False, size=None, font=None, highlight
             r.font.name = font
             r.element.rPr.rFonts.set(qn("w:eastAsia"), font)
         if highlight or part.startswith("["):
-            if part.startswith("[") and ("Thành viên" in part or "MSSV" in part or "Nhóm" in part or "TV" in part):
+            if part.startswith("[") and ("Thành viên" in part or "MSSV" in part or "Ngành" in part or "Nhóm" in part or "TV" in part):
                 r.font.highlight_color = WD_COLOR_INDEX.YELLOW
     return p
 
@@ -94,13 +94,13 @@ def H2(text):
     return _move(p._p)
 
 
-def CAP(text):
+def CAP(text, italic=True):
     p = doc.add_paragraph(style="BT")
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     p.paragraph_format.first_line_indent = Cm(0)
     p.paragraph_format.space_after = Pt(6)
     r = p.add_run(text)
-    r.italic = True
+    r.italic = italic
     return _move(p._p)
 
 
@@ -116,12 +116,12 @@ def IMG(path, max_w=16.0, max_h=11.0):
     return _move(p._p)
 
 
-def FIG(path, caption, max_w=16.0, max_h=11.0):
+def FIG(path, caption, max_w=16.0, max_h=11.0, italic=True):
     if pathlib.Path(path).exists():
         IMG(path, max_w, max_h)
     else:
         P(f"[THIẾU HÌNH: {pathlib.Path(path).name}]")
-    CAP(caption)
+    CAP(caption, italic)
 
 
 def _shade(cell, fill):
@@ -229,9 +229,9 @@ set_par_text(E[16], "TP. HỒ CHÍ MINH – 12/2026")
 cover = docx.table.Table(E[12], doc._body)
 _cell_text(cover.rows[0].cells[0], "Nhóm 5", bold=True, size=14, align=WD_ALIGN_PARAGRAPH.CENTER)
 _cell_text(cover.rows[1].cells[0], "Sinh viên thực hiện:", bold=True, size=13)
-members = [("1", "Trương Huy Hoàng", "[MSSV]", "[Ngành]"),
-           ("2", "[Thành viên 2]", "[MSSV]", "[Ngành]"),
-           ("3", "[Thành viên 3]", "[MSSV]", "[Ngành]")]
+members = [("1", "Trương Huy Hoàng", "24520574", "[Ngành]"),
+           ("2", "Phạm Nguyễn Nhật Huy", "24520691", "[Ngành]"),
+           ("3", "Lê Huy Hoàng", "24520541", "[Ngành]")]
 for i, m in enumerate(members, start=3):
     for j, v in enumerate(m):
         _cell_text(cover.rows[i].cells[j], v, size=13,
@@ -242,16 +242,7 @@ for r in list(cover.rows)[6:]:
 for sec in doc.sections[1:]:
     for p in sec.footer.paragraphs:
         if p.runs and "Họ tên SV" in p.runs[0].text:
-            p.runs[0].text = "Trương H. Hoàng – "
-            for name in ("[TV2]", "[TV3]"):
-                r = p.runs[0]._r
-                new = copy.deepcopy(r)
-                r.addnext(new)
-            runs = p.runs
-            runs[1].text = "[TV2]"
-            runs[1].font.highlight_color = WD_COLOR_INDEX.YELLOW
-            runs[2].text = " – [TV3]"
-            runs[2].font.highlight_color = WD_COLOR_INDEX.YELLOW
+            p.runs[0].text = "Trương H. Hoàng – Phạm N. N. Huy – Lê H. Hoàng"
 
 # ----------------------------------------------------------------------------- main body
 anchor = E[80]
@@ -273,26 +264,26 @@ P("Trong đề tài này, chúng tôi tự phân tích yêu cầu, tự thiết 
   "khai Berka PKDD'99 [8]. Toàn bộ mã nguồn, dữ liệu mẫu và script huấn luyện được nộp kèm báo cáo.")
 
 H1("MÔ TẢ CƠ SỞ DỮ LIỆU")
-P("Dữ liệu của hệ thống được tổ chức thành 7 bảng trên PostgreSQL 16 và được truy cập qua Django ORM.")
-P("Mọi bảng kế thừa lớp BaseModel nên có chung khóa chính kiểu UUID, thời điểm tạo, thời điểm cập nhật và cờ "
-  "is_deleted. Nhóm dùng xóa mềm thay cho xóa hẳn vì một giao dịch đã xóa vẫn cần cho việc đối soát số dư và "
-  "lịch sử cảnh báo. Ở mức cơ sở dữ liệu, các ràng buộc CHECK chặn số dư ví âm, số tiền giao dịch hoặc hóa đơn "
-  "bằng 0, tháng ngoài khoảng 1–12 và ngày đến hạn ngoài khoảng 1–31; ràng buộc UNIQUE bảo đảm một sinh viên không "
-  "có hai hạn mức cho cùng một danh mục trong cùng tháng. Như vậy dữ liệu sai vẫn bị chặn kể cả khi tầng ứng dụng "
-  "có lỗi.")
-P("Để chạy thử và đánh giá, lệnh seed_data nạp 1.025 giao dịch của 6 sinh viên trong 60 ngày từ một tệp CSV. "
-  "Mỗi sinh viên có một kiểu chi tiêu khác nhau, kèm 18 giao dịch được gài sẵn nhãn bất thường để đối chiếu với "
-  "bộ phát hiện ở mục 6. Lệnh này chạy lại nhiều lần không sinh bản ghi trùng.")
-P("Hình 1 trình bày lược đồ quan hệ giữa các bảng, gồm khóa chính, khóa ngoại, các cột nghiệp vụ và các ràng "
-  "buộc quan trọng.")
-FIG(DIAG / "hinh1_erd.png", "Hình 1. Lược đồ cơ sở dữ liệu của hệ thống (7 bảng)", max_h=15)
-P("Bảng finance_user_account là trung tâm: mỗi sinh viên có nhiều ví, nhiều hạn mức ngân sách, nhiều hóa đơn định "
-  "kỳ và nhiều bản ghi cảnh báo. Bảng finance_expense_transaction lưu từng khoản thu, chi hoặc chuyển ví; mỗi dòng "
-  "gắn với đúng một ví và tối đa một danh mục. Danh mục có cờ is_essential để tách chi thiết yếu (ăn uống, học phí, "
-  "tiền phòng) khỏi chi không thiết yếu; danh mục có user_id rỗng là danh mục dùng chung của hệ thống, còn danh mục "
-  "có user_id là danh mục riêng do sinh viên tạo. Bảng finance_budget_alert_log có thể trỏ tới một hạn mức hoặc một "
-  "giao dịch, tùy cảnh báo sinh ra do vượt ngân sách hay do khoản chi bất thường.")
-P("Để kiểm tra mức chuẩn hóa, nhóm xác định khóa và các phụ thuộc hàm chính của từng bảng, tóm tắt ở Bảng 1.")
+P("Dữ liệu được tổ chức thành 7 bảng trên PostgreSQL 16 và truy cập qua Django ORM. Mọi bảng kế thừa lớp BaseModel "
+  "nên có chung khóa chính kiểu UUID, thời điểm tạo, thời điểm cập nhật và cờ is_deleted. Nhóm dùng xóa mềm thay "
+  "cho xóa hẳn vì một giao dịch đã xóa vẫn cần cho việc đối soát số dư và lịch sử cảnh báo. Ở mức cơ sở dữ liệu, "
+  "ràng buộc CHECK chặn số dư ví âm, số tiền giao dịch hoặc hóa đơn bằng 0, tháng ngoài khoảng 1–12 và ngày đến "
+  "hạn ngoài khoảng 1–31; ràng buộc UNIQUE bảo đảm một sinh viên không có hai hạn mức cho cùng một danh mục trong "
+  "cùng tháng. Nhờ vậy dữ liệu sai vẫn bị chặn kể cả khi tầng ứng dụng có lỗi.")
+P("Để chạy thử và đánh giá, lệnh seed_data nạp 1.025 giao dịch của 6 sinh viên trong 60 ngày từ một tệp CSV. Mỗi "
+  "sinh viên có một kiểu chi tiêu khác nhau, kèm các giao dịch được gài sẵn nhãn bất thường để làm đáp án cho mục "
+  "3.4. Lệnh này chạy lại nhiều lần không sinh bản ghi trùng.")
+P("Quan hệ giữa 7 bảng được thể hiện trong lược đồ dưới đây [Hình 1]. Để hình dễ đọc, tên bảng được bỏ tiền tố "
+  "finance_, và các cột chung kế thừa từ BaseModel cùng các cột xác thực có sẵn của Django (password, last_login, "
+  "is_staff, is_superuser) không được vẽ. Ở mỗi đường nối, đầu hình chân chim là phía nhiều, hai vạch là phía đúng "
+  "một, còn vòng tròn cho biết phía đó có thể không có bản ghi nào.")
+FIG(DIAG / "hinh1_erd.png", "Hình 1. Lược đồ cơ sở dữ liệu của hệ thống (7 bảng)", max_h=15.3)
+P("Bảng user_account là trung tâm: mỗi sinh viên có nhiều ví, nhiều giao dịch, hạn mức, "
+  "hóa đơn định kỳ và cảnh báo. Mỗi giao dịch gắn với đúng một ví và tối đa một danh mục. Danh mục có cờ "
+  "is_essential để tách chi thiết yếu (ăn uống, học phí, tiền phòng) khỏi chi không thiết yếu; danh mục có user_id "
+  "rỗng là danh mục dùng chung, còn danh mục có user_id là danh mục riêng của sinh viên. Một cảnh báo trỏ tới hạn "
+  "mức nếu do vượt ngân sách, hoặc tới giao dịch nếu do khoản chi bất thường.")
+P("Để kiểm tra mức chuẩn hóa, nhóm xác định khóa và các phụ thuộc hàm chính của từng bảng [Bảng 1].")
 TABLE(["Bảng", "Khóa và phụ thuộc hàm chính", "Chuẩn đạt"], [
     ["finance_user_account", "id; email và student_code là khóa ứng viên (UNIQUE)", "3NF"],
     ["finance_wallet", "id → user_id, name, wallet_type, balance, currency", "3NF"],
@@ -302,119 +293,62 @@ TABLE(["Bảng", "Khóa và phụ thuộc hàm chính", "Chuẩn đạt"], [
     ["finance_recurring_bill", "id → wallet_id, due_day, …; wallet_id → user_id", "2NF"],
     ["finance_budget_alert_log", "id → budget_id, alert_type, …; budget_id → user_id", "2NF"],
 ], widths=[5.0, 9.0, 2.0], caption="Bảng 1. Khóa, phụ thuộc hàm và mức chuẩn hóa của 7 bảng")
-P("Cả 7 bảng đều đạt 1NF vì mỗi ô chỉ chứa một giá trị nguyên tố, không có cột lặp hay danh sách gộp trong một ô; "
-  "mỗi ví, mỗi hạn mức là một dòng riêng. Các bảng cũng đạt 2NF: khóa chính là một cột UUID nên không thể có phụ "
-  "thuộc vào một phần khóa, còn ở bảng hạn mức, số tiền phân bổ và ngưỡng cảnh báo phụ thuộc vào cả bộ (sinh viên, "
-  "danh mục, tháng, năm) chứ không vào riêng thành phần nào. Bốn bảng tài khoản, ví, danh mục và hạn mức đạt 3NF vì "
-  "không có cột không khóa nào xác định một cột không khóa khác.")
+P("Cả 7 bảng đều đạt 1NF vì mỗi ô chỉ chứa một giá trị nguyên tố, không có cột lặp hay danh sách gộp trong một ô. "
+  "Các bảng cũng đạt 2NF: khóa chính là một cột UUID nên không thể có phụ thuộc vào một phần khóa, còn ở bảng hạn "
+  "mức, số tiền phân bổ và ngưỡng cảnh báo phụ thuộc vào cả bộ (sinh viên, danh mục, tháng, năm) chứ không vào "
+  "riêng thành phần nào. Bốn bảng tài khoản, ví, danh mục và hạn mức đạt 3NF vì không có cột không khóa nào xác "
+  "định một cột không khóa khác.")
 P("Ba bảng giao dịch, hóa đơn định kỳ và cảnh báo chỉ đạt 2NF nếu xét chặt, vì user_id suy ra được qua ví, hạn mức "
   "hoặc giao dịch liên quan (phụ thuộc bắc cầu id → wallet_id → user_id). Nhóm giữ cột này có chủ đích: mọi truy vấn "
   "của sinh viên đều lọc theo chủ sở hữu, và một điều kiện user_id có chỉ mục vừa nhanh vừa khó viết sai hơn phép nối "
   "qua bảng ví. Hơn nữa, ví của hóa đơn, hạn mức và giao dịch của cảnh báo đều có thể rỗng (SET_NULL khi bản ghi gốc "
-  "bị xóa), khi đó user_id là thông tin duy nhất cho biết bản ghi thuộc về ai. Cái giá phải trả là user_id phải luôn "
-  "khớp với chủ ví; khi ghi giao dịch, ví được lấy bằng truy vấn lọc đồng thời theo user_id và wallet_id. Nhóm đã "
-  "đối chiếu trên dữ liệu mẫu và không có bản ghi nào lệch chủ sở hữu ở cả ba bảng.")
-P("Cột spent_amount của hạn mức là tổng các khoản chi trong tháng. Cột này không vi phạm chuẩn nào vì không phụ "
-  "thuộc vào cột khác trong cùng bảng, nhưng vẫn là dữ liệu lặp lại, nên mỗi lần ghi, sửa hoặc xóa giao dịch hệ "
-  "thống tính lại bằng một truy vấn SUM thay vì cộng dồn, và API xem ngân sách cũng tính lại khi đọc. Còn balance của "
-  "ví là số dư hiện tại chứ không phải giá trị dẫn xuất, vì hệ thống không lưu số dư đầu kỳ; cột này được cập nhật "
-  "trong cùng giao dịch cơ sở dữ liệu với mỗi thao tác ghi (mục 4.3).")
+  "bị xóa), khi đó user_id là thông tin duy nhất cho biết bản ghi thuộc về ai. Đổi lại, user_id phải luôn khớp với "
+  "chủ ví, nên khi ghi giao dịch, ví được lấy bằng truy vấn lọc đồng thời theo user_id và wallet_id. Đối chiếu trên "
+  "dữ liệu mẫu, không có bản ghi nào lệch chủ sở hữu ở cả ba bảng.")
+P("Cột spent_amount của hạn mức không vi phạm chuẩn nào vì không phụ thuộc vào cột khác trong cùng bảng, nhưng là "
+  "dữ liệu dẫn xuất từ bảng giao dịch. Vì vậy mỗi lần ghi, sửa hoặc xóa giao dịch, hệ thống tính lại cột này bằng một "
+  "truy vấn SUM thay vì cộng dồn, và API xem ngân sách cũng tính lại khi đọc. Còn balance của ví là số dư hiện tại "
+  "chứ không phải giá trị dẫn xuất, vì hệ thống không lưu số dư đầu kỳ; cột này được cập nhật trong cùng giao dịch "
+  "cơ sở dữ liệu với mỗi thao tác ghi (mục 4.3).")
 
-H1("CHỨC NĂNG HỆ THỐNG")
+H1("CHỨC NĂNG VÀ KIỂM THỬ HỆ THỐNG")
+H2("Sơ đồ chức năng")
 P("Hệ thống có hai loại người dùng. Sinh viên dùng toàn bộ chức năng quản lý và phân tích trên dữ liệu của chính "
   "mình; quản trị viên xem thống kê và khóa hoặc mở tài khoản sinh viên. 22 chức năng được chia thành 5 phân hệ "
-  "như Hình 2.")
-FIG(DIAG / "hinh2_chuc_nang.png", "Hình 2. Sơ đồ chức năng của hệ thống", max_h=12)
+  "[Hình 2].")
+FIG(DIAG / "hinh2_chuc_nang.png", "Hình 2. Sơ đồ chức năng của hệ thống", max_h=11)
 P("Phân hệ xác thực và quản trị (FR-01 – FR-04) cho sinh viên đăng ký bằng email UIT, đăng nhập nhận JWT, cập nhật "
-  "hồ sơ và trợ cấp tháng; quản trị viên xem danh sách và khóa tài khoản. Hai phân hệ ví tiền và danh mục (FR-05 – "
+  "hồ sơ và trợ cấp tháng; quản trị viên xem thống kê và khóa tài khoản. Hai phân hệ ví tiền và danh mục (FR-05 – "
   "FR-08), giao dịch và hóa đơn định kỳ (FR-09 – FR-13) là phần ghi dữ liệu: tạo và xóa mềm ví, chuyển tiền giữa hai "
   "ví, ghi, sửa, xóa giao dịch kèm cập nhật số dư, và thanh toán hóa đơn định kỳ mỗi kỳ một lần. Phân hệ ngân sách và "
   "cảnh báo (FR-14 – FR-17) đặt hạn mức tháng và báo khi chi tiêu vượt ngưỡng (mặc định 80%) hoặc vượt 100%. Phân hệ "
   "cuối (FR-18 – FR-22) dùng dữ liệu của bốn phân hệ trên để dự báo ngày cạn ví, phát hiện chi bất thường, tính điểm "
   "sức khỏe tài chính, phân tích cơ cấu chi tiêu và xuất báo cáo CSV, Excel.")
-P("Trong 22 chức năng, nhóm hài lòng nhất với FR-09, ghi nhận một khoản chi. Chỉ với một yêu cầu POST, hệ thống "
-  "phải khóa ví, kiểm tra số dư, so khoản chi với lịch sử để phát hiện bất thường, cập nhật ngân sách và sinh cảnh "
-  "báo, và tất cả các bước này phải cùng thành công hoặc cùng bị hủy. Thiết kế của chức năng này được trình bày ở "
-  "mục 4.3.")
-
-H1("THIẾT KẾ HỆ THỐNG")
-H2("Kiến trúc phân tầng")
-P("Django tổ chức ứng dụng theo mô hình MVT (Model, View, Template). Nếu đặt toàn bộ nghiệp vụ trong View, các hàm "
-  "xử lý tiền và các thuật toán phân tích sẽ khó kiểm thử riêng và khó dùng lại. Vì vậy nhóm giữ MVT nhưng tách "
-  "thêm các tầng như Hình 3.")
-FIG(DIAG / "hinh3_kien_truc.png", "Hình 3. Kiến trúc phân tầng MVT mở rộng", max_h=9.5)
-P("Một yêu cầu HTTP đi qua urls.py đến View. Với các API nghiệp vụ, View chỉ kiểm tra quyền (IsAdmin, "
-  "IsStudentOwner), gọi Serializer để kiểm tra dữ liệu vào rồi chuyển việc cho Service. Service chứa nghiệp vụ và quyết định phạm vi của giao dịch cơ "
-  "sở dữ liệu. Repository gom các truy vấn ORM: select_related để tránh truy vấn lặp N+1, select_for_update để khóa "
-  "dòng và aggregate để tính tổng ngay trong cơ sở dữ liệu. Tầng Engine gồm các lớp phân tích viết bằng Python "
-  "thuần, nhận dữ liệu dạng danh sách bản ghi và không import Django, nên có thể kiểm thử mà không cần cơ sở dữ "
-  "liệu. Đối chiếu với MVT, phần M gồm models, repositories, services và engines; phần V gồm views và urls; phần T "
-  "gồm serializers (định dạng JSON trả về) và template dashboard.html. Quy tắc này chưa được áp dụng tuyệt đối: hai "
-  "API quản trị và trang dashboard vẫn truy vấn model trực tiếp trong View vì chỉ đọc dữ liệu, không có thao tác tiền "
-  "cần bảo vệ bằng giao dịch.")
-
-H2("Sơ đồ lớp và mẫu thiết kế")
-P("Phần phân tích là nơi nhóm áp dụng lập trình hướng đối tượng rõ nhất. Hình 4 trình bày các lớp chính trong thư "
-  "mục engines và quan hệ giữa chúng.")
-FIG(DIAG / "hinh4_so_do_lop.png", "Hình 4. Sơ đồ lớp tầng phân tích và các mẫu thiết kế", max_h=11)
-P("Template Method [9] nằm ở lớp trừu tượng BaseFinancialAnalyzer. Phương thức analyze() được đánh dấu @final và cố "
-  "định trình tự: kiểm tra đầu vào, preprocess, has_enough_data, rồi compute hoặc insufficient_result. Bốn lớp con chỉ "
-  "cài đặt bốn bước trừu tượng, nên khi thiếu dữ liệu cả bốn đều trả trạng thái INSUFFICIENT_DATA theo cùng một cách "
-  "thay vì đưa ra con số không có cơ sở.")
-P("Strategy xuất hiện ở hai chỗ. FinancialHealthScorer chọn BalancedEarlyMonthStrategy khi mức rủi ro là SAFE và "
-  "EmergencyEndOfMonthStrategy trong các trường hợp còn lại; BaseReportExporter có hai cài đặt CSV và Excel, cả hai "
-  "đều làm sạch những ô bắt đầu bằng =, +, -, @ để tránh chèn công thức khi mở tệp bằng Excel. MLModelRegistry là "
-  "một Singleton, nạp tệp mô hình .joblib một lần cho mỗi tiến trình, còn MLRiskClassifier chỉ phụ thuộc vào giao "
-  "diện ModelProvider (Protocol) nên khi kiểm thử có thể truyền vào một mô hình giả. Tính đóng gói được giữ bằng "
-  "cách đặt tiền tố _ cho tham số cấu hình và chỉ cho đọc qua @property; kết quả trả về là dataclass bất biến, nên "
-  "tầng View không sửa được kết quả do engine tính ra.")
-
-H2("Luồng ghi nhận một khoản chi")
-P("Hình 5 mô tả trình tự xử lý khi sinh viên gửi yêu cầu POST /api/v1/transactions/ để ghi một khoản chi. Đây là "
-  "chức năng nhóm đánh giá cao nhất ở mục 3.")
-FIG(DIAG / "hinh5_tuan_tu_giao_dich.png", "Hình 5. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=13.5)
-P("Toàn bộ phần việc trong TransactionService.record_transaction nằm trong một giao dịch cơ sở dữ liệu "
-  "(@transaction.atomic). Bước đầu tiên khóa dòng ví bằng SELECT … FOR UPDATE: nếu hai yêu cầu chi tiền cùng lúc "
-  "trên một ví, yêu cầu sau phải chờ yêu cầu trước kết thúc mới đọc được số dư, nên không xảy ra trường hợp cả hai "
-  "cùng thấy đủ tiền rồi cùng trừ. Nếu số dư không đủ, service ném InsufficientBalanceException, giao dịch bị hủy "
-  "và API trả mã 400. Số tiền dùng kiểu Decimal ở mọi bước để tránh sai số dấu phẩy động.")
-P("Khoản chi mới được SpendingAnomalyDetector so với lịch sử trước khi lưu, nên chính khoản đó không làm lệch trung "
-  "vị dùng để so sánh. Sau khi lưu, BudgetService tính lại số đã chi của hạn mức tháng và chỉ tạo cảnh báo khi mức sử dụng "
-  "vừa vượt qua ngưỡng (ví dụ từ 79% lên 81%). Một sinh viên đã ở mức 85% vì vậy sẽ không nhận thêm cảnh báo trùng "
-  "sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo.")
+P("Trong 22 chức năng, nhóm hài lòng nhất với FR-09 (ô màu cam trong Hình 2), ghi nhận một khoản chi. Chỉ với một "
+  "yêu cầu POST, hệ thống phải khóa ví, kiểm tra số dư, so khoản chi với lịch sử để phát hiện bất thường, cập nhật "
+  "ngân sách và sinh cảnh báo, và tất cả các bước này phải cùng thành công hoặc cùng bị hủy. Thiết kế của chức năng "
+  "này được trình bày ở mục 4.3.")
 
 H2("Các bài toán phân tích")
-P("Nhóm chọn các phương pháp tính tay được và giải thích được, thay vì mô hình học sâu không có dữ liệu nhãn để kiểm "
-  "chứng. Để dự báo ngày cạn ví, chi tiêu biến đổi 30 ngày gần nhất (đã tách khoản cố định như tiền phòng) được gom "
-  "theo ngày bằng resample('D').sum(); từ 14 ngày dữ liệu trở lên, hệ thống khớp HuberRegressor [5] để lấy tốc độ "
-  "chi mỗi ngày, và số ngày còn trụ bằng số dư khả dụng chia cho tốc độ này. Hàm mất mát Huber chỉ tăng tuyến tính "
-  "với sai số lớn, nên một ngày mua laptop không kéo cả đường xu hướng lên.")
+P("Phân hệ phân tích dùng các phương pháp tính tay được và giải thích được, vì nhóm không có dữ liệu chi tiêu có "
+  "nhãn để huấn luyện và kiểm chứng một mô hình phức tạp hơn. Để dự báo ngày cạn ví, chi tiêu biến đổi 30 ngày gần "
+  "nhất (đã tách khoản cố định như tiền phòng) được gom theo ngày bằng resample('D').sum(); từ 14 ngày dữ liệu trở "
+  "lên, hệ thống khớp HuberRegressor [5] để lấy tốc độ chi mỗi ngày, và số ngày còn trụ bằng số dư khả dụng chia cho "
+  "tốc độ này. Hàm mất mát Huber chỉ tăng tuyến tính với sai số lớn, nên một ngày mua laptop không kéo cả đường xu "
+  "hướng lên.")
 P("Một khoản chi bị xem là bất thường khi đồng thời có Modified Z-Score M = 0,6745·(x − trung vị)/MAD ≥ 3,5 [6], "
   "vượt rào Q3 + 1,5·IQR [7] và x ≥ 100.000 đ, so trong cùng danh mục. Nhóm dùng trung vị và MAD vì chúng không bị "
   "chính các khoản bất thường kéo lệch như trung bình và độ lệch chuẩn. Điểm sức khỏe tài chính là tổng có trọng số "
   "của tiến độ chi so với ngân sách (30%), số ngày ví còn trụ (30%), tỷ lệ chi thiết yếu (20%), tỷ lệ giao dịch bất "
   "thường (10%) và dòng tiền (10%). Từ 75 điểm là SAFE, 50–74 là WARNING, dưới 50 là HIGH_RISK_BROKE; API trả điểm "
-  "từng thành phần nên có thể tính lại bằng tay.")
-P("Riêng tín hiệu rủi ro bằng học máy, dữ liệu mẫu không có nhãn khó khăn tài chính thật, nên nhóm huấn luyện "
+  "từng thành phần nên có thể tính lại bằng tay. Riêng tín hiệu rủi ro bằng học máy, nhóm huấn luyện "
   "RandomForestClassifier [10] trên dữ liệu Berka (682 khoản vay, 76 vỡ nợ) với 9 đặc trưng tỷ lệ tính từ 60 ngày "
-  "giao dịch. Cùng một hàm tính đặc trưng được dùng khi huấn luyện và khi phục vụ API, để mô hình không nhận đầu vào "
-  "khác với lúc học.")
+  "giao dịch; cùng một hàm tính đặc trưng được dùng khi huấn luyện và khi phục vụ API.")
 
-H1("KIẾN TRÚC TRIỂN KHAI")
-P("Hệ thống được đóng gói bằng Docker Compose với hai container, như Hình 6.")
-FIG(DIAG / "hinh6_trien_khai.png", "Hình 6. Kiến trúc triển khai bằng Docker Compose", max_h=8.5)
-P("Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng 5432 bên trong "
-  "được mở ra máy chủ ở cổng 5433 để không trùng với PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động "
-  "khi db đã vượt qua kiểm tra pg_isready, sau đó chạy lần lượt migrate, seed_data và runserver ở cổng 8000. Tệp "
-  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng, kèm manifest ghi mã băm sha256 "
-  "và số đo kiểm chứng; lúc chạy, web chỉ đọc tệp này. Khi máy không bật Docker, cấu hình tự chuyển sang SQLite.")
-
-H1("KIỂM THỬ VÀ ĐÁNH GIÁ")
-P("Nhóm kiểm tra tính đúng đắn của hệ thống ở hai mức: kiểm thử tự động cho từng tầng, và đánh giá định lượng cho "
-  "các bài toán phân tích trên dữ liệu có đáp án.")
 H2("Kiểm thử tự động")
-P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 205 ca, chạy trên cơ sở dữ liệu tạm và đạt 205/205 (Hình 10, "
-  "Phụ lục Hình). Bảng 2 tóm tắt phạm vi kiểm thử.")
+P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 205 ca, chạy trên cơ sở dữ liệu tạm và đạt 205/205 [Hình 10]; "
+  "các ca được chia theo tầng của hệ thống [Bảng 2]. Ngoài ra, lệnh manage.py spectacular --validate --fail-on-warn "
+  "cho 0 lỗi, 0 cảnh báo, tức là tài liệu API sinh từ mã nguồn hợp lệ theo chuẩn OpenAPI 3.")
 TABLE(["Nhóm kiểm thử", "Số ca", "Nội dung kiểm tra chính"], [
     ["Xác thực và phân quyền", "23", "Từ chối email ngoài miền UIT, mật khẩu yếu, tự chọn quyền admin; token hết hạn trả "
      "401; tài khoản bị khóa không dùng được token cũ; sinh viên không truy cập được API quản trị."],
@@ -429,11 +363,11 @@ TABLE(["Nhóm kiểm thử", "Số ca", "Nội dung kiểm tra chính"], [
      "chống chèn công thức khi xuất tệp; engine không import Django."],
     ["Hợp đồng OpenAPI", "2", "Tài liệu Swagger khớp với serializer và mã lỗi thật."],
 ], widths=[4.2, 1.4, 10.4], caption="Bảng 2. Phạm vi kiểm thử tự động")
-P("Ngoài ra, lệnh manage.py spectacular --validate --fail-on-warn cho 0 lỗi, 0 cảnh báo, tức là tài liệu API sinh "
-  "từ mã nguồn hợp lệ theo chuẩn OpenAPI 3.")
+
 H2("Đánh giá các bài toán phân tích")
-P("Bảng 3 tổng hợp kết quả đánh giá định lượng; các con số chạy lại được bằng script đi kèm mã nguồn "
-  "(scripts/evaluate_burn_rate.py, scripts/evaluate_anomaly_seed.py).")
+P("Ba bài toán ở mục 3.2 được đánh giá định lượng bằng script đi kèm mã nguồn (scripts/evaluate_burn_rate.py, "
+  "scripts/evaluate_anomaly_seed.py) [Bảng 3]; đáp án cho bài toán phát hiện bất thường là 18 giao dịch được gài "
+  "nhãn trong dữ liệu mẫu.")
 TABLE(["Bài toán", "Cách đánh giá", "Kết quả"], [
     ["Dự báo ngày cạn ví", "Backtest trên 6 sinh viên: 23 ngày đầu để ước lượng, 7 ngày sau để kiểm tra; so 4 phương "
      "pháp theo sai số tuyệt đối trung bình (MAE).", "MAE trung bình (đ/ngày): Huber 282.184; EWM 282.438; tuyến "
@@ -443,11 +377,68 @@ TABLE(["Bài toán", "Cách đánh giá", "Kết quả"], [
     ["Rủi ro tài chính (RandomForest)", "Kiểm chứng chéo phân tầng 5 phần × 10 lần trên 682 khoản vay Berka.",
      "ROC-AUC 0,807 ± 0,051, so với Logistic Regression 0,741 và luật một ngưỡng 0,672."],
 ], widths=[3.6, 6.2, 6.2], caption="Bảng 3. Kết quả đánh giá các bài toán phân tích")
-P("Các con số trên cần được đọc đúng phạm vi. Huber chỉ thấp hơn EWM khoảng 250 đ/ngày; ưu điểm của Huber là không bị kéo lệch bởi ngày chi đột biến, còn sai số khoảng 280.000 đ/ngày cho thấy ngày cạn ví "
-  "chỉ nên xem là ước lượng. Nhãn bất thường do nhóm gài vào dữ liệu mẫu, nên kết quả cho thấy bộ phát hiện chạy "
-  "đúng thiết kế chứ chưa phải độ chính xác trên dữ liệu thật; hai khoản đánh dấu sai là chi tiêu hợp lý nhưng lớn "
-  "hơn thói quen (đóng quỹ câu lạc bộ, mua cáp sạc). RandomForest vượt hai phương pháp đối chứng nhưng do khác "
-  "miền dữ liệu nên chỉ hiển thị như tín hiệu tham khảo.")
+P("Các con số trên cần được đọc đúng phạm vi. Huber chỉ thấp hơn EWM khoảng 250 đ/ngày; ưu điểm của Huber là không "
+  "bị kéo lệch bởi ngày chi đột biến, còn sai số khoảng 280.000 đ/ngày cho thấy ngày cạn ví chỉ nên xem là ước "
+  "lượng. Nhãn bất thường do nhóm gài vào dữ liệu mẫu, nên kết quả cho thấy bộ phát hiện chạy đúng thiết kế chứ "
+  "chưa phải độ chính xác trên dữ liệu thật; hai khoản đánh dấu sai là chi tiêu hợp lý nhưng lớn hơn thói quen "
+  "(đóng quỹ câu lạc bộ, mua cáp sạc). RandomForest vượt hai phương pháp đối chứng nhưng học từ khách vay ngân hàng, "
+  "khác miền với chi tiêu sinh viên, nên chỉ hiển thị như tín hiệu tham khảo.")
+
+H1("THIẾT KẾ HỆ THỐNG")
+H2("Kiến trúc phân tầng")
+P("Django tổ chức ứng dụng theo mô hình MVT (Model, View, Template). Nếu đặt toàn bộ nghiệp vụ trong View, các hàm "
+  "xử lý tiền và các thuật toán phân tích sẽ khó kiểm thử riêng và khó dùng lại. Vì vậy nhóm giữ MVT nhưng tách "
+  "thêm ba tầng Service, Repository và Engine, tô màu cam trong sơ đồ dưới đây [Hình 3].")
+FIG(DIAG / "hinh3_kien_truc.png", "Hình 3. Kiến trúc phân tầng MVT mở rộng", max_h=8.7)
+P("Một yêu cầu HTTP đi qua urls.py đến View. Với các API nghiệp vụ, View chỉ kiểm tra quyền (IsAdmin, "
+  "IsStudentOwner), gọi Serializer để kiểm tra dữ liệu vào rồi chuyển việc cho Service. Service chứa nghiệp vụ và "
+  "quyết định phạm vi của giao dịch cơ sở dữ liệu. Repository gom các truy vấn ORM: select_related để tránh truy vấn "
+  "lặp N+1, select_for_update để khóa dòng và aggregate để tính tổng ngay trong cơ sở dữ liệu. Engine gồm các lớp "
+  "phân tích viết bằng Python thuần, nhận dữ liệu dạng danh sách bản ghi và không import Django, nên kiểm thử được "
+  "mà không cần cơ sở dữ liệu. Ba khung nét đứt cho thấy cách ánh xạ về MVT: phần M gồm models, repositories, "
+  "services và engines; phần V gồm views và urls; phần T gồm serializers (định dạng JSON trả về) và template "
+  "dashboard.html. Quy tắc này chưa được áp dụng tuyệt đối: hai API quản trị và trang dashboard vẫn truy vấn model "
+  "trực tiếp trong View vì chỉ đọc dữ liệu, không có thao tác tiền cần bảo vệ bằng giao dịch.")
+
+H2("Sơ đồ lớp và mẫu thiết kế")
+P("Phần phân tích là nơi nhóm áp dụng lập trình hướng đối tượng rõ nhất. Các lớp chính trong thư mục engines và "
+  "quan hệ giữa chúng được trình bày trong sơ đồ lớp sau [Hình 4].")
+FIG(DIAG / "hinh4_so_do_lop.png", "Hình 4. Sơ đồ lớp tầng phân tích và các mẫu thiết kế", max_h=13.5)
+P("Template Method [9] nằm ở lớp trừu tượng BaseFinancialAnalyzer (màu xanh ngọc, tên in nghiêng). Phương thức "
+  "analyze() được đánh dấu @final và cố định trình tự: kiểm tra đầu vào, preprocess, has_enough_data, rồi compute "
+  "hoặc insufficient_result. Bốn lớp con chỉ cài đặt bốn bước trừu tượng, nên khi thiếu dữ liệu cả bốn đều trả "
+  "trạng thái INSUFFICIENT_DATA theo cùng một cách thay vì đưa ra con số không có cơ sở.")
+P("Strategy xuất hiện ở hai lớp cơ sở màu cam. FinancialHealthScorer dùng SavingStrategy, chọn "
+  "BalancedEarlyMonthStrategy khi mức rủi ro là SAFE và EmergencyEndOfMonthStrategy trong các trường hợp còn lại; "
+  "BaseReportExporter có hai cài đặt CSV và Excel, cả hai đều làm sạch những ô bắt đầu bằng =, +, -, @ để tránh chèn "
+  "công thức khi mở tệp bằng Excel. Hai lớp màu vàng thể hiện Protocol và Singleton: MLModelRegistry nạp tệp mô hình "
+  ".joblib một lần cho mỗi tiến trình, còn MLRiskClassifier chỉ phụ thuộc vào giao diện ModelProvider nên khi kiểm "
+  "thử có thể truyền vào một mô hình giả. Tính đóng gói được giữ bằng cách đặt tiền tố _ cho thuộc tính và chỉ cho "
+  "đọc qua @property; kết quả trả về là dataclass bất biến, nên tầng View không sửa được kết quả do engine tính ra.")
+
+H2("Luồng ghi nhận một khoản chi")
+P("Trình tự xử lý khi sinh viên gửi yêu cầu POST /api/v1/transactions/ để ghi một khoản chi, chức năng nhóm đánh "
+  "giá cao nhất ở mục 3.1, được mô tả trong sơ đồ tuần tự sau [Hình 5].")
+FIG(DIAG / "hinh5_tuan_tu_giao_dich.png", "Hình 5. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=12.5)
+P("Khung critical bao toàn bộ phần việc nằm trong một giao dịch cơ sở dữ liệu (@transaction.atomic). Bước đầu tiên "
+  "khóa dòng ví bằng SELECT … FOR UPDATE: nếu hai yêu cầu chi tiền cùng lúc trên một ví, yêu cầu sau phải chờ yêu "
+  "cầu trước kết thúc mới đọc được số dư, nên không xảy ra trường hợp cả hai cùng thấy đủ tiền rồi cùng trừ. Khung "
+  "alt tách hai nhánh: nếu số dư không đủ, service ném InsufficientBalanceException, giao dịch bị hủy và API trả mã "
+  "400; nếu đủ, các bước còn lại chạy tiếp. Số tiền dùng kiểu Decimal ở mọi bước để tránh sai số dấu phẩy động.")
+P("Khoản chi mới được SpendingAnomalyDetector so với lịch sử trước khi lưu, nên chính khoản đó không làm lệch trung "
+  "vị dùng để so sánh. Sau khi lưu, BudgetService tính lại số đã chi của hạn mức tháng và chỉ tạo cảnh báo khi mức "
+  "sử dụng vừa vượt qua ngưỡng (ví dụ từ 79% lên 81%). Vì vậy một sinh viên đã ở mức 85% sẽ không nhận thêm cảnh báo "
+  "trùng sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo.")
+
+H1("KIẾN TRÚC TRIỂN KHAI")
+P("Hệ thống được đóng gói bằng Docker Compose với hai container [Hình 6].")
+FIG(DIAG / "hinh6_trien_khai.png", "Hình 6. Kiến trúc triển khai bằng Docker Compose", max_h=9.4)
+P("Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng 5432 bên trong "
+  "được mở ra máy chủ ở cổng 5433 để không trùng với PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động "
+  "khi db đã vượt qua kiểm tra pg_isready, sau đó chạy lần lượt migrate, seed_data và runserver ở cổng 8000. Tệp "
+  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng (khối nét đứt), kèm manifest ghi "
+  "mã băm sha256 và số đo kiểm chứng; lúc chạy, web chỉ đọc tệp này. Khi máy không bật Docker, cấu hình tự chuyển "
+  "sang SQLite.")
 
 H1("KẾT LUẬN")
 P("Đồ án đã xây dựng được một backend RESTful API bằng Django và Django REST Framework cho bài toán quản lý chi "
@@ -495,10 +486,10 @@ tasks = [
      "Dựng khung dự án Django + DRF, lớp lõi core (BaseModel, BaseRepository, xử lý ngoại lệ). Xây dựng phân hệ phân "
      "tích: BaseFinancialAnalyzer, BurnRateForecaster, SpendingAnomalyDetector, FinancialHealthScorer, SavingStrategy, "
      "lớp xuất báo cáo; huấn luyện mô hình RandomForest trên Berka. Viết kiểm thử cho engine, tổng hợp báo cáo."),
-    ("2", "[Thành viên 2]",
+    ("2", "Phạm Nguyễn Nhật Huy",
      "Xây dựng phân hệ Ví và Giao dịch: model, serializer, repository, service; chuyển tiền và cập nhật số dư trong "
      "giao dịch nguyên tử; hóa đơn định kỳ. Viết lệnh seed_data và bộ dữ liệu mẫu; vẽ ERD và sơ đồ lớp."),
-    ("3", "[Thành viên 3]",
+    ("3", "Lê Huy Hoàng",
      "Xây dựng phân hệ Xác thực (JWT, phân quyền IsAdmin, IsStudentOwner) và phân hệ Ngân sách, cảnh báo. Cấu hình "
      "Swagger (drf-spectacular), bộ Postman Collection; làm slide và kịch bản demo."),
 ]
@@ -518,7 +509,7 @@ summary = [
      "Python thuần."),
     ("Các loại user", "Quyền admin:\nUser: admin@uit.edu.vn\nPass: Admin@123\n\nQuyền sinh viên:\n"
      "User: 24520001@gm.uit.edu.vn (đến 24520006@gm.uit.edu.vn)\nPass: Student@123"),
-    ("Số lượng chức năng", "22 chức năng, chia thành 5 phân hệ (Hình 2, mục 3, trang " + pg("hinh2") + ")."),
+    ("Số lượng chức năng", "22 chức năng, chia thành 5 phân hệ (Hình 2, mục 3.1, trang " + pg("hinh2") + ")."),
     ("Chức năng hài lòng nhất", "FR-09 Ghi nhận khoản chi: khóa ví, kiểm tra số dư, phát hiện bất thường, cập nhật "
      "ngân sách và sinh cảnh báo trong một giao dịch nguyên tử. Sơ đồ tuần tự tại Hình 5, mục 4.3, trang "
      + pg("hinh5") + "."),
@@ -526,12 +517,12 @@ summary = [
      "thích ngược. Xem trên Swagger UI: /api/schema/swagger/."),
     ("API hài lòng nhất", "POST /api/v1/transactions/ (Hình 5, mục 4.3, trang " + pg("hinh5") + ")."),
     ("Thuật toán phân tích", "Dự báo ngày cạn ví bằng HuberRegressor; phát hiện bất thường bằng Modified Z-Score kết "
-     "hợp IQR; điểm sức khỏe 5 thành phần; RandomForest tham khảo. Kết quả kiểm chứng tại Bảng 3, mục 6.2, trang "
+     "hợp IQR; điểm sức khỏe 5 thành phần; RandomForest tham khảo. Kết quả kiểm chứng tại Bảng 3, mục 3.4, trang "
      + pg("bang3") + "."),
     ("Cơ sở dữ liệu", "PostgreSQL 16, 7 bảng đạt tối thiểu 2NF, bốn bảng đạt 3NF (mục 2: Hình 1 trang " + pg("hinh1") + ", Bảng 1 trang " + pg("bang1") + "); dữ liệu mẫu 1.025 giao dịch "
      "của 6 sinh viên."),
     ("Kiểm thử", "Có. Kiểm thử tự động bằng pytest: unit test cho engine, integration test cho service và API, kiểm "
-     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 205/205 ca đạt (Bảng 2, mục 6.1; Hình 10)."),
+     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 205/205 ca đạt (Bảng 2, mục 3.3; Hình 10)."),
 ]
 for i, (k, v) in enumerate(summary, start=1):
     _cell_text(s.rows[i].cells[0], str(i), align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
@@ -544,19 +535,19 @@ set_par_text(E[143], "Phụ lục này là các hình chụp khi chạy hệ th�
 docx.text.paragraph.Paragraph(E[143], doc._body).runs[0].bold = False
 anchor = E[155]
 remove(*E[144:155])
-P("Hình 7 là giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular.")
-FIG(SHOTS / "p1_swagger.png", "Hình 7. Giao diện Swagger UI của hệ thống", max_h=10)
-P("Hình 8 là kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI. "
+P("Giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular [Hình 7].")
+FIG(SHOTS / "p1_swagger.png", "Hình 7. Giao diện Swagger UI của hệ thống", max_h=10, italic=False)
+P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 8]. "
   "Phản hồi cho biết phương pháp được chọn (huber_daily_trend), tốc độ chi 90.247 đ/ngày, số dư còn đủ trong 44 ngày (đến 04/02/2027) và kết quả của cả 4 phương pháp để đối chiếu.")
-FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 8. Kết quả gọi API dự báo ngày cạn ví", max_h=12)
-P("Hình 9 là trang dashboard của sinh viên 24520001, hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe "
-  "tài chính và khuyến nghị từ SavingStrategy.")
-FIG(SHOTS / "p3_dashboard_crop.png", "Hình 9. Trang dashboard của sinh viên", max_h=9)
-P("Hình 10 là kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 205 ca đều đạt.")
-FIG(SHOTS / "p4_pytest.png", "Hình 10. Kết quả chạy bộ kiểm thử tự động", max_h=12)
+FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 8. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
+P("Trang dashboard của sinh viên 24520001 hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe "
+  "tài chính và khuyến nghị từ SavingStrategy [Hình 9].")
+FIG(SHOTS / "p3_dashboard_crop.png", "Hình 9. Trang dashboard của sinh viên", max_h=9, italic=False)
+P("Kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 205 ca đều đạt [Hình 10].")
+FIG(SHOTS / "p4_pytest.png", "Hình 10. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
 
 # ----------------------------------------------------------------------------- appendix: code
-set_par_text(E[157], "Phụ lục trích ba đoạn mã tiêu biểu cho các nội dung đã trình bày ở mục 4.")
+set_par_text(E[157], "Phụ lục trích ba đoạn mã tiêu biểu cho các nội dung đã trình bày ở mục 4.2 và 4.3.")
 docx.text.paragraph.Paragraph(E[157], doc._body).runs[0].bold = False
 anchor = body.find(qn("w:sectPr"))
 CODE("Đoạn 1. Template Method trong BaseFinancialAnalyzer (apps/finance/engines/base_analyzer.py)", [

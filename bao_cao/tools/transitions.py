@@ -10,7 +10,7 @@ with zipfile.ZipFile(src) as zin, zipfile.ZipFile(tmp, "w", zipfile.ZIP_DEFLATED
             x = data.decode("utf-8")
             assert "<p:transition" not in x
             n = int(m.group(1))
-            effect = '<p:push dir="u"/>' if n in (12, 13) else "<p:fade/>"
+            effect = '<p:push dir="u"/>' if n in (13, 14) else "<p:fade/>"
             x = x.replace("</p:clrMapOvr>", f'</p:clrMapOvr><p:transition spd="med">{effect}</p:transition>', 1)
             data = x.encode("utf-8")
         zout.writestr(item, data)

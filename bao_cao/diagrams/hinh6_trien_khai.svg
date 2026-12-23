@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="512" viewBox="0 0 840 512"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="30" y="8" width="360" height="76" rx="4" fill="#F5F5F5" stroke="#666666" stroke-width="1.4"/>
+<text x="210.0" y="32.733999999999995" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">Máy khách: trình duyệt, Postman</text>
+<text x="210.0" y="51.0886" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">/api/v1/* (Bearer JWT)</text>
+<text x="210.0" y="68.90859999999999" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">/dashboard/, /api/schema/swagger/</text>
+<rect x="450" y="8" width="360" height="76" rx="4" fill="#F5F5F5" stroke="#666666" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="630.0" y="32.733999999999995" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">Chế độ dev: .venv + runserver</text>
+<text x="630.0" y="51.0886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">AUTO_FALLBACK_SQLITE=True: không kết</text>
+<text x="630.0" y="68.90859999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">nối được PostgreSQL thì dùng SQLite</text>
+<rect x="14" y="118" width="812" height="230" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="20.0" y="123.5" width="113.8" height="17.6" fill="#fff"/>
+<text x="24" y="137" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">docker compose</text>
+<rect x="40" y="148" width="340" height="178" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="210.0" y="206.0658" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Container web</text>
+<text x="210.0" y="224.5986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Django 5 + DRF, python:3.12-slim</text>
+<text x="210.0" y="242.4186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khởi động: migrate → seed_data</text>
+<text x="210.0" y="260.2386" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">→ runserver 0.0.0.0:8000</text>
+<text x="210.0" y="278.0586" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">depends_on: db (service_healthy)</text>
+<rect x="460" y="148" width="340" height="178" rx="4" fill="#D5E8D4" stroke="#82B366" stroke-width="1.4"/>
+<text x="630.0" y="206.0658" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Container db</text>
+<text x="630.0" y="224.5986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">PostgreSQL 16 (postgres:16-alpine)</text>
+<text x="630.0" y="242.4186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">volume postgres_ie221_data</text>
+<text x="630.0" y="260.2386" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">healthcheck: pg_isready</text>
+<text x="630.0" y="278.0586" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">cổng máy 5433 → 5432</text>
+<path d="M 210 84 L 210 148" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="218.2" y="108.5" width="83.6" height="17.6" fill="#fff"/>
+<text x="260" y="122" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP :8000</text>
+<path d="M 380 237 L 460 237" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="385.8" y="216.5" width="68.5" height="17.6" fill="#fff"/>
+<text x="420" y="230" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">TCP 5432</text>
+<path d="M 630 84 L 630 148" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<rect x="642.0" y="108.5" width="76.0" height="17.6" fill="#fff"/>
+<text x="680" y="122" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">TCP :5433</text>
+<rect x="40" y="400" width="340" height="100" rx="4" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="210.0" y="427.9758" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">File mô hình ML</text>
+<text x="210.0" y="446.5086" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">artifacts/risk_rf_berka.joblib</text>
+<text x="210.0" y="464.3286" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ manifest.json (sha256)</text>
+<text x="210.0" y="482.1486" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">web đọc qua bind mount .:/app</text>
+<rect x="460" y="400" width="340" height="100" rx="4" fill="#F5F5F5" stroke="#666666" stroke-width="1.4" stroke-dasharray="6 4"/>
+<text x="630.0" y="427.9758" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Huấn luyện ngoại tuyến</text>
+<text x="630.0" y="446.5086" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">scripts/research/train_risk_berka.py</text>
+<text x="630.0" y="464.3286" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">dữ liệu Berka PKDD&#x27;99</text>
+<text x="630.0" y="482.1486" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">(loan.csv, trans.csv)</text>
+<path d="M 210 400 L 210 326" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="214.4" y="354.5" width="91.2" height="17.6" fill="#fff"/>
+<text x="260" y="368" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">joblib.load</text>
+<path d="M 460 450 L 380 450" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#arrow)"/>
+<rect x="400.9" y="429.5" width="38.2" height="17.6" fill="#fff"/>
+<text x="420" y="443" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">dump</text></svg>

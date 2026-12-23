@@ -1,0 +1,151 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="566" viewBox="0 0 840 566"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="200" y="8" width="440" height="58" rx="4" fill="#0078D7" stroke="#0078D7" stroke-width="1.4"/>
+<text x="420.0" y="32.4658" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#fff">Hệ thống quản lý và phân tích chi tiêu sinh viên</text>
+<text x="420.0" y="51.480399999999996" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="400" text-anchor="middle" fill="#fff">22 chức năng · 41 thao tác API</text>
+<path d="M 420 66 L 420 86" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 88.0 86 L 744.0 86" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 88.0 86 L 88.0 102" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="10" y="102" width="156" height="70" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="88.0" y="123.25220000000002" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">M1. Xác thực,</text>
+<text x="88.0" y="142.3922" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">quản trị</text>
+<text x="88.0" y="160.0868" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">4 chức năng · 8 API</text>
+<rect x="28" y="192" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="40" y="210.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-01</text>
+<text x="40" y="228.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Đăng ký bằng</text>
+<text x="40" y="245.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">email UIT</text>
+<rect x="28" y="264" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="40" y="282.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-02</text>
+<text x="40" y="300.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Đăng nhập, làm</text>
+<text x="40" y="317.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">mới token JWT</text>
+<rect x="28" y="336" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="40" y="354.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-03</text>
+<text x="40" y="372.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Hồ sơ, trợ cấp</text>
+<text x="40" y="389.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">tháng, khu KTX</text>
+<rect x="28" y="408" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="40" y="426.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-04</text>
+<text x="40" y="444.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Admin thống kê,</text>
+<text x="40" y="461.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">khóa/mở tài khoản</text>
+<path d="M 19 172 L 19 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 19 224 L 28 224" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 19 296 L 28 296" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 19 368 L 28 368" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 19 440 L 28 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 252.0 86 L 252.0 102" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="174" y="102" width="156" height="70" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="252.0" y="123.25220000000002" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">M2. Ví tiền,</text>
+<text x="252.0" y="142.3922" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">danh mục</text>
+<text x="252.0" y="160.0868" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">4 chức năng · 10 API</text>
+<rect x="192" y="192" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="204" y="210.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-05</text>
+<text x="204" y="228.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Tạo, xem, cập</text>
+<text x="204" y="245.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">nhật ví tiền</text>
+<rect x="192" y="264" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="204" y="291.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-06</text>
+<text x="204" y="309.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Xóa mềm ví tiền</text>
+<rect x="192" y="336" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="204" y="354.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-07</text>
+<text x="204" y="372.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Chuyển tiền giữa</text>
+<text x="204" y="389.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">hai ví (atomic)</text>
+<rect x="192" y="408" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="204" y="426.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-08</text>
+<text x="204" y="444.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Danh mục thu chi,</text>
+<text x="204" y="461.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">cờ thiết yếu</text>
+<path d="M 183 172 L 183 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 183 224 L 192 224" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 183 296 L 192 296" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 183 368 L 192 368" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 183 440 L 192 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 416.0 86 L 416.0 102" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="338" y="102" width="156" height="70" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="416.0" y="123.25220000000002" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">M3. Giao dịch,</text>
+<text x="416.0" y="142.3922" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">hóa đơn định kỳ</text>
+<text x="416.0" y="160.0868" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">5 chức năng · 9 API</text>
+<rect x="356" y="192" width="138" height="64" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="368" y="210.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-09</text>
+<text x="368" y="228.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Ghi nhận thu chi,</text>
+<text x="368" y="245.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">chấm bất thường</text>
+<rect x="356" y="264" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="368" y="282.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-10</text>
+<text x="368" y="300.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Sửa giao dịch, bù</text>
+<text x="368" y="317.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">trừ số dư ví</text>
+<rect x="356" y="336" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="368" y="354.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-11</text>
+<text x="368" y="372.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Xóa mềm giao dịch,</text>
+<text x="368" y="389.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">hoàn tiền về ví</text>
+<rect x="356" y="408" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="368" y="426.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-12</text>
+<text x="368" y="444.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Tra cứu, lọc giao</text>
+<text x="368" y="461.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">dịch đa tiêu chí</text>
+<rect x="356" y="480" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="368" y="498.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-13</text>
+<text x="368" y="516.0985999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Hóa đơn KTX,</text>
+<text x="368" y="533.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">thanh toán theo kỳ</text>
+<path d="M 347 172 L 347 512" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 347 224 L 356 224" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 347 296 L 356 296" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 347 368 L 356 368" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 347 440 L 356 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 347 512 L 356 512" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 580.0 86 L 580.0 102" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="502" y="102" width="156" height="70" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="580.0" y="123.25220000000002" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">M4. Ngân sách,</text>
+<text x="580.0" y="142.3922" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">cảnh báo</text>
+<text x="580.0" y="160.0868" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">4 chức năng · 7 API</text>
+<rect x="520" y="192" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="532" y="210.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-14</text>
+<text x="532" y="228.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Lập, điều chỉnh</text>
+<text x="532" y="245.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">ngân sách tháng</text>
+<rect x="520" y="264" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="532" y="282.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-15</text>
+<text x="532" y="300.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Sao chép ngân</text>
+<text x="532" y="317.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">sách tháng trước</text>
+<rect x="520" y="336" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="532" y="354.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-16</text>
+<text x="532" y="372.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Theo dõi tiến độ,</text>
+<text x="532" y="389.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">cảnh báo 80%/100%</text>
+<rect x="520" y="408" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="532" y="426.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-17</text>
+<text x="532" y="444.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Hộp thư cảnh báo,</text>
+<text x="532" y="461.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">đánh dấu đã đọc</text>
+<path d="M 511 172 L 511 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 511 224 L 520 224" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 511 296 L 520 296" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 511 368 L 520 368" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 511 440 L 520 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 744.0 86 L 744.0 102" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="666" y="102" width="156" height="70" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="744.0" y="123.25220000000002" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">M5. Phân tích,</text>
+<text x="744.0" y="142.3922" font-family="'Segoe UI', Arial, sans-serif" font-size="14.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">dự báo</text>
+<text x="744.0" y="160.0868" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">5 chức năng · 7 API</text>
+<rect x="684" y="192" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="696" y="210.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-18</text>
+<text x="696" y="228.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Dự báo ngày cạn</text>
+<text x="696" y="245.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">ví (Huber)</text>
+<rect x="684" y="264" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="696" y="282.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-19</text>
+<text x="696" y="300.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Phát hiện chi bất</text>
+<text x="696" y="317.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">thường (Z, IQR)</text>
+<rect x="684" y="336" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="696" y="354.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-20</text>
+<text x="696" y="372.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Sức khỏe tài chính,</text>
+<text x="696" y="389.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">khuyến nghị, rủi ro</text>
+<rect x="684" y="408" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="696" y="426.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-21</text>
+<text x="696" y="444.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Tỷ trọng chi thiết</text>
+<text x="696" y="461.91859999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">yếu, dashboard</text>
+<rect x="684" y="480" width="138" height="64" rx="4" fill="#FFFFFF" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="696" y="498.2786" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#1A1A1A">FR-22</text>
+<text x="696" y="516.0985999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">Xuất báo cáo</text>
+<text x="696" y="533.9186" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">CSV, Excel</text>
+<path d="M 675 172 L 675 512" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 675 224 L 684 224" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 675 296 L 684 296" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 675 368 L 684 368" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 675 440 L 684 440" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 675 512 L 684 512" fill="none" stroke="#1A1A1A" stroke-width="1.4"/></svg>

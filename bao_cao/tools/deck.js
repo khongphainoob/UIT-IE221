@@ -1,6 +1,7 @@
 // IE221 presentation deck, following the structure of template/Slide.pptx
 // usage: node deck.js <out.pptx>
 const path = require("path");
+const fs = require("fs");
 const pptxgen = require("pptxgenjs");
 const React = require("react");
 const ReactDOMServer = require("react-dom/server");
@@ -84,12 +85,16 @@ async function iconCircle(slide, x, y, d, iconName, fill = C.accent1, iconHex = 
     altText: name, objectName: name });
 }
 // image inside a framed card, keeping aspect ratio; returns card width
-function framedImage(slide, file, ratio, x, y, h, name, alt) {
-  const pad = 0.12;
-  const ih = h - 2 * pad, iw = ih * ratio;
-  card(slide, x, y, iw + 2 * pad, h, name + " frame", C.background1);
+function pngRatio(file) {
+  const b = fs.readFileSync(DIAG(file));
+  return b.readUInt32BE(16) / b.readUInt32BE(20);
+}
+function framedImage(slide, file, x, y, maxW, maxH, name, alt) {
+  const pad = 0.12, ratio = pngRatio(file);
+  const ih = Math.min(maxH - 2 * pad, (maxW - 2 * pad) / ratio), iw = ih * ratio;
+  card(slide, x, y, iw + 2 * pad, ih + 2 * pad, name + " frame", C.background1);
   slide.addImage({ path: DIAG(file), x: x + pad, y: y + pad, w: iw, h: ih, altText: alt, objectName: name });
-  return iw + 2 * pad;
+  return { w: iw + 2 * pad, h: ih + 2 * pad };
 }
 async function iconRow(slide, x, y, w, iconName, head, body, name) {
   await iconCircle(slide, x, y + 0.05, 0.62, iconName, C.accent1, "FFFFFF", name + " icon");
@@ -112,9 +117,9 @@ async function build() {
   title(s, "Hệ thống backend RESTful API quản lý và phân tích chi tiêu sinh viên");
   s.addText([
     { text: "Nhóm 5", options: { bold: true, fontSize: 18, color: C.accent2, breakLine: true } },
-    { text: "Trương Huy Hoàng", options: { fontSize: 16, color: C.background1, breakLine: true } },
-    { text: "[Thành viên 2]", options: { fontSize: 16, color: C.background1, breakLine: true } },
-    { text: "[Thành viên 3]", options: { fontSize: 16, color: C.background1 } },
+    { text: "Trương Huy Hoàng · 24520574", options: { fontSize: 16, color: C.background1, breakLine: true } },
+    { text: "Phạm Nguyễn Nhật Huy · 24520691", options: { fontSize: 16, color: C.background1, breakLine: true } },
+    { text: "Lê Huy Hoàng · 24520541", options: { fontSize: 16, color: C.background1 } },
   ], { x: M + 0.2, y: 4.75, w: 5, h: 1.5, margin: 0, paraSpaceAfter: 2, valign: "top", isTextBox: true, objectName: "group" });
   s.addText("TP. Hồ Chí Minh, 12/2026", { x: M + 0.2, y: 6.6, w: 5, h: 0.3, fontSize: 12, color: C.accent5, margin: 0, isTextBox: true });
   await iconCircle(s, 9.75, 1.85, 2.7, "FaWallet", C.accent2, HEX.dk2, "cover wallet");
@@ -128,9 +133,9 @@ async function build() {
   const agenda = [
     ["01", "Giới thiệu", "Bài toán và hướng giải quyết"],
     ["02", "Cơ sở dữ liệu", "7 bảng, ràng buộc toàn vẹn"],
-    ["03", "Chức năng hệ thống", "22 chức năng, 5 phân hệ"],
-    ["04", "Thiết kế hệ thống", "Kiến trúc, sơ đồ lớp, luồng xử lý, thuật toán"],
-    ["05", "Kiểm thử và đánh giá", "205 ca kiểm thử, số đo định lượng"],
+    ["03", "Chức năng và kiểm thử", "22 chức năng, 4 bài toán phân tích, 205 ca kiểm thử"],
+    ["04", "Thiết kế hệ thống", "Kiến trúc phân tầng, sơ đồ lớp, luồng ghi khoản chi"],
+    ["05", "Kiến trúc triển khai", "Docker Compose, mô hình học máy huấn luyện riêng"],
     ["06", "Kết luận", "Kết quả đạt được và hạn chế"],
   ];
   const aw = 3.8, ah = 2.35, gap = (W - 2 * M - 3 * aw) / 2;
@@ -143,7 +148,7 @@ async function build() {
       { text: d, options: { fontSize: 14, color: C.accent4 } },
     ], { x: x + 0.3, y: y + 0.25, w: aw - 0.6, h: ah - 0.5, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true, objectName: "agenda text " + n });
   });
-  s.addNotes("Bài trình bày gồm sáu phần, đi theo đúng bố cục của báo cáo. Phần thiết kế hệ thống là phần chính. Sau đó nhóm sẽ demo khoảng 8 phút.");
+  s.addNotes("Bài trình bày gồm sáu phần, đi theo đúng sáu mục của báo cáo. Phần thiết kế hệ thống là phần chính. Sau đó nhóm sẽ demo khoảng 8 phút.");
 
   // 3. Introduction -------------------------------------------------------------
   pres.addSection({ title: "Nội dung" });
@@ -173,7 +178,7 @@ async function build() {
   // 4. Database ----------------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
   title(s, "2. Cơ sở dữ liệu");
-  framedImage(s, "hinh1_erd.png", 3204 / 3165, M, 1.4, 5.45, "ERD", "Lược đồ cơ sở dữ liệu 7 bảng");
+  framedImage(s, "hinh1_erd.png", M, 1.4, 6.0, 5.45, "ERD", "Lược đồ cơ sở dữ liệu 7 bảng");
   const rx = 6.95, rw = RIGHT - rx;
   await iconRow(s, rx, 1.55, rw, "FaKey", "Khóa UUID và xóa mềm",
     "Mọi bảng kế thừa BaseModel: khóa UUID, thời điểm tạo, cập nhật và cờ is_deleted. Giao dịch đã xóa vẫn còn để đối soát.", "db row 1");
@@ -187,8 +192,8 @@ async function build() {
 
   // 5. Functions ----------------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
-  title(s, "3. Chức năng hệ thống");
-  const fw = framedImage(s, "hinh2_chuc_nang.png", 3057 / 1728, M, 1.4, 4.75, "FDD", "Sơ đồ chức năng 5 phân hệ");
+  title(s, "3.1 Sơ đồ chức năng");
+  const fw = framedImage(s, "hinh2_chuc_nang.png", M, 1.4, 8.4, 4.75, "FDD", "Sơ đồ chức năng 5 phân hệ").w;
   const ux = M + fw + 0.35, uw = RIGHT - ux;
   card(s, ux, 1.4, uw, 2.2, "student card", C.background2, false);
   await iconCircle(s, ux + 0.25, 1.6, 0.6, "FaUserGraduate", C.accent1, "FFFFFF", "student icon");
@@ -206,83 +211,9 @@ async function build() {
     x: M, y: 6.35, w: W - 2 * M, h: 0.4, fontSize: 15, italic: true, color: C.accent4, margin: 0, isTextBox: true });
   s.addNotes("Hệ thống có hai loại người dùng. Sinh viên dùng toàn bộ chức năng trên dữ liệu của mình, quản trị viên xem thống kê và khóa tài khoản. 22 chức năng chia thành 5 phân hệ: xác thực, ví và danh mục, giao dịch và hóa đơn định kỳ, ngân sách và cảnh báo, phân tích và dự báo.");
 
-  // 6. Layered architecture ---------------------------------------------------
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
-  title(s, "4.1 Kiến trúc phân tầng");
-  framedImage(s, "hinh3_kien_truc.png", 2760 / 2664, M, 1.4, 5.45, "architecture", "Kiến trúc MVT mở rộng");
-  const layers = [
-    ["View + Serializer", "Kiểm tra quyền (IsAdmin, IsStudentOwner), kiểm tra dữ liệu vào, trả JSON"],
-    ["Service", "Chứa nghiệp vụ và quyết định phạm vi transaction.atomic"],
-    ["Repository", "Gom truy vấn ORM: select_related, select_for_update, aggregate"],
-    ["Engine", "Python thuần, không import Django, kiểm thử được mà không cần CSDL"],
-  ];
-  const lx = 6.95, lw = RIGHT - lx;
-  layers.forEach(([h, b], i) => {
-    const y = 1.45 + i * 1.18;
-    card(s, lx, y, lw, 1.0, "layer " + h, i === 3 ? C.background2 : C.background1, false);
-    s.addText(String(i + 1), { x: lx + 0.2, y: y + 0.22, w: 0.56, h: 0.56, shape: pres.shapes.OVAL, fill: { color: C.accent2 },
-      fontSize: 16, bold: true, color: C.text2, align: "center", valign: "middle", margin: 0, objectName: "layer num " + (i + 1) });
-    s.addText([
-      { text: h, options: { bold: true, fontSize: 17, color: C.text2, breakLine: true } },
-      { text: b, options: { fontSize: 14, color: C.text1 } },
-    ], { x: lx + 0.95, y: y + 0.08, w: lw - 1.1, h: 0.86, valign: "middle", margin: 0, isTextBox: true, objectName: "layer text " + h });
-  });
-  s.addText("Ngoại lệ: hai API quản trị và trang dashboard chỉ đọc dữ liệu nên truy vấn model trực tiếp trong View.", {
-    x: lx, y: 6.2, w: lw, h: 0.6, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
-  s.addNotes("Nhóm giữ mô hình MVT của Django nhưng tách thêm tầng. View chỉ kiểm tra quyền và dữ liệu vào. Service chứa nghiệp vụ và quyết định phạm vi giao dịch. Repository gom truy vấn ORM. Engine là Python thuần, không import Django, nên kiểm thử độc lập được. Nhóm cũng nói rõ ngoại lệ: hai API quản trị và dashboard chỉ đọc nên truy vấn trực tiếp.");
-
-  // 7. Class diagram ----------------------------------------------------------
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
-  title(s, "4.2 Sơ đồ lớp và mẫu thiết kế");
-  framedImage(s, "hinh4_so_do_lop.png", 3000 / 2886, M, 1.4, 5.45, "class diagram", "Sơ đồ lớp tầng phân tích");
-  const patterns = [
-    ["FaProjectDiagram", "Template Method", "analyze() là @final: validate → preprocess → has_enough_data → compute. Bốn lớp con chỉ cài các bước."],
-    ["FaRandom", "Strategy", "Chọn chiến lược tiết kiệm theo mức rủi ro; xuất báo cáo CSV hoặc Excel qua BaseReportExporter."],
-    ["FaCubes", "Singleton + Protocol", "MLModelRegistry nạp mô hình một lần; MLRiskClassifier chỉ phụ thuộc giao diện ModelProvider."],
-  ];
-  for (let i = 0; i < patterns.length; i++) {
-    const [ic, h, b] = patterns[i];
-    const y = 1.4 + i * 1.82;
-    card(s, lx, y, lw, 1.6, "pattern " + h, C.background1);
-    await iconCircle(s, lx + 0.25, y + 0.25, 0.6, ic, C.accent1, "FFFFFF", "pattern icon " + h);
-    s.addText([
-      { text: h, options: { bold: true, fontSize: 18, color: C.text2, breakLine: true } },
-      { text: b, options: { fontSize: 14, color: C.text1 } },
-    ], { x: lx + 1.05, y: y + 0.15, w: lw - 1.25, h: 1.3, valign: "top", margin: 0, isTextBox: true, objectName: "pattern text " + h });
-  }
-  s.addNotes("Phần phân tích là nơi áp dụng hướng đối tượng rõ nhất. Template Method: lớp trừu tượng cố định trình tự phân tích, khi thiếu dữ liệu cả bốn lớp con đều trả INSUFFICIENT_DATA theo cùng một cách. Strategy: chọn chiến lược tiết kiệm theo mức rủi ro, và chọn định dạng xuất CSV hay Excel. Singleton cùng Protocol: mô hình học máy chỉ nạp một lần, và có thể thay bằng mô hình giả khi kiểm thử.");
-
-  // 8. Most satisfying feature --------------------------------------------------
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
-  title(s, "4.3 Hài lòng nhất: ghi nhận một khoản chi");
-  const sw5 = framedImage(s, "hinh5_tuan_tu_giao_dich.png", 3000 / 3588, M, 1.4, 5.45, "sequence", "Sơ đồ tuần tự ghi nhận khoản chi");
-  const qx = M + sw5 + 0.4, qw = RIGHT - qx;
-  s.addText([
-    { text: "POST /api/v1/transactions/", options: { bold: true, fontSize: 18, color: C.accent1, breakLine: true } },
-    { text: "Mọi bước nằm trong một @transaction.atomic: cùng thành công hoặc cùng bị hủy.", options: { fontSize: 16, color: C.text1 } },
-  ], { x: qx, y: 1.4, w: qw, h: 1.0, margin: 0, valign: "top", isTextBox: true, objectName: "feature intro" });
-  const steps = [
-    ["Khóa ví", "SELECT … FOR UPDATE: hai yêu cầu chi cùng lúc không thể cùng thấy đủ tiền."],
-    ["Thiếu tiền → 400", "InsufficientBalanceException, hoàn tác toàn bộ, trả mã insufficient_balance."],
-    ["Xét bất thường trước khi lưu", "Khoản chi mới không làm lệch trung vị dùng để so sánh."],
-    ["Cảnh báo khi vừa vượt ngưỡng", "79% → 81% mới cảnh báo; vượt cả 80% và 100% thì sinh đủ hai cảnh báo."],
-  ];
-  const kw = (qw - 0.3) / 2, kh = 2.0;
-  steps.forEach(([h, b], i) => {
-    const x = qx + (i % 2) * (kw + 0.3), y = 2.6 + Math.floor(i / 2) * (kh + 0.25);
-    card(s, x, y, kw, kh, "step " + (i + 1), C.background2, false);
-    s.addText(String(i + 1), { x: x + 0.2, y: y + 0.2, w: 0.5, h: 0.5, shape: pres.shapes.OVAL, fill: { color: C.accent2 },
-      fontSize: 15, bold: true, color: C.text2, align: "center", valign: "middle", margin: 0, objectName: "step num " + (i + 1) });
-    s.addText([
-      { text: h, options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
-      { text: b, options: { fontSize: 14, color: C.text1 } },
-    ], { x: x + 0.2, y: y + 0.8, w: kw - 0.4, h: kh - 0.9, valign: "top", margin: 0, isTextBox: true, objectName: "step text " + (i + 1) });
-  });
-  s.addNotes("Đây là chức năng nhóm hài lòng nhất. Chỉ một yêu cầu POST nhưng hệ thống phải làm bốn việc trong cùng một giao dịch. Một: khóa dòng ví, nên hai yêu cầu chi cùng lúc không thể cùng trừ tiền. Hai: nếu thiếu tiền thì hủy toàn bộ và trả mã 400. Ba: kiểm tra bất thường trước khi lưu để khoản chi mới không làm lệch mốc so sánh. Bốn: chỉ cảnh báo khi vừa vượt ngưỡng, tránh gửi cảnh báo trùng.");
-
   // 9. Algorithms ------------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
-  title(s, "4.4 Các thuật toán phân tích");
+  title(s, "3.2 Các bài toán phân tích");
   const algos = [
     ["FaChartLine", "Dự báo ngày cạn ví", "HuberRegressor trên chi tiêu theo ngày",
       "Số ngày còn trụ = số dư khả dụng ÷ tốc độ chi. Một ngày mua laptop không kéo lệch cả xu hướng."],
@@ -308,9 +239,8 @@ async function build() {
   s.addNotes("Nhóm chọn các phương pháp giải thích được và tính tay được. Dự báo ngày cạn ví dùng hồi quy Huber để không bị một ngày chi đột biến kéo lệch. Phát hiện bất thường yêu cầu đồng thời ba điều kiện. Điểm sức khỏe là tổng có trọng số của năm thành phần. Riêng mô hình RandomForest được huấn luyện trên dữ liệu ngân hàng Berka, chỉ dùng làm tín hiệu tham khảo.");
 
   // 10. Testing & evaluation ---------------------------------------------------
-  pres.addSection({ title: "Kết quả" });
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kết quả" });
-  title(s, "5. Kiểm thử và đánh giá");
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
+  title(s, "3.3 Kiểm thử và đánh giá");
   const tw = 6.3;
   card(s, M, 1.4, tw, 5.4, "tests card", C.background1);
   s.addText([
@@ -346,8 +276,101 @@ async function build() {
   });
   s.addNotes("Về tính đúng đắn: 205 ca kiểm thử tự động đều đạt, nhiều nhất ở tầng engine. Tài liệu OpenAPI kiểm tra hợp lệ, không cảnh báo. Đánh giá định lượng: bộ phát hiện bất thường bắt đủ 18 khoản gài nhãn, F1 0,95. Huber có sai số thấp nhất ở 4 trên 6 sinh viên, tuy chênh lệch với EWM rất nhỏ. RandomForest đạt ROC-AUC 0,807, cao hơn hai phương pháp đối chứng. Lưu ý dữ liệu đánh giá phần lớn do nhóm mô phỏng.");
 
+  // Design section -------------------------------------------------------------
+  pres.addSection({ title: "Thiết kế" });
+  // 6. Layered architecture ---------------------------------------------------
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
+  title(s, "4.1 Kiến trúc phân tầng");
+  const af = framedImage(s, "hinh3_kien_truc.png", M, 1.4, 7.4, 5.45, "architecture", "Kiến trúc MVT mở rộng");
+  const layers = [
+    ["View + Serializer", "Kiểm tra quyền (IsAdmin, IsStudentOwner), kiểm tra dữ liệu vào, trả JSON"],
+    ["Service", "Chứa nghiệp vụ và quyết định phạm vi transaction.atomic"],
+    ["Repository", "Gom truy vấn ORM: select_related, select_for_update, aggregate"],
+    ["Engine", "Python thuần, không import Django, kiểm thử được mà không cần CSDL"],
+  ];
+  const lx = M + 7.4 + 0.35, lw = RIGHT - lx;
+  layers.forEach(([h, b], i) => {
+    const y = 1.4 + i * 1.3;
+    card(s, lx, y, lw, 1.15, "layer " + h, i === 3 ? C.background2 : C.background1, false);
+    s.addText(String(i + 1), { x: lx + 0.2, y: y + 0.3, w: 0.56, h: 0.56, shape: pres.shapes.OVAL, fill: { color: C.accent2 },
+      fontSize: 16, bold: true, color: C.text2, align: "center", valign: "middle", margin: 0, objectName: "layer num " + (i + 1) });
+    s.addText([
+      { text: h, options: { bold: true, fontSize: 17, color: C.text2, breakLine: true } },
+      { text: b, options: { fontSize: 14, color: C.text1 } },
+    ], { x: lx + 0.95, y: y + 0.06, w: lw - 1.1, h: 1.03, valign: "middle", margin: 0, isTextBox: true, objectName: "layer text " + h });
+  });
+  s.addText("Ngoại lệ: hai API quản trị và trang dashboard chỉ đọc dữ liệu nên truy vấn model trực tiếp trong View.", {
+    x: M, y: 1.4 + af.h + 0.25, w: 7.4, h: 0.6, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
+  s.addNotes("Nhóm giữ mô hình MVT của Django nhưng tách thêm tầng. View chỉ kiểm tra quyền và dữ liệu vào. Service chứa nghiệp vụ và quyết định phạm vi giao dịch. Repository gom truy vấn ORM. Engine là Python thuần, không import Django, nên kiểm thử độc lập được. Nhóm cũng nói rõ ngoại lệ: hai API quản trị và dashboard chỉ đọc nên truy vấn trực tiếp.");
+
+  // 7. Class diagram ----------------------------------------------------------
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
+  title(s, "4.2 Sơ đồ lớp và mẫu thiết kế");
+  const cf = framedImage(s, "hinh4_so_do_lop.png", M, 1.4, 6.2, 5.45, "class diagram", "Sơ đồ lớp tầng phân tích");
+  const patterns = [
+    ["FaProjectDiagram", "Template Method", "analyze() là @final: validate → preprocess → has_enough_data → compute. Bốn lớp con chỉ cài các bước."],
+    ["FaRandom", "Strategy", "Chọn chiến lược tiết kiệm theo mức rủi ro; xuất báo cáo CSV hoặc Excel qua BaseReportExporter."],
+    ["FaCubes", "Singleton + Protocol", "MLModelRegistry nạp mô hình một lần; MLRiskClassifier chỉ phụ thuộc giao diện ModelProvider."],
+  ];
+  for (let i = 0; i < patterns.length; i++) {
+    const [ic, h, b] = patterns[i];
+    const y = 1.4 + i * 1.82, lx = M + cf.w + 0.35, lw = RIGHT - lx;
+    card(s, lx, y, lw, 1.6, "pattern " + h, C.background1);
+    await iconCircle(s, lx + 0.25, y + 0.25, 0.6, ic, C.accent1, "FFFFFF", "pattern icon " + h);
+    s.addText([
+      { text: h, options: { bold: true, fontSize: 18, color: C.text2, breakLine: true } },
+      { text: b, options: { fontSize: 14, color: C.text1 } },
+    ], { x: lx + 1.05, y: y + 0.15, w: lw - 1.25, h: 1.3, valign: "top", margin: 0, isTextBox: true, objectName: "pattern text " + h });
+  }
+  s.addNotes("Phần phân tích là nơi áp dụng hướng đối tượng rõ nhất. Template Method: lớp trừu tượng cố định trình tự phân tích, khi thiếu dữ liệu cả bốn lớp con đều trả INSUFFICIENT_DATA theo cùng một cách. Strategy: chọn chiến lược tiết kiệm theo mức rủi ro, và chọn định dạng xuất CSV hay Excel. Singleton cùng Protocol: mô hình học máy chỉ nạp một lần, và có thể thay bằng mô hình giả khi kiểm thử.");
+
+  // 8. Most satisfying feature --------------------------------------------------
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
+  title(s, "4.3 Hài lòng nhất: ghi nhận một khoản chi");
+  const sw5 = framedImage(s, "hinh5_tuan_tu_giao_dich.png", M, 1.4, 6.4, 5.45, "sequence", "Sơ đồ tuần tự ghi nhận khoản chi").w;
+  const qx = M + sw5 + 0.4, qw = RIGHT - qx;
+  s.addText([
+    { text: "POST /api/v1/transactions/", options: { bold: true, fontSize: 18, color: C.accent1, breakLine: true } },
+    { text: "Mọi bước nằm trong một @transaction.atomic: cùng thành công hoặc cùng bị hủy.", options: { fontSize: 16, color: C.text1 } },
+  ], { x: qx, y: 1.4, w: qw, h: 0.95, margin: 0, valign: "top", isTextBox: true, objectName: "feature intro" });
+  const steps = [
+    ["Khóa ví", "SELECT … FOR UPDATE: hai yêu cầu chi cùng lúc không thể cùng thấy đủ tiền."],
+    ["Thiếu tiền → 400", "InsufficientBalanceException, hoàn tác toàn bộ, trả mã insufficient_balance."],
+    ["Xét bất thường trước khi lưu", "Khoản chi mới không làm lệch trung vị dùng để so sánh."],
+    ["Cảnh báo khi vừa vượt ngưỡng", "79% → 81% mới cảnh báo; vượt cả 80% và 100% thì sinh đủ hai cảnh báo."],
+  ];
+  const kh = 1.02;
+  steps.forEach(([h, b], i) => {
+    const x = qx, kw = qw, y = 2.45 + i * (kh + 0.12);
+    card(s, x, y, kw, kh, "step " + (i + 1), C.background2, false);
+    s.addText(String(i + 1), { x: x + 0.2, y: y + 0.26, w: 0.5, h: 0.5, shape: pres.shapes.OVAL, fill: { color: C.accent2 },
+      fontSize: 15, bold: true, color: C.text2, align: "center", valign: "middle", margin: 0, objectName: "step num " + (i + 1) });
+    s.addText([
+      { text: h, options: { bold: true, fontSize: 16, color: C.text2, breakLine: true } },
+      { text: b, options: { fontSize: 14, color: C.text1 } },
+    ], { x: x + 0.9, y: y + 0.08, w: kw - 1.1, h: kh - 0.16, valign: "middle", margin: 0, isTextBox: true, objectName: "step text " + (i + 1) });
+  });
+  s.addNotes("Đây là chức năng nhóm hài lòng nhất. Chỉ một yêu cầu POST nhưng hệ thống phải làm bốn việc trong cùng một giao dịch. Một: khóa dòng ví, nên hai yêu cầu chi cùng lúc không thể cùng trừ tiền. Hai: nếu thiếu tiền thì hủy toàn bộ và trả mã 400. Ba: kiểm tra bất thường trước khi lưu để khoản chi mới không làm lệch mốc so sánh. Bốn: chỉ cảnh báo khi vừa vượt ngưỡng, tránh gửi cảnh báo trùng.");
+
+  // 5. Deployment ---------------------------------------------------------------
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
+  title(s, "5. Kiến trúc triển khai");
+  const df = framedImage(s, "hinh6_trien_khai.png", M, 1.4, 7.4, 5.45, "deployment", "Kiến trúc triển khai bằng Docker Compose");
+  const dx = M + 7.4 + 0.35, dw2 = RIGHT - dx;
+  await iconRow(s, dx, 1.45, dw2, "FaDatabase", "Container db",
+    "PostgreSQL 16, dữ liệu nằm trong volume; cổng 5432 mở ra máy ở 5433.", "deploy row 1");
+  await iconRow(s, dx, 3.0, dw2, "FaServer", "Container web",
+    "Chờ pg_isready rồi chạy migrate, seed_data, runserver ở cổng 8000.", "deploy row 2");
+  await iconRow(s, dx, 4.55, dw2, "FaBrain", "Mô hình huấn luyện riêng",
+    "risk_rf_berka.joblib kèm manifest sha256; web chỉ đọc tệp này.", "deploy row 3");
+  s.addText("Không bật Docker thì cấu hình tự chuyển sang SQLite.", {
+    x: M, y: 1.4 + df.h + 0.25, w: 7.4, h: 0.5, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
+  s.addNotes("Hệ thống đóng gói bằng Docker Compose với hai container. Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng được mở ra 5433 để không trùng PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động khi db sẵn sàng, rồi chạy migrate, nạp dữ liệu mẫu và chạy server. Mô hình RandomForest được huấn luyện ngoại tuyến bằng script riêng, kèm manifest ghi mã băm; lúc chạy web chỉ đọc tệp mô hình.");
+
+  // 6. Conclusion section --------------------------------------------------------
+  pres.addSection({ title: "Kết luận" });
   // 11. Conclusion -------------------------------------------------------------
-  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kết quả" });
+  s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Kết luận" });
   title(s, "6. Kết luận");
   const cw = (W - 2 * M - 0.4) / 2;
   const cols = [

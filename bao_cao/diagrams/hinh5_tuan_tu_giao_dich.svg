@@ -1,0 +1,96 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="734" viewBox="0 0 840 734"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="10" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="74.0" y="39.25039999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">Client</text>
+<path d="M 74 60 L 74 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="144" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="208.0" y="30.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">View</text>
+<text x="208.0" y="48.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ Serializer</text>
+<path d="M 208 60 L 208 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="280" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="344.0" y="30.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">Transaction</text>
+<text x="344.0" y="48.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">Service</text>
+<path d="M 344 60 L 344 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="416" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="480.0" y="30.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<text x="480.0" y="48.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ CSDL</text>
+<path d="M 480 60 L 480 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="556" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="620.0" y="30.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">SpendingAnomaly</text>
+<text x="620.0" y="48.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">Detector</text>
+<path d="M 620 60 L 620 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="698" y="10" width="128" height="50" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="762.0" y="30.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetService</text>
+<text x="762.0" y="48.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ AlertService</text>
+<path d="M 762 60 L 762 724" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="8" y="168" width="824" height="482" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3"/>
+<rect x="14.0" y="173.5" width="227.2" height="17.6" fill="#fff"/>
+<text x="18" y="187" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">critical: @transaction.atomic</text>
+<rect x="18" y="254" width="804" height="350" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3"/>
+<rect x="24.0" y="259.5" width="30.7" height="17.6" fill="#fff"/>
+<text x="28" y="273" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">alt</text>
+<text x="28" y="294" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">[số dư &lt; số tiền chi]</text>
+<path d="M 18 348 L 822 348" fill="none" stroke="#1A1A1A" stroke-width="1.1" stroke-dasharray="6 4"/>
+<text x="28" y="368" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">[đủ số dư]</text>
+<path d="M 74 100 L 208 100" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="38.7" y="80.5" width="204.6" height="17.6" fill="#fff"/>
+<text x="141.0" y="94" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">POST /api/v1/transactions/</text>
+<path d="M 208 116 L 238 116 L 238 132 L 210 132" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="120.4" y="97.5" width="83.6" height="17.6" fill="#fff"/>
+<text x="200" y="111" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="end" fill="#1A1A1A">is_valid()</text>
+<path d="M 208 154 L 344 154" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="196.4" y="134.5" width="159.2" height="17.6" fill="#fff"/>
+<text x="276.0" y="148" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">record_transaction()</text>
+<path d="M 344 216 L 480 216" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="302.2" y="196.5" width="219.7" height="17.6" fill="#fff"/>
+<text x="412.0" y="210" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví: SELECT … FOR UPDATE</text>
+<path d="M 480 240 L 344 240" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="358.9" y="220.5" width="106.3" height="17.6" fill="#fff"/>
+<text x="412.0" y="234" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">locked_wallet</text>
+<path d="M 344 310 L 208 310" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="166.2" y="290.5" width="219.7" height="17.6" fill="#fff"/>
+<text x="276.0" y="304" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">InsufficientBalanceException</text>
+<path d="M 208 334 L 74 334" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="27.4" y="314.5" width="227.2" height="17.6" fill="#fff"/>
+<text x="141.0" y="328" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP 400 insufficient_balance</text>
+<path d="M 344 392 L 480 392" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="328.6" y="372.5" width="166.8" height="17.6" fill="#fff"/>
+<text x="412.0" y="386" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">get_expense_history()</text>
+<path d="M 344 416 L 620 416" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="402.4" y="396.5" width="159.2" height="17.6" fill="#fff"/>
+<text x="482.0" y="410" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">evaluate_candidate()</text>
+<path d="M 620 440 L 344 440" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="375.9" y="420.5" width="212.1" height="17.6" fill="#fff"/>
+<text x="482.0" y="434" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">(is_anomaly, anomaly_score)</text>
+<path d="M 344 464 L 480 464" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="305.9" y="444.5" width="212.1" height="17.6" fill="#fff"/>
+<text x="412.0" y="458" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trừ số dư ví, lưu giao dịch</text>
+<path d="M 344 488 L 762 488" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="454.5" y="468.5" width="197.0" height="17.6" fill="#fff"/>
+<text x="553.0" y="482" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">sync_budgets_on_expense()</text>
+<path d="M 762 512 L 480 512" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="537.6" y="492.5" width="166.8" height="17.6" fill="#fff"/>
+<text x="621.0" y="506" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">tính lại spent_amount</text>
+<path d="M 762 528 L 792 528 L 792 544 L 764 544" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="598.8" y="509.5" width="159.2" height="17.6" fill="#fff"/>
+<text x="754" y="523" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="end" fill="#1A1A1A">vừa vượt 80% / 100%?</text>
+<path d="M 762 566 L 480 566" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="484.7" y="546.5" width="272.6" height="17.6" fill="#fff"/>
+<text x="621.0" y="560" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">create_alert(WARNING_80 | CRITICAL)</text>
+<path d="M 344 590 L 480 590" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="271.9" y="570.5" width="280.2" height="17.6" fill="#fff"/>
+<text x="412.0" y="584" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">create_alert(ANOMALY) nếu bất thường</text>
+<path d="M 344 636 L 480 636" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="385.3" y="616.5" width="53.4" height="17.6" fill="#fff"/>
+<text x="412.0" y="630" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">COMMIT</text>
+<path d="M 344 680 L 208 680" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="230.4" y="660.5" width="91.2" height="17.6" fill="#fff"/>
+<text x="276.0" y="674" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">tx_instance</text>
+<path d="M 208 704 L 74 704" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="80.3" y="684.5" width="121.4" height="17.6" fill="#fff"/>
+<text x="141.0" y="698" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP 201 + JSON</text></svg>
