@@ -229,15 +229,23 @@ set_par_text(E[16], "TP. HỒ CHÍ MINH – 12/2026")
 cover = docx.table.Table(E[12], doc._body)
 _cell_text(cover.rows[0].cells[0], "Nhóm 5", bold=True, size=14, align=WD_ALIGN_PARAGRAPH.CENTER)
 _cell_text(cover.rows[1].cells[0], "Sinh viên thực hiện:", bold=True, size=13)
-members = [("1", "Trương Huy Hoàng", "24520574", "[Ngành]"),
-           ("2", "Phạm Nguyễn Nhật Huy", "24520691", "[Ngành]"),
-           ("3", "Lê Huy Hoàng", "24520541", "[Ngành]")]
+members = [("1", "Trương Huy Hoàng", "24520574", "Công nghệ thông tin"),
+           ("2", "Phạm Nguyễn Nhật Huy", "24520691", "Công nghệ thông tin"),
+           ("3", "Lê Huy Hoàng", "24520541", "Công nghệ thông tin")]
 for i, m in enumerate(members, start=3):
     for j, v in enumerate(m):
         _cell_text(cover.rows[i].cells[j], v, size=13,
                    align=WD_ALIGN_PARAGRAPH.CENTER if j != 1 else WD_ALIGN_PARAGRAPH.LEFT)
 for r in list(cover.rows)[6:]:
     r._tr.getparent().remove(r._tr)
+# widen the Ngành column so "Công nghệ thông tin" stays on one line (total width unchanged, 13 cm)
+_widths = [Cm(1.2), Cm(5.3), Cm(2.3), Cm(4.2)]
+for gc, w in zip(cover._tbl.tblGrid, _widths):
+    gc.set(qn("w:w"), str(int(w.twips)))
+for r in list(cover.rows)[2:]:
+    if len(r._tr.tc_lst) == 4:
+        for c, w in zip(r.cells, _widths):
+            c.width = w
 
 for sec in doc.sections[1:]:
     for p in sec.footer.paragraphs:
