@@ -141,7 +141,9 @@ class TransactionListCreateAPIView(APIView):
         summary="Ghi nhận giao dịch Thu / Chi mới (Trừ tiền ví + Cộng ngân sách + Chấm điểm Anomaly)",
     )
     def post(self, request):
-        serializer = ExpenseTransactionSerializer(data=request.data)
+        serializer = ExpenseTransactionSerializer(
+            data=request.data, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         tx = self.transaction_service.record_transaction(
             user_id=request.user.id, validated_data=serializer.validated_data
@@ -165,7 +167,9 @@ class TransactionDetailAPIView(APIView):
         summary="Cập nhật giao dịch & đồng bộ lại số dư ví",
     )
     def put(self, request, transaction_id):
-        serializer = ExpenseTransactionSerializer(data=request.data, partial=True)
+        serializer = ExpenseTransactionSerializer(
+            data=request.data, partial=True, context={"request": request}
+        )
         serializer.is_valid(raise_exception=True)
         tx = self.transaction_service.update_transaction(
             user_id=request.user.id,

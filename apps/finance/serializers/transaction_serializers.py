@@ -47,3 +47,13 @@ class ExpenseTransactionSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "is_anomaly", "anomaly_score", "created_at"]
 
+    def validate_category(self, category):
+        if category is None or category.user_id is None:
+            return category
+        request = self.context.get("request")
+        if request is None:
+            raise serializers.ValidationError("Thiếu ngữ cảnh người dùng để kiểm tra quyền sở hữu.")
+        if category.user_id != request.user.id:
+            raise serializers.ValidationError("Bạn không được sử dụng danh mục của sinh viên khác.")
+        return category
+

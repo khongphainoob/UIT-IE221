@@ -44,8 +44,8 @@ Tài liệu này định nghĩa **Phạm vi Giới hạn Đề tài**, **2 Tác 
 
 ### Phân hệ 3: Giao dịch Thu/Chi & Hóa đơn Định kỳ KTX (`Module 3: transaction` — 5 Chức năng / 9 APIs)
 - **`FR-09` — Ghi nhận Thu/Chi & Chấm điểm AI Anomaly thời gian thực** (`POST /api/v1/transactions/`): Khóa dòng ví, trừ/cộng số dư, gọi `AnomalyDetectionEngine` gắn cờ `is_anomaly`, đồng bộ `MonthlyBudget` và sinh cảnh báo.
-- **`FR-10` — Sửa giao dịch & Bù trừ số dư ví** (`PUT /api/v1/transactions/{id}/`): Tự động tính chênh lệch và cập nhật lại số dư ví.
-- **`FR-11` — Xóa mềm giao dịch & Hoàn tiền tự động** (`DELETE /api/v1/transactions/{id}/`): Xóa mềm giao dịch và hoàn lại tiền vào ví.
+- **`FR-10` — Sửa giao dịch & Bù trừ số dư ví** (`PUT /api/v1/transactions/{id}/`): Tự động tính chênh lệch và cập nhật lại số dư ví. Giao dịch `TRANSFER` không cho sửa số tiền (HTTP 400).
+- **`FR-11` — Xóa mềm giao dịch & Hoàn tiền tự động** (`DELETE /api/v1/transactions/{id}/`): Xóa mềm giao dịch và hoàn lại tiền vào ví. Giao dịch `TRANSFER` không cho xóa (HTTP 400); muốn hoàn tiền thì chuyển ngược lại.
 - **`FR-12` — Tra cứu & Lọc giao dịch đa tiêu chí** (`GET /api/v1/transactions/`): Lọc theo ngày, danh mục, khoảng tiền, cờ bất thường `is_anomaly` và từ khóa.
 - **`FR-13` — Quản lý & Thanh toán Hóa đơn định kỳ KTX** (`GET, POST /api/v1/recurring-bills/`, `PUT, DELETE /api/v1/recurring-bills/{id}/`, `POST /api/v1/recurring-bills/{id}/pay/`): Quản lý tiền phòng KTX, điện nước, 4G và bấm thanh toán tự động trừ ví.
 

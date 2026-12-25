@@ -60,6 +60,10 @@ class TransactionService:
         tx_type = validated_data.get(
             "transaction_type", ExpenseTransaction.TransactionType.EXPENSE
         )
+        if tx_type == ExpenseTransaction.TransactionType.TRANSFER:
+            raise BusinessLogicException(
+                "Chuyển tiền giữa hai ví phải dùng API /wallets/transfer/."
+            )
         amount: Decimal = validated_data["amount"]
         tx_date = validated_data.get("transaction_date") or timezone.now()
         category = validated_data.get("category")
@@ -162,6 +166,15 @@ class TransactionService:
         new_amount = validated_data.get("amount", old_amount)
         diff = new_amount - old_amount
 
+        # Bản ghi TRANSFER chỉ lưu ví nguồn nên không thể bù trừ số dư cho cả hai ví.
+        if (
+            tx_instance.transaction_type == ExpenseTransaction.TransactionType.TRANSFER
+            and diff != Decimal("0.00")
+        ):
+            raise BusinessLogicException(
+                "Không thể sửa số tiền của giao dịch chuyển ví. Hãy chuyển ngược lại rồi tạo giao dịch mới."
+            )
+
         if diff != Decimal("0.00"):
             if tx_instance.transaction_type == ExpenseTransaction.TransactionType.EXPENSE:
                 if diff > Decimal("0.00") and locked_wallet.balance < diff:
@@ -199,6 +212,10 @@ class TransactionService:
         tx_instance = self.transaction_repo.get_user_transaction_for_update(
             user_id, transaction_id
         )
+        if tx_instance.transaction_type == ExpenseTransaction.TransactionType.TRANSFER:
+            raise BusinessLogicException(
+                "Không thể xóa giao dịch chuyển ví. Hãy chuyển ngược lại để hoàn tiền."
+            )
         locked_wallet = self.wallet_repo.get_user_wallet_by_id(
             user_id=user_id, wallet_id=tx_instance.wallet_id, for_update=True
         )

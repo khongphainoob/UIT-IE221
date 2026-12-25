@@ -329,3 +329,141 @@ class TestTransactionsAndBudgets:
         )
         assert read_res.status_code == status.HTTP_200_OK
         assert read_res.data["data"]["is_read"] is True
+
+
+@pytest.mark.django_db
+class TestTransactionOwnershipAndTransfers:
+    def _expense_payload(self, wallet, category):
+        return {
+            "wallet": str(wallet.id),
+            "category": str(category.id),
+            "transaction_type": "EXPENSE",
+            "amount": "50000.00",
+        }
+
+    def test_create_rejects_category_of_another_student(
+        self, auth_client, student_user, sample_wallets, other_student_assets
+    ):
+        cash, _ = sample_wallets
+        _, other_category = other_student_assets
+        response = auth_client.post(
+            reverse("transaction-list-create"),
+            self._expense_payload(cash, other_category),
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert other_category.name not in str(response.data)
+        cash.refresh_from_db()
+        assert cash.balance == Decimal("1000000.00")
+        assert not ExpenseTransaction.objects.filter(user=student_user).exists()
+
+    def test_update_rejects_category_of_another_student(
+        self, auth_client, sample_wallets, food_category, other_student_assets
+    ):
+        cash, _ = sample_wallets
+        _, other_category = other_student_assets
+        created = auth_client.post(
+            reverse("transaction-list-create"),
+            self._expense_payload(cash, food_category),
+            format="json",
+        )
+        tx_id = created.data["data"]["id"]
+        response = auth_client.put(
+            reverse("transaction-detail", kwargs={"transaction_id": tx_id}),
+            {"category": str(other_category.id)},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert ExpenseTransaction.objects.get(id=tx_id).category_id == food_category.id
+
+    def test_create_and_update_accept_own_private_category(
+        self, auth_client, student_user, sample_wallets, food_category
+    ):
+        cash, _ = sample_wallets
+        own_category = ExpenseCategory.objects.create(
+            user=student_user, name="Câu lạc bộ",
+            category_type=ExpenseCategory.CategoryType.EXPENSE,
+        )
+        created = auth_client.post(
+            reverse("transaction-list-create"),
+            self._expense_payload(cash, own_category),
+            format="json",
+        )
+        assert created.status_code == status.HTTP_201_CREATED
+        updated = auth_client.put(
+            reverse("transaction-detail", kwargs={"transaction_id": created.data["data"]["id"]}),
+            {"category": str(food_category.id)},
+            format="json",
+        )
+        assert updated.status_code == status.HTTP_200_OK
+        assert updated.data["data"]["category_name"] == food_category.name
+
+    def _transfer(self, auth_client, cash, momo):
+        response = auth_client.post(
+            reverse("wallet-transfer"),
+            {
+                "source_wallet_id": str(cash.id),
+                "target_wallet_id": str(momo.id),
+                "amount": "250000.00",
+            },
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        return ExpenseTransaction.objects.get(
+            transaction_type=ExpenseTransaction.TransactionType.TRANSFER
+        )
+
+    def _assert_balances(self, cash, momo, cash_balance, momo_balance):
+        cash.refresh_from_db()
+        momo.refresh_from_db()
+        assert (cash.balance, momo.balance) == (Decimal(cash_balance), Decimal(momo_balance))
+
+    def test_transaction_api_rejects_new_transfer(self, auth_client, sample_wallets):
+        cash, momo = sample_wallets
+        response = auth_client.post(
+            reverse("transaction-list-create"),
+            {"wallet": str(cash.id), "transaction_type": "TRANSFER", "amount": "50000.00"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"]["code"] == "business_logic_error"
+        assert not ExpenseTransaction.objects.exists()
+        self._assert_balances(cash, momo, "1000000.00", "500000.00")
+
+    def test_transfer_amount_cannot_be_edited(self, auth_client, sample_wallets):
+        cash, momo = sample_wallets
+        transfer = self._transfer(auth_client, cash, momo)
+        response = auth_client.put(
+            reverse("transaction-detail", kwargs={"transaction_id": transfer.id}),
+            {"amount": "100000.00"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"]["code"] == "business_logic_error"
+        transfer.refresh_from_db()
+        assert transfer.amount == Decimal("250000.00")
+        self._assert_balances(cash, momo, "750000.00", "750000.00")
+
+    def test_transfer_note_can_be_edited(self, auth_client, sample_wallets):
+        cash, momo = sample_wallets
+        transfer = self._transfer(auth_client, cash, momo)
+        response = auth_client.put(
+            reverse("transaction-detail", kwargs={"transaction_id": transfer.id}),
+            {"amount": "250000.00", "note": "Nạp MoMo trả tiền trọ"},
+            format="json",
+        )
+        assert response.status_code == status.HTTP_200_OK
+        transfer.refresh_from_db()
+        assert transfer.note == "Nạp MoMo trả tiền trọ"
+        self._assert_balances(cash, momo, "750000.00", "750000.00")
+
+    def test_transfer_cannot_be_deleted(self, auth_client, sample_wallets):
+        cash, momo = sample_wallets
+        transfer = self._transfer(auth_client, cash, momo)
+        response = auth_client.delete(
+            reverse("transaction-detail", kwargs={"transaction_id": transfer.id})
+        )
+        assert response.status_code == status.HTTP_400_BAD_REQUEST
+        assert response.data["error"]["code"] == "business_logic_error"
+        assert ExpenseTransaction.objects.filter(id=transfer.id, is_deleted=False).exists()
+        self._assert_balances(cash, momo, "750000.00", "750000.00")
