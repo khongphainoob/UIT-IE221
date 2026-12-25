@@ -527,7 +527,7 @@ tasks = [
     ("2", "Phạm Nguyễn Nhật Huy",
      "Vẽ Class Diagram và sơ đồ kiến trúc. Cấu hình OpenAPI/Swagger, chuẩn hóa API contract. Phát triển các module Auth/IAM "
      "(JWT), Budget và Budget Alert. Dùng Pytest kiểm thử Auth, Budget, RBAC và Analytics. Hoàn thiện Postman Collection và "
-     "Environment cho 30 API."),
+     "Environment cho 41 API."),
     ("3", "Lê Huy Hoàng",
      "Thiết kế ERD, chuẩn hóa CSDL và xây dựng Django Models, migrations. Phát triển các module Wallet, Transaction và "
      "Recurring Bill. Đồng bộ số dư ví, ngân sách và xử lý thanh toán. Viết Pytest kiểm thử các module phụ trách."),
@@ -578,7 +578,7 @@ remove(*E[144:155])
 P("Giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular [Hình 8].")
 FIG(SHOTS / "p1_swagger.png", "Hình 8. Giao diện Swagger UI của hệ thống", max_h=10, italic=False)
 P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 9]. "
-  "Phản hồi cho biết phương pháp được chọn (huber_daily_trend), tốc độ chi 90.247 đ/ngày, số dư còn đủ trong 44 ngày (đến 04/02/2027) và kết quả của cả 4 phương pháp để đối chiếu.")
+  "Phản hồi cho biết phương pháp được chọn (huber_daily_trend), tốc độ chi 142.168 đ/ngày, số dư còn đủ trong 28 ngày (đến 22/01/2027) và kết quả của cả 4 phương pháp để đối chiếu.")
 FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 9. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
 P("Trang dashboard của sinh viên 24520001 hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe "
   "tài chính và khuyến nghị từ SavingStrategy [Hình 10].")

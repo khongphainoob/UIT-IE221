@@ -1,5 +1,5 @@
 """
-URL Routing for `apps.finance` mounted under `/api/v1/` (30+ RESTful API operations across 5 Modules).
+URL Routing for `apps.finance` mounted under `/api/v1/` (41 RESTful API operations across 5 Modules, plus legacy aliases).
 """
 from django.urls import path
 from drf_spectacular.utils import extend_schema, extend_schema_view
@@ -58,7 +58,7 @@ DocumentedTokenRefreshView = extend_schema_view(
 
 urlpatterns = [
     # =========================================================================
-    # MODULE 1: auth_iam (Authentication, User Profile, Allowance & Admin - 6+ APIs)
+    # MODULE 1: auth_iam (Authentication, User Profile, Allowance & Admin - 8 APIs)
     # =========================================================================
     path("auth/register/", StudentRegistrationAPIView.as_view(), name="auth-register"),
     path("auth/login/", DocumentedTokenObtainPairView.as_view(), name="auth-login"),
@@ -92,7 +92,7 @@ urlpatterns = [
         name="wallet-detail",
     ),
     # =========================================================================
-    # MODULE 3: transaction (Categories, Transactions & Recurring Bills KTX - 9+ APIs)
+    # MODULE 3: transaction (Categories, Transactions & Recurring Bills KTX - 13 APIs)
     # =========================================================================
     path(
         "categories/",
@@ -130,7 +130,7 @@ urlpatterns = [
         name="recurring-bill-pay",
     ),
     # =========================================================================
-    # MODULE 4: budget_alert (Monthly Budgets, Clone & Alert Logs - 5+ APIs)
+    # MODULE 4: budget_alert (Monthly Budgets, Clone & Alert Logs - 7 APIs)
     # =========================================================================
     path("budgets/", BudgetListCreateAPIView.as_view(), name="budget-list-create"),
     path(
@@ -151,7 +151,7 @@ urlpatterns = [
         name="alerts-mark-read",
     ),
     # =========================================================================
-    # MODULE 5: analytics_engine (6 Canonical APIs + 3 Deprecated Legacy Aliases)
+    # MODULE 5: analytics_engine (7 Canonical APIs + 3 Deprecated Legacy Aliases)
     # =========================================================================
     path(
         "analytics/burn-rate/",

@@ -1,6 +1,6 @@
 """
 Module 3 (transaction): Categories, Transactions (CRUD + Advanced Filter),
-and Recurring Bills KTX (CRUD + Auto-Pay) APIViews (9+ APIs).
+and Recurring Bills KTX (CRUD + Auto-Pay) APIViews (13 APIs).
 """
 from drf_spectacular.types import OpenApiTypes
 from drf_spectacular.utils import extend_schema

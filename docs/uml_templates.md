@@ -12,7 +12,7 @@ Tài liệu này cung cấp đầy đủ 4 sơ đồ chuẩn để bạn vẽ v�
 
 ```mermaid
 flowchart TD
-    Root["HỆ THỐNG QUẢN LÝ & PHÂN TÍCH DỰ BÁO CHI TIÊU SINH VIÊN (22 CHỨC NĂNG - 30 APIs)"]
+    Root["HỆ THỐNG QUẢN LÝ & PHÂN TÍCH DỰ BÁO CHI TIÊU SINH VIÊN (22 CHỨC NĂNG - 41 APIs)"]
 
     M1["1. Phân hệ Xác thực & Quản trị (4 CN)"]
     M2["2. Phân hệ Quản lý Ví & Danh mục (4 CN)"]

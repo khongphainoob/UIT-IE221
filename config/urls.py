@@ -2,7 +2,7 @@
 URL Configuration for Student Expense Analytics API.
 Routes:
 - /dashboard/          -> Hybrid MVT Web Dashboard (Chart.js)
-- /api/v1/             -> 30+ RESTful API Endpoints across 5 Modules
+- /api/v1/             -> 41 RESTful API operations across 5 Modules
 - /api/schema/         -> OpenAPI 3 Schema (JSON/YAML)
 - /api/schema/swagger/ -> Swagger UI Interactive Documentation
 """
@@ -19,7 +19,7 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     # Hybrid MVT Dashboard (HTML Template + Chart.js)
     path("dashboard/", StudentDashboardTemplateView.as_view(), name="web-dashboard"),
-    # API v1 Endpoints (30+ RESTful APIs)
+    # API v1 Endpoints (41 RESTful APIs)
     path("api/v1/", include("apps.finance.urls")),
     # OpenAPI 3 & Swagger UI
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),

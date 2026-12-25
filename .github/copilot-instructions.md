@@ -19,7 +19,7 @@
      - Tuyệt đối **KHÔNG** viết truy vấn ORM phức tạp hay logic tính toán tiền bạc trực tiếp trong `views/`.
      - View chỉ nhận Request, kiểm tra Permission (`IsAdmin`, `IsStudentOwner`), gọi Serializer kiểm tra dữ liệu đầu vào, ủy quyền cho `Service` / `Engine` xử lý và trả về JSON chuẩn `{"success": True, "data": ...}`.
    - **T - Template & Representation Layer (`serializers/`, `templates/`)**:
-     - `serializers/`: Định dạng JSON đầu ra/đầu vào cho 30 RESTful APIs.
+     - `serializers/`: Định dạng JSON đầu ra/đầu vào cho 41 RESTful APIs.
      - `templates/finance/dashboard.html`: Giao diện Dashboard trực quan nhúng Chart.js minh họa kiến trúc Hybrid MVT.
 
 2. **Áp dụng 4 Tính chất OOP & Design Patterns (Khớp 1:1 với StarUML Class Diagram)**:
@@ -34,7 +34,7 @@
 ---
 
 ## 3. Quy ước Đặt tên & Chất lượng Code (Coding Standards)
-- **Không viết code dư thừa / dead code**: Mọi hàm/class tạo ra phải gắn với đúng 1 trong 5 phân hệ (22 chức năng / 30 APIs).
+- **Không viết code dư thừa / dead code**: Mọi hàm/class tạo ra phải gắn với đúng 1 trong 5 phân hệ (22 chức năng / 41 APIs).
 - **Kiểu dữ liệu tiền tệ**: Luôn dùng `decimal.Decimal` trong tầng `models/`, `repositories/`, `services/` để tránh sai số dấu phẩy động; chỉ ép kiểu `float` bên trong `engines/` khi đưa vào ma trận NumPy / Pandas / Scikit-learn.
 - **Chuẩn hóa mã lỗi JSON**: Mọi ngoại lệ nghiệp vụ phải kế thừa `BusinessLogicException`, `InsufficientBalanceException`, hoặc `ResourceNotFoundException` trong `core/exceptions.py`.
 - **Kiểm thử tự động**: Sau mọi thay đổi, bắt buộc chạy `pytest -v` (tối thiểu 20 test cases xanh 100%) và `python manage.py spectacular --validate --fail-on-warn` (0 warnings, 0 errors).

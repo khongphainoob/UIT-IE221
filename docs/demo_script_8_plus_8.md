@@ -9,7 +9,7 @@
 > 5. **Trình duyệt**: Mở sẵn 2 tab:
 >    - Tab 1: Swagger UI (`http://127.0.0.1:8000/api/schema/swagger/`)
 >    - Tab 2: Hybrid MVT Dashboard (`http://127.0.0.1:8000/dashboard/`)
-> 6. **Postman**: Mở sẵn Collection `IE221 - Student Expense Analytics API (30 RESTful APIs)` và chọn Environment `IE221_Student_Expense_API_Local`.
+> 6. **Postman**: Mở sẵn Collection `IE221 Student Expense Analytics API` và chọn Environment `IE221_Student_Expense_API_Local`.
 
 ---
 
@@ -18,15 +18,15 @@
 | Trang | Tiêu đề Slide | Nội dung cốt lõi cần hiển thị | Thời lượng |
 | :-: | :--- | :--- | :---: |
 | **1** | **Trang Bìa** | Tên đề tài (3 dòng in hoa), Tên 3 thành viên + MSSV. *(Không ghi tên GVHD)* | 15s |
-| **2** | **Bài Toán Thực Tế & Mục Tiêu** | Nỗi đau sinh viên KTX cuối tháng cạn tiền do thiếu dự báo tốc độ tiêu (Burn-rate); mục tiêu xây dựng 22 chức năng - 30 RESTful APIs. | 30s |
+| **2** | **Bài Toán Thực Tế & Mục Tiêu** | Nỗi đau sinh viên KTX cuối tháng cạn tiền do thiếu dự báo tốc độ tiêu (Burn-rate); mục tiêu xây dựng 22 chức năng - 41 RESTful APIs. | 30s |
 | **3** | **Kiến Trúc Hybrid MVT Mở Rộng** | Sơ đồ 5 tầng: `View (APIView/TemplateView)` $\rightarrow$ `Serializer/Template` $\rightarrow$ `Service (@transaction.atomic)` $\rightarrow$ `Repository (ORM)` $\rightarrow$ `Model (7 bảng 3NF)` & `Engine (Pandas/Scikit-learn thuần Python)`. | 45s |
 | **4** | **Thiết Kế CSDL (7 Bảng Chuẩn 3NF)** | Hình ERD 7 bảng (`UserAccount`, `Wallet`, `ExpenseCategory`, `MonthlyBudget`, `ExpenseTransaction`, `RecurringBill`, `BudgetAlertLog`). | 45s |
 | **5** | **Thiết Kế OOP & Design Patterns (StarUML)** | Hình Class Diagram: `BaseModel`, `BaseFinancialAnalyzer(ABC)` (Template Method), `SavingStrategy` & `BaseReportExporter` (Strategy Pattern). | 60s |
 | **6** | **Module Ăn Điểm 1: Burn-Rate Forecaster** | Quy trình Pandas `.resample('D').sum()` trên chi tiêu biến đổi (đã tách tiền phòng KTX) và lý do chọn `HuberRegressor` kháng nhiễu ngày chi đột biến; bảng backtest Huber thắng 4/6 SV. | 60s |
 | **7** | **Module Ăn Điểm 2 & 3: Anomaly & Health Score** | Robust Z-Score ($M \ge 3{,}5$) + rào IQR theo danh mục phát hiện chi tiêu đột biến (Precision 0,90 / Recall 1,00 trên 18 nhãn mẫu) & điểm sức khỏe tài chính 0–100 từ 5 thành phần có trọng số; kèm tín hiệu tham khảo `RandomForest` train trên dữ liệu ngân hàng thật Berka (ROC-AUC 0,807 > LogisticRegression 0,741). | 60s |
 | **8** | **Bảo Toàn Tiền Tệ ACID (`@transaction.atomic`)** | Sequence Diagram luồng ghi nhận giao dịch: khóa dòng `select_for_update()` $\rightarrow$ chấm Anomaly $\rightarrow$ trừ ví $\rightarrow$ đồng bộ `MonthlyBudget` & sinh cảnh báo `WARNING_80`. | 45s |
-| **9** | **Tổng Hợp 5 Phân Hệ - 30 RESTful APIs** | Bảng tổng hợp 5 Module (Auth 6 APIs, Wallet 6 APIs, Transaction & KTX 9 APIs, Budget 5 APIs, Analytics 7 APIs). | 30s |
-| **10** | **Kết Quả Kiểm Thử Tự Động (`Pytest` & Postman)** | Kết quả 174 Unit/Integration Test xanh 100% + Postman Runner 52 requests (10 folder). | 30s |
+| **9** | **Tổng Hợp 5 Phân Hệ - 41 RESTful APIs** | Bảng tổng hợp 5 Module (Auth 8 APIs, Ví & Danh mục 10 APIs, Transaction & KTX 9 APIs, Budget 7 APIs, Analytics 7 APIs). | 30s |
+| **10** | **Kết Quả Kiểm Thử Tự Động (`Pytest` & Postman)** | Kết quả 212 Unit/Integration Test xanh 100% + Postman Runner 56 requests (10 folder). | 30s |
 | **11** | **Demo Trực Tiếp Hệ Thống** | Chuyển sang màn hình Live Demo (Swagger UI, Postman Runner, `pytest -v`, Xuất file Excel). | 3 phút |
 | **12** | **Kết Luận & Hạn Chế** | Tóm tắt kết quả đạt được và 2 hạn chế thực tế. | 15s |
 

@@ -1,6 +1,6 @@
 ---
 name: ie221-project-conventions
-description: Quy chuẩn kiến trúc, Coding Conventions, phân rã 5 Module (22 chức năng - 30 RESTful APIs), 3 bài toán ML Serving và quy tắc chống trừ điểm báo cáo cho Đồ án IE221 (Kỹ thuật lập trình Python - UIT). Đọc skill này trước khi thêm/sửa bất kỳ tính năng hay tài liệu nào trong dự án.
+description: Quy chuẩn kiến trúc, Coding Conventions, phân rã 5 Module (22 chức năng - 41 RESTful APIs), 3 bài toán ML Serving và quy tắc chống trừ điểm báo cáo cho Đồ án IE221 (Kỹ thuật lập trình Python - UIT). Đọc skill này trước khi thêm/sửa bất kỳ tính năng hay tài liệu nào trong dự án.
 ---
 
 # IE221 Project Architecture & Coding Conventions Skill

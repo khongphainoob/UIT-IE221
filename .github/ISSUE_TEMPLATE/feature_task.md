@@ -1,6 +1,6 @@
 ---
 name: "Task / Feature Đồ án IE221"
-about: "Mẫu tạo Task phát triển tính năng hoặc API theo chuẩn 5 Module (22 chức năng - 30 APIs)"
+about: "Mẫu tạo Task phát triển tính năng hoặc API theo chuẩn 5 Module (22 chức năng - 41 APIs)"
 title: "[M1-M5] Feat: <Tên chức năng hoặc API>"
 labels: ["enhancement", "ie221"]
 ---

@@ -10,7 +10,7 @@
 
 ## MỤC 1. GIỚI THIỆU ĐỀ TÀI (Đúng 10 dòng - 2 đoạn văn)
 
-Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu chuẩn hóa 3NF, 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 30 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
+Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu chuẩn hóa 3NF, 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 41 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
 
 Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ đồ lớp (Class Diagram), lược đồ cơ sở dữ liệu và trực tiếp phát triển toàn bộ mã nguồn xử lý nghiệp vụ dựa trên kiến thức môn Kỹ thuật lập trình Python mà không sao chép từ bất kỳ đồ án hay dự án mẫu có sẵn nào. Các thư viện mã nguồn mở của Python bao gồm Django, Django REST Framework, Pandas và Scikit-learn được sử dụng đúng theo tài liệu hướng dẫn chính thức được trích dẫn tại mục Tài liệu tham khảo [1], [2].
 
@@ -38,7 +38,7 @@ Hệ thống sử dụng hệ quản trị cơ sở dữ liệu PostgreSQL 16 v�
 ### 3.1. Kiến trúc Phân tầng Hybrid MVT kết hợp Service - Repository & ML Serving Engine
 Hệ thống tuân thủ mô hình MVT (Model - View - Template) của Django nhưng được phân lớp rõ ràng để đảm bảo nguyên lý Single Responsibility:
 - **Tầng View (`views/`, `urls.py`)**: Tiếp nhận HTTP Request, kiểm tra phân quyền RBAC (`IsAdmin`, `IsStudentOwner`), xác thực dữ liệu đầu vào qua Serializer và điều phối xuống tầng Service/Engine.
-- **Tầng Template & Representation (`serializers/`, `templates/`)**: Sử dụng DRF Serializers để chuẩn hóa cấu trúc JSON cho 30 RESTful APIs và kết hợp `dashboard.html` hiển thị biểu đồ trực quan.
+- **Tầng Template & Representation (`serializers/`, `templates/`)**: Sử dụng DRF Serializers để chuẩn hóa cấu trúc JSON cho 41 RESTful APIs và kết hợp `dashboard.html` hiển thị biểu đồ trực quan.
 - **Tầng Model & Domain (`models/`, `repositories/`, `services/`, `engines/`)**: Tách biệt hoàn toàn truy vấn ORM trong `repositories/`, xử lý giao dịch nguyên tử `@transaction.atomic` kèm khóa dòng `select_for_update()` trong `services/`, và thực thi 3 bài toán phân tích thống kê cùng 1 mô hình học máy RandomForest (nạp qua Singleton `MLModelRegistry`) trong `engines/`.
 
 ### 3.2. Thiết kế Hướng đối tượng (OOP) & Design Patterns
@@ -64,7 +64,7 @@ Hệ thống tuân thủ mô hình MVT (Model - View - Template) của Django nh
 
 ## MỤC 5. KẾT LUẬN (Đúng 10 dòng - Tóm tắt kết quả & Hạn chế, KHÔNG ghi hướng phát triển)
 
-Đồ án đã hoàn thành trọn vẹn mục tiêu xây dựng hệ thống Backend RESTful API quản lý ngân sách và phân tích dự báo chi tiêu dành cho sinh viên trường Đại học Công nghệ Thông tin trên nền tảng Django và Django REST Framework. Về mặt kiến trúc phần mềm, hệ thống đã áp dụng chặt chẽ mô hình MVT mở rộng kết hợp mẫu thiết kế Service-Repository, Template Method, Strategy và Singleton Pattern trên cơ sở dữ liệu PostgreSQL gồm 7 bảng đạt chuẩn 3NF. Nhóm đã hiện thực hóa đầy đủ 5 phân hệ với 22 chức năng nghiệp vụ và 30 RESTful APIs, đảm bảo tính toàn vẹn giao dịch tiền tệ bằng cơ chế khóa dòng nguyên tử và phân quyền truy cập rõ ràng giữa Quản trị viên và Sinh viên. Đặc biệt, module phân tích thông minh sử dụng Pandas và Scikit-learn đã giải quyết hiệu quả bài toán dự báo ngày cạn ngân sách bằng hồi quy kháng nhiễu HuberRegressor, phát hiện chi tiêu đột biến bằng Robust Z-Score kết hợp rào IQR theo danh mục và chấm điểm sức khỏe tài chính bằng công thức 5 thành phần có trọng số minh bạch, kèm một tín hiệu rủi ro từ mô hình RandomForest huấn luyện trên dữ liệu ngân hàng thật có nhãn (ROC-AUC kiểm chứng chéo 0,807). Toàn bộ 30 APIs đã được chuẩn hóa tài liệu trên giao diện Swagger UI, đóng gói kịch bản kiểm thử Postman Collection và vượt qua 100% các kịch bản kiểm thử tự động bằng công cụ Pytest. Bên cạnh các kết quả đạt được, hệ thống hiện vẫn còn hạn chế là dữ liệu giao dịch thu chi cần sinh viên nhập thủ công hoặc kích hoạt từ hóa đơn định kỳ chứ chưa đồng bộ trực tiếp theo thời gian thực với cổng thông báo biến động số dư của các ngân hàng thương mại. Ngoài ra, các phương pháp dự báo chuỗi thời gian hiện mới xét đến biến động lịch sử chi tiêu cá nhân mà chưa tích hợp thêm các biến ngoại sinh như lịch thi học kỳ hay biến động giá cả sinh hoạt tại khu vực Làng Đại học; mô hình học máy hiện được huấn luyện trên dữ liệu người vay ngân hàng Séc nên chỉ mang tính tham khảo cho sinh viên Việt Nam do khác biệt miền dữ liệu.
+Đồ án đã hoàn thành trọn vẹn mục tiêu xây dựng hệ thống Backend RESTful API quản lý ngân sách và phân tích dự báo chi tiêu dành cho sinh viên trường Đại học Công nghệ Thông tin trên nền tảng Django và Django REST Framework. Về mặt kiến trúc phần mềm, hệ thống đã áp dụng chặt chẽ mô hình MVT mở rộng kết hợp mẫu thiết kế Service-Repository, Template Method, Strategy và Singleton Pattern trên cơ sở dữ liệu PostgreSQL gồm 7 bảng đạt chuẩn 3NF. Nhóm đã hiện thực hóa đầy đủ 5 phân hệ với 22 chức năng nghiệp vụ và 41 RESTful APIs, đảm bảo tính toàn vẹn giao dịch tiền tệ bằng cơ chế khóa dòng nguyên tử và phân quyền truy cập rõ ràng giữa Quản trị viên và Sinh viên. Đặc biệt, module phân tích thông minh sử dụng Pandas và Scikit-learn đã giải quyết hiệu quả bài toán dự báo ngày cạn ngân sách bằng hồi quy kháng nhiễu HuberRegressor, phát hiện chi tiêu đột biến bằng Robust Z-Score kết hợp rào IQR theo danh mục và chấm điểm sức khỏe tài chính bằng công thức 5 thành phần có trọng số minh bạch, kèm một tín hiệu rủi ro từ mô hình RandomForest huấn luyện trên dữ liệu ngân hàng thật có nhãn (ROC-AUC kiểm chứng chéo 0,807). Toàn bộ 41 APIs đã được chuẩn hóa tài liệu trên giao diện Swagger UI, đóng gói kịch bản kiểm thử Postman Collection và vượt qua 100% các kịch bản kiểm thử tự động bằng công cụ Pytest. Bên cạnh các kết quả đạt được, hệ thống hiện vẫn còn hạn chế là dữ liệu giao dịch thu chi cần sinh viên nhập thủ công hoặc kích hoạt từ hóa đơn định kỳ chứ chưa đồng bộ trực tiếp theo thời gian thực với cổng thông báo biến động số dư của các ngân hàng thương mại. Ngoài ra, các phương pháp dự báo chuỗi thời gian hiện mới xét đến biến động lịch sử chi tiêu cá nhân mà chưa tích hợp thêm các biến ngoại sinh như lịch thi học kỳ hay biến động giá cả sinh hoạt tại khu vực Làng Đại học; mô hình học máy hiện được huấn luyện trên dữ liệu người vay ngân hàng Séc nên chỉ mang tính tham khảo cho sinh viên Việt Nam do khác biệt miền dữ liệu.
 
 ---
 
@@ -84,12 +84,12 @@ Hệ thống tuân thủ mô hình MVT (Model - View - Template) của Django nh
 | STT | Họ và Tên | MSSV | Vai trò | Nhiệm vụ cụ thể | Tỷ lệ hoàn thành |
 | :-: | :--- | :---: | :--- | :--- | :---: |
 | 1 | **Trương Huy Hoàng** | *(Điền MSSV)* | Trưởng nhóm / System Architect & Analytics Engine | Thiết lập kiến trúc Hybrid MVT, `core/` (`BaseModel`, `BaseRepository`, `CustomExceptionHandler`), kết nối PostgreSQL 16; hiện thực Module 5 (`analytics_engine`: `BaseFinancialAnalyzer`, `BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer`, `SavingStrategy`, `BaseReportExporter`); viết Unit Test Engine và tổng hợp Báo cáo Word. | 100% |
-| 2 | **Thành viên 2** | *(Điền MSSV)* | Backend Core Developer | Hiện thực Models, Repositories, Services (`@transaction.atomic`) và Serializers cho Module 2 (`wallet_mgmt`) và Module 3 (`transaction` & `RecurringBill` KTX) gồm 15 RESTful APIs; viết script `seed_data.py` (200 giao dịch mẫu) và vẽ sơ đồ ERD 7 bảng + StarUML Class Diagram. | 100% |
-| 3 | **Thành viên 3** | *(Điền MSSV)* | Backend Security, Budget & QA | Hiện thực Module 1 (`auth_iam`: SimpleJWT, RBAC `IsAdmin`, `IsStudentOwner`) và Module 4 (`budget_alert`: hạn mức tháng, clone ngân sách, cảnh báo `WARNING_80`/`CRITICAL`) gồm 11 RESTful APIs; cấu hình Swagger UI (`drf-spectacular`), đóng gói Postman Collection 30 APIs và chuẩn bị Slide bảo vệ. | 100% |
+| 2 | **Thành viên 2** | *(Điền MSSV)* | Backend Core Developer | Hiện thực Models, Repositories, Services (`@transaction.atomic`) và Serializers cho Module 2 (`wallet_mgmt`) và Module 3 (`transaction` & `RecurringBill` KTX) gồm 19 RESTful APIs; viết script `seed_data.py` (200 giao dịch mẫu) và vẽ sơ đồ ERD 7 bảng + StarUML Class Diagram. | 100% |
+| 3 | **Thành viên 3** | *(Điền MSSV)* | Backend Security, Budget & QA | Hiện thực Module 1 (`auth_iam`: SimpleJWT, RBAC `IsAdmin`, `IsStudentOwner`) và Module 4 (`budget_alert`: hạn mức tháng, clone ngân sách, cảnh báo `WARNING_80`/`CRITICAL`) gồm 15 RESTful APIs; cấu hình Swagger UI (`drf-spectacular`), đóng gói Postman Collection 41 APIs và chuẩn bị Slide bảo vệ. | 100% |
 
 ---
 
-### PHỤ LỤC 2: BẢNG TÓM TẮT KẾT QUẢ THỰC HIỆN (22 CHỨC NĂNG - 30 RESTFUL APIS)
+### PHỤ LỤC 2: BẢNG TÓM TẮT KẾT QUẢ THỰC HIỆN (22 CHỨC NĂNG - 41 RESTFUL APIS)
 
 | STT | Phân hệ | Tên Chức năng Nghiệp vụ | HTTP Method & RESTful Endpoint | Phân quyền | Trạng thái |
 | :-: | :--- | :--- | :--- | :---: | :---: |
@@ -120,12 +120,12 @@ Hệ thống tuân thủ mô hình MVT (Model - View - Template) của Django nh
 
 ### PHỤ LỤC 3: DANH MỤC HÌNH CHỤP MINH CHỨNG (ĐẶT TẠI PHỤ LỤC HÌNH)
 
-1. **Hình P3.1**: Giao diện tài liệu hóa 30 RESTful APIs trên Swagger UI (`http://127.0.0.1:8000/api/schema/swagger/`).
+1. **Hình P3.1**: Giao diện tài liệu hóa 41 RESTful APIs trên Swagger UI (`http://127.0.0.1:8000/api/schema/swagger/`).
 2. **Hình P3.2**: Kết quả thực thi API Dự báo tốc độ đốt tiền & ngày cạn ví (`GET /api/v1/analytics/burn-rate/`).
 3. **Hình P3.3**: Kết quả thực thi API Chấm điểm sức khỏe tài chính & `SavingStrategy` (`GET /api/v1/analytics/financial-health/`).
 4. **Hình P3.4**: Giao diện Web Dashboard trực quan Hybrid MVT (`http://127.0.0.1:8000/dashboard/`).
 5. **Hình P3.5**: Kết quả chạy tự động 144 test bằng `pytest -v` (144 passed).
-6. **Hình P3.6**: Kết quả chạy Postman Collection Runner (10 folder chức năng, 51 requests).
+6. **Hình P3.6**: Kết quả chạy Postman Collection Runner (10 folder chức năng, 56 requests).
 
 ---
 

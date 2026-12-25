@@ -93,7 +93,7 @@ class ResourceNotFoundException(APIException):
 
 def custom_exception_handler(exc, context):
     """
-    Custom DRF Exception Handler trả về cấu trúc JSON lỗi đồng nhất cho cả 30 APIs:
+    Custom DRF Exception Handler trả về cấu trúc JSON lỗi đồng nhất cho cả 41 APIs:
     {
         "success": false,
         "status": "error",

@@ -117,11 +117,11 @@ Trên cả 4 trang sơ đồ lớp, bạn chỉ cần nhớ đúng **4 loại m�
 ![Sơ đồ FDD - 5 Phân hệ / 22 Chức năng](diagrams/fdd_01_functional_decomposition.png)
 
 **Nội dung**: Ánh xạ trực tiếp từ tài liệu đặc tả [`functional_requirements_srs.md`](functional_requirements_srs.md) thành **5 nhánh phân hệ độc lập (`M1` → `M5`)** gồm **22 chức năng (`FR-01` → `FR-22`)**:
-1. **Phân hệ 1 — Xác thực & Quản trị Người dùng** (`FR-01`..`FR-04` / 6 APIs): Đăng ký email UIT, JWT Login/Refresh, cập nhật trợ cấp/KTX và Admin quản lý người dùng.
-2. **Phân hệ 2 — Quản lý Ví & Danh mục Thu Chi** (`FR-05`..`FR-08` / 6 APIs): CRUD & xóa mềm Ví tiền, chuyển tiền nội bộ nguyên tử `@transaction.atomic`, phân loại Danh mục Thiết yếu.
+1. **Phân hệ 1 — Xác thực & Quản trị Người dùng** (`FR-01`..`FR-04` / 8 APIs): Đăng ký email UIT, JWT Login/Refresh, cập nhật trợ cấp/KTX và Admin quản lý người dùng.
+2. **Phân hệ 2 — Quản lý Ví & Danh mục Thu Chi** (`FR-05`..`FR-08` / 10 APIs): CRUD & xóa mềm Ví tiền, chuyển tiền nội bộ nguyên tử `@transaction.atomic`, phân loại Danh mục Thiết yếu.
 3. **Phân hệ 3 — Giao dịch & Hóa đơn Định kỳ KTX** (`FR-09`..`FR-13` / 9 APIs): Ghi/sửa/xóa hoàn tiền giao dịch + chấm điểm bất thường, lọc đa tiêu chí, thanh toán tự động hóa đơn KTX.
-4. **Phân hệ 4 — Ngân sách & Cảnh báo Tự động** (`FR-14`..`FR-17` / 5 APIs): Thiết lập/sao chép ngân sách tháng, cảnh báo ngưỡng 80% / 100%, đánh dấu đã đọc cảnh báo.
-5. **Phân hệ 5 — Phân tích Dự báo & Xuất Báo cáo** (`FR-18`..`FR-22` / 6 APIs): Dự báo Burn-rate (`BurnRateForecaster` — Huber trên chuỗi ngày), phát hiện & quét Anomaly (`SpendingAnomalyDetector` — Robust Z + IQR), chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer` + `SavingStrategy`), thống kê cơ cấu chi tiêu (`groupby`/`pivot_table`) và xuất CSV/Excel an toàn.
+4. **Phân hệ 4 — Ngân sách & Cảnh báo Tự động** (`FR-14`..`FR-17` / 7 APIs): Thiết lập/sao chép ngân sách tháng, cảnh báo ngưỡng 80% / 100%, đánh dấu đã đọc cảnh báo.
+5. **Phân hệ 5 — Phân tích Dự báo & Xuất Báo cáo** (`FR-18`..`FR-22` / 7 APIs): Dự báo Burn-rate (`BurnRateForecaster` — Huber trên chuỗi ngày), phát hiện & quét Anomaly (`SpendingAnomalyDetector` — Robust Z + IQR), chấm điểm Sức khỏe Tài chính (`FinancialHealthScorer` + `SavingStrategy`), thống kê cơ cấu chi tiêu (`groupby`/`pivot_table`) và xuất CSV/Excel an toàn.
 
 ### Trang 02: Sơ đồ Use Case Tổng quan (`STUDENT` & `ADMIN`)
 

@@ -10,7 +10,7 @@ Khi chạy lệnh mặc định `python manage.py startapp finance`, Django ch�
 ```text
 finance/
 ├── models.py        # Nhét cả 7 bảng vào chung 1 file
-├── views.py         # Nhét cả 30 APIs + ORM query + tính toán tiền + ML vào chung 1 file
+├── views.py         # Nhét cả 41 APIs + ORM query + tính toán tiền + ML vào chung 1 file
 └── serializers.py   # Nhét cả chục Serializer vào chung 1 file
 ```
 
@@ -50,7 +50,7 @@ Cụ thể sự ánh xạ chuẩn xác từng thành phần như sau:
 - **`config/urls.py`**: Cổng định tuyến gốc (Root URL Dispatcher) chia luồng:
   - `/admin/` $\rightarrow$ Trang quản trị hệ thống của Django.
   - `/dashboard/` $\rightarrow$ Giao diện Web Dashboard trực quan (minh họa Template HTML trong MVT).
-  - `/api/v1/` $\rightarrow$ Toàn bộ 30 RESTful APIs của phân hệ tài chính.
+  - `/api/v1/` $\rightarrow$ Toàn bộ 41 RESTful APIs của phân hệ tài chính.
   - `/api/schema/swagger/` $\rightarrow$ Giao diện tài liệu tương tác Swagger UI.
 - **`config/wsgi.py` & `config/asgi.py`**: Cổng giao tiếp chuẩn giữa Web Server (Gunicorn/Uvicorn) và ứng dụng Django.
 
@@ -108,7 +108,7 @@ Bên trong `apps/finance/` được chia thành 7 thư mục con tương ứng v
      - **Chiều VÀO (`is_valid()`)**: Hỗ trợ `View [V]` kiểm tra tính hợp lệ của dữ liệu đầu vào từ Client (số tiền $> 0$, đúng định dạng UUID).
      - **Chiều RA (`.data`)**: Thay thế HTML Template (`T`) trong kiến trúc REST API để chuyển đổi đối tượng Python (`Model` / `dict`) sang JSON trả về cho Client.
 
-6. **`apps/finance/views/` (5 file `*_views.py` cho 30+ APIs + 1 file `web_views.py` cho Web Dashboard)**:
+6. **`apps/finance/views/` (5 file `*_views.py` cho 41 APIs + 1 file `web_views.py` cho Web Dashboard)**:
    - Các lớp `View` / `APIView` cực kỳ ngắn gọn, làm đúng vai trò điều phối (Controller trong MVT): nhận HTTP Request từ `urls.py` → kiểm tra input (`Serializer.is_valid()`) → ủy quyền Tầng Mở Rộng (`Service` / `Engine`) lấy/xử lý dữ liệu từ `Model` → truyền đối tượng qua `Serializer.data` hoặc `templates/finance/dashboard.html` → trả HTTP Response.
    - Gắn đầy đủ `@extend_schema` để tự động sinh tài liệu OpenAPI 3 / Swagger UI chuẩn xác.
 
@@ -121,7 +121,7 @@ Bên trong `apps/finance/` được chia thành 7 thư mục con tương ứng v
 - **`data/`** & **`scripts/`**: Bộ dữ liệu mẫu CSV và các script đánh giá (`evaluate_burn_rate.py`, `evaluate_anomaly_seed.py`) để tái lập số liệu backtest/độ chính xác trong báo cáo. *(4 file `artifacts/*.joblib` cũ không có dữ liệu/script train đã bị gỡ ở v2.0.)*
 - **`artifacts/`** & **`scripts/research/`** (v2.1): `risk_rf_berka.joblib` là mô hình RandomForest duy nhất, kèm `risk_rf_berka.manifest.json` (sha256, số đo kiểm chứng chéo, ngưỡng, phiên bản scikit-learn). Script `berka_export.py` tải dữ liệu Berka (lưu ở `data/external/`, không commit) và `train_risk_berka.py` huấn luyện lại để tái lập đúng file này.
 - **`tests/`**: Chứa `conftest.py` (khởi tạo dữ liệu mẫu bằng Pytest Fixtures) và 5 file test (`test_core.py`, `test_auth.py`, `test_wallet_transfer.py`, `test_transactions.py`, `test_analytics_engine.py`) gồm **24 kịch bản kiểm thử tự động**.
-- **`postman/`**: Chứa bộ `IE221_Collection.json` (30 requests) và `IE221_Environment.json` tích hợp sẵn script tự động lưu Token JWT khi bấm **Run Collection**.
+- **`postman/`**: Chứa bộ `IE221_Collection.json` (56 requests, phủ đủ 41 APIs) và `IE221_Environment.json` tích hợp sẵn script tự động lưu Token JWT khi bấm **Run Collection**.
 - **`.github/` & `.agents/skills/`**: Lưu quy chuẩn Coding Conventions, mẫu Pull Request và SOP làm việc nhóm để đảm bảo code đồng nhất.
 
 ---

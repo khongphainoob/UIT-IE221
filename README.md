@@ -9,7 +9,7 @@
 ## 1. Bản Mô tả Đồ án Chuẩn (Mục 1 Báo cáo: 10 dòng - 2 đoạn)
 
 **Đoạn 1 (Làm gì - Công cụ/Giải pháp - Kết quả đạt được):**  
-Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu chuẩn hóa 3NF, 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 30 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
+Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu chuẩn hóa 3NF, 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 41 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
 
 **Đoạn 2 (Cam kết tính minh bạch đề tài - Bắt buộc để không bị trừ điểm):**  
 Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ đồ lớp (Class Diagram), lược đồ cơ sở dữ liệu và trực tiếp phát triển toàn bộ mã nguồn xử lý nghiệp vụ dựa trên kiến thức môn Kỹ thuật lập trình Python mà không sao chép từ bất kỳ đồ án hay dự án mẫu có sẵn nào. Các thư viện mã nguồn mở của Python bao gồm Django, Django REST Framework, Pandas và Scikit-learn được sử dụng đúng theo tài liệu hướng dẫn chính thức được trích dẫn tại mục Tài liệu tham khảo [1], [2].
@@ -27,7 +27,7 @@ Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ
   - Tiếp nhận HTTP Request từ bộ định tuyến URL, kiểm tra quyền truy cập RBAC (`IsAdmin`, `IsStudentOwner`), ủy quyền cho tầng `Service`/`Engine` và trả kết quả.
 - **T - Template & Representation Layer (`templates/`, `serializers/`)**:
   - `templates/finance/dashboard.html`: Giao diện HTML nhúng Chart.js trực quan hóa dòng tiền & dự báo Burn-rate.
-  - `serializers/`: Định dạng cấu trúc JSON chuẩn trả về cho 30 RESTful APIs.
+  - `serializers/`: Định dạng cấu trúc JSON chuẩn trả về cho 41 RESTful APIs.
 
 ### Cấu trúc Thư mục Dự án (Phẳng & Chuẩn Git Root)
 ```text
@@ -70,9 +70,9 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       └── management/commands/seed_data.py # Seed 200 giao dịch mẫu trong 60 ngày
 ├── artifacts/                      # risk_rf_berka.joblib + manifest (sha256, số đo CV, ngưỡng)
 ├── scripts/research/               # Tải dữ liệu Berka & huấn luyện lại RandomForest
-├── postman/                        # Bộ Postman Collection 30 APIs & Environment
+├── postman/                        # Bộ Postman Collection 41 APIs & Environment
 ├── docs/                           # ERD, StarUML Class Diagram, Bản nháp Báo cáo Word & Kịch bản Demo
-└── tests/                          # 174 test tự động bằng Pytest (API, Service, Engine thuần Python)
+└── tests/                          # 212 test tự động bằng Pytest (API, Service, Engine thuần Python)
 ```
 
 ---
@@ -104,49 +104,52 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 
 ---
 
-## 5. Phân bổ 5 Module - 22 Chức năng - 30 RESTful APIs
+## 5. Phân bổ 5 Module - 22 Chức năng - 41 RESTful APIs
 
-### Module 1: `auth_iam` (Xác thực & Quản trị Người dùng - 6 APIs)
-1. `POST /api/v1/auth/register/` — Đăng ký tài khoản sinh viên UIT (`@gm.uit.edu.vn` / `@uit.edu.vn`).
-2. `POST /api/v1/auth/login/` — Đăng nhập nhận cặp JWT (`access`, `refresh`).
-3. `POST /api/v1/auth/token/refresh/` — Làm mới Access Token.
-4. `GET, PATCH /api/v1/users/me/` — Xem & cập nhật thông tin hồ sơ cá nhân.
-5. `PATCH /api/v1/users/me/allowance/` — Cập nhật trợ cấp tháng (`monthly_income_limit`) & khu vực KTX (`dorm_area`).
-6. `GET /api/v1/admin/users/` & `PATCH /api/v1/admin/users/{user_id}/toggle-status/` — Admin xem danh sách, thống kê hệ thống & khóa/mở tài khoản.
+> Mỗi API là một cặp phương thức HTTP và đường dẫn. Con số 41 không tính 8 thao tác trên 6 đường dẫn bí danh giữ để tương thích ngược (`auth/refresh/`, `auth/me/`, `budgets/alerts/`, `burn-rate-forecast/`, `cashflow-forecast/`, `detect-anomalies/`); Swagger UI hiển thị cả hai loại, tổng 49 thao tác.
 
-### Module 2: `wallet_mgmt` (Quản lý Ví & Chuyển tiền Nội bộ - 6 APIs)
-7. `POST /api/v1/wallets/` — Tạo ví mới (`CASH`, `MOMO`, `BANK`).
-8. `GET /api/v1/wallets/` — Danh sách ví của sinh viên.
-9. `GET /api/v1/wallets/{wallet_id}/` — Xem chi tiết số dư & biến động ví.
-10. `PUT /api/v1/wallets/{wallet_id}/` — Cập nhật tên/trạng thái ví.
-11. `DELETE /api/v1/wallets/{wallet_id}/` — Xóa mềm ví (`Soft Delete`).
-12. `POST /api/v1/wallets/transfer/` — Chuyển tiền nội bộ giữa 2 ví bọc trong `@transaction.atomic`.
+### Module 1: `auth_iam` (Xác thực & Quản trị Người dùng - 8 APIs)
+- `POST /api/v1/auth/register/` — Đăng ký tài khoản sinh viên UIT (`@gm.uit.edu.vn` / `@uit.edu.vn`).
+- `POST /api/v1/auth/login/` — Đăng nhập nhận cặp JWT (`access`, `refresh`).
+- `POST /api/v1/auth/token/refresh/` — Làm mới Access Token.
+- `GET, PATCH /api/v1/users/me/` — Xem & cập nhật thông tin hồ sơ cá nhân.
+- `PATCH /api/v1/users/me/allowance/` — Cập nhật trợ cấp tháng (`monthly_income_limit`) & khu vực KTX (`dorm_area`).
+- `GET /api/v1/admin/users/` & `PATCH /api/v1/admin/users/{user_id}/toggle-status/` — Admin xem danh sách, thống kê hệ thống & khóa/mở tài khoản.
 
-### Module 3: `transaction` (Quản lý Danh mục, Giao dịch & Hóa đơn KTX - 9 APIs)
-13. `GET /api/v1/categories/` — Danh sách danh mục thu/chi.
-14. `POST /api/v1/categories/` — Thêm danh mục thu/chi mới.
-15. `PUT, DELETE /api/v1/categories/{category_id}/` — Cập nhật / Xóa mềm danh mục cá nhân.
-16. `POST /api/v1/transactions/` — Ghi nhận giao dịch mới (trừ tiền ví + cộng dồn ngân sách + chấm điểm Anomaly).
-17. `GET /api/v1/transactions/` — Lọc lịch sử giao dịch nâng cao (theo ngày, danh mục, khoảng tiền, cờ bất thường, từ khóa).
-18. `PUT /api/v1/transactions/{transaction_id}/` — Sửa giao dịch & đồng bộ lại số dư ví.
-19. `DELETE /api/v1/transactions/{transaction_id}/` — Xóa mềm giao dịch & hoàn trả số dư ví.
-20. `GET, POST /api/v1/recurring-bills/` — Danh sách & tạo hóa đơn cố định KTX (Tiền phòng, Điện nước, 4G).
-21. `POST /api/v1/recurring-bills/{bill_id}/pay/` — Thanh toán tự động hóa đơn định kỳ KTX.
+### Module 2: `wallet_mgmt` (Quản lý Ví, Chuyển tiền Nội bộ & Danh mục - 10 APIs)
+- `POST /api/v1/wallets/` — Tạo ví mới (`CASH`, `MOMO`, `BANK`).
+- `GET /api/v1/wallets/` — Danh sách ví của sinh viên.
+- `GET /api/v1/wallets/{wallet_id}/` — Xem chi tiết số dư & biến động ví.
+- `PUT /api/v1/wallets/{wallet_id}/` — Cập nhật tên/trạng thái ví.
+- `DELETE /api/v1/wallets/{wallet_id}/` — Xóa mềm ví (`Soft Delete`).
+- `POST /api/v1/wallets/transfer/` — Chuyển tiền nội bộ giữa 2 ví bọc trong `@transaction.atomic`.
+- `GET /api/v1/categories/` — Danh sách danh mục thu/chi.
+- `POST /api/v1/categories/` — Thêm danh mục thu/chi mới.
+- `PUT, DELETE /api/v1/categories/{category_id}/` — Cập nhật / Xóa mềm danh mục cá nhân.
 
-### Module 4: `budget_alert` (Thiết lập Ngân sách & Cảnh báo Tự động - 5 APIs)
-22. `POST /api/v1/budgets/` — Thiết lập hạn mức ngân sách tháng.
-23. `GET /api/v1/budgets/` — Xem hạn mức & tiến độ sử dụng ngân sách tháng.
-24. `PUT, DELETE /api/v1/budgets/{budget_id}/` — Điều chỉnh / Xóa mềm hạn mức ngân sách.
-25. `POST /api/v1/budgets/clone-previous/` — Sao chép hạn mức tháng trước sang tháng hiện tại.
-26. `GET /api/v1/alerts/` & `PATCH /api/v1/alerts/{alert_id}/read/` — Danh sách cảnh báo (`WARNING_80`, `CRITICAL`, `ANOMALY`, `BURN_RATE`) & đánh dấu đã đọc.
+### Module 3: `transaction` (Giao dịch & Hóa đơn KTX - 9 APIs)
+- `POST /api/v1/transactions/` — Ghi nhận giao dịch mới (trừ tiền ví + cộng dồn ngân sách + chấm điểm Anomaly).
+- `GET /api/v1/transactions/` — Lọc lịch sử giao dịch nâng cao (theo ngày, danh mục, khoảng tiền, cờ bất thường, từ khóa).
+- `PUT /api/v1/transactions/{transaction_id}/` — Sửa giao dịch & đồng bộ lại số dư ví.
+- `DELETE /api/v1/transactions/{transaction_id}/` — Xóa mềm giao dịch & hoàn trả số dư ví.
+- `GET, POST /api/v1/recurring-bills/` — Danh sách & tạo hóa đơn cố định KTX (Tiền phòng, Điện nước, 4G).
+- `PUT, DELETE /api/v1/recurring-bills/{bill_id}/` — Sửa / Xóa mềm hóa đơn định kỳ.
+- `POST /api/v1/recurring-bills/{bill_id}/pay/` — Thanh toán tự động hóa đơn định kỳ KTX.
+
+### Module 4: `budget_alert` (Thiết lập Ngân sách & Cảnh báo Tự động - 7 APIs)
+- `POST /api/v1/budgets/` — Thiết lập hạn mức ngân sách tháng.
+- `GET /api/v1/budgets/` — Xem hạn mức & tiến độ sử dụng ngân sách tháng.
+- `PUT, DELETE /api/v1/budgets/{budget_id}/` — Điều chỉnh / Xóa mềm hạn mức ngân sách.
+- `POST /api/v1/budgets/clone-previous/` — Sao chép hạn mức tháng trước sang tháng hiện tại.
+- `GET /api/v1/alerts/` & `PATCH /api/v1/alerts/{alert_id}/read/` — Danh sách cảnh báo (`WARNING_80`, `CRITICAL`, `ANOMALY`, `BURN_RATE`) & đánh dấu đã đọc.
 
 ### Module 5: `analytics_engine` (Phân tích & Dự báo Chi tiêu, Xuất Báo cáo - 7 APIs)
-27. `GET /api/v1/analytics/burn-rate/` (alias cũ `burn-rate-forecast/`, `cashflow-forecast/`) — Pandas + `HuberRegressor` dự báo tốc độ tiêu tiền và ngày cạn ví.
-28. `GET /api/v1/analytics/anomalies/` & `POST /api/v1/analytics/anomalies/scan/` (alias cũ `detect-anomalies/`) — Robust Z-Score + IQR theo danh mục, xem và quét đánh dấu các giao dịch đột biến.
-29. `GET /api/v1/analytics/financial-health/` — Chấm điểm sức khỏe tài chính (thang 100) từ 5 thành phần có trọng số, phân loại `SAFE` / `WARNING` / `HIGH_RISK_BROKE` và gợi ý `SavingStrategy`.
-30. `GET /api/v1/analytics/spending-structure/` — Thống kê tỷ trọng chi tiêu `Essential` vs `Non-essential` bằng Pandas.
-31. `GET /api/v1/analytics/export/?export_format=csv|xlsx` — Dùng Strategy Pattern xuất báo cáo tổng hợp ra file `.xlsx` / `.csv`.
-32. `GET /api/v1/analytics/ml-risk/` — RandomForest (train trên Berka) trả xác suất khó khăn tài chính, mức rủi ro và lý do; **tín hiệu tham khảo** đặt cạnh Health Score.
+- `GET /api/v1/analytics/burn-rate/` (alias cũ `burn-rate-forecast/`, `cashflow-forecast/`) — Pandas + `HuberRegressor` dự báo tốc độ tiêu tiền và ngày cạn ví.
+- `GET /api/v1/analytics/anomalies/` & `POST /api/v1/analytics/anomalies/scan/` (alias cũ `detect-anomalies/`) — Robust Z-Score + IQR theo danh mục, xem và quét đánh dấu các giao dịch đột biến.
+- `GET /api/v1/analytics/financial-health/` — Chấm điểm sức khỏe tài chính (thang 100) từ 5 thành phần có trọng số, phân loại `SAFE` / `WARNING` / `HIGH_RISK_BROKE` và gợi ý `SavingStrategy`.
+- `GET /api/v1/analytics/spending-structure/` — Thống kê tỷ trọng chi tiêu `Essential` vs `Non-essential` bằng Pandas.
+- `GET /api/v1/analytics/export/?export_format=csv|xlsx` — Dùng Strategy Pattern xuất báo cáo tổng hợp ra file `.xlsx` / `.csv`.
+- `GET /api/v1/analytics/ml-risk/` — RandomForest (train trên Berka) trả xác suất khó khăn tài chính, mức rủi ro và lý do; **tín hiệu tham khảo** đặt cạnh Health Score.
 
 ---
 
@@ -181,7 +184,7 @@ docker compose up -d db
 ```
 
 ### Các Đường dẫn Truy cập khi Server chạy:
-- **Swagger UI (30+ RESTful APIs)**: http://127.0.0.1:8000/api/schema/swagger/
+- **Swagger UI (41 RESTful APIs)**: http://127.0.0.1:8000/api/schema/swagger/
 - **OpenAPI schema (JSON/YAML)**: http://127.0.0.1:8000/api/schema/
 - **Thử API có JWT trong Swagger**: gọi `POST /api/v1/auth/login/` bằng email và mật khẩu, sao chép trường `access`, nhấn **Authorize** ở góc trên Swagger, nhập access token rồi gọi `GET /api/v1/wallets/`. Swagger dùng HTTP Bearer; không thêm chữ `Bearer` vào ô token. Token hết hạn có thể làm mới qua `POST /api/v1/auth/token/refresh/`.
 - Quy ước request, response và mã lỗi: [docs/api_contract.md](docs/api_contract.md).
@@ -200,6 +203,6 @@ docker compose up -d db
 | Thành viên | Nhiệm vụ |
 | :--- | :--- |
 | **Trương Huy Hoàng (nhóm trưởng)** | Khởi tạo Django/DRF, PostgreSQL và Git workflow. Xây dựng Core, seed data và RBAC dùng chung. Phát triển Analytics Engine, Burn-rate Forecaster, Anomaly Detector, Financial Health Score và mô hình Random Forest. Tích hợp hệ thống và tổng hợp báo cáo. |
-| **Phạm Nguyễn Nhật Huy** | Vẽ Class Diagram và sơ đồ kiến trúc. Cấu hình OpenAPI/Swagger, chuẩn hóa API contract. Phát triển các module Auth/IAM (JWT), Budget và Budget Alert. Dùng Pytest kiểm thử Auth, Budget, RBAC và Analytics. Hoàn thiện Postman Collection và Environment cho 30 API. |
+| **Phạm Nguyễn Nhật Huy** | Vẽ Class Diagram và sơ đồ kiến trúc. Cấu hình OpenAPI/Swagger, chuẩn hóa API contract. Phát triển các module Auth/IAM (JWT), Budget và Budget Alert. Dùng Pytest kiểm thử Auth, Budget, RBAC và Analytics. Hoàn thiện Postman Collection và Environment cho 41 API. |
 | **Lê Huy Hoàng** | Thiết kế ERD, chuẩn hóa CSDL và xây dựng Django Models, migrations. Phát triển các module Wallet, Transaction và Recurring Bill. Đồng bộ số dư ví, ngân sách và xử lý thanh toán. Viết Pytest kiểm thử các module phụ trách. |
 
