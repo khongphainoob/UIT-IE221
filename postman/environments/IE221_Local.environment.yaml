@@ -70,6 +70,11 @@ values:
   enabled: true
   type: default
   description: Email sinh ngẫu nhiên khi test đăng ký
+- key: reg_user_id
+  value: ''
+  enabled: true
+  type: default
+  description: UUID tài khoản vừa đăng ký, dùng cho bước Admin khóa tài khoản
 - key: reg_student_code
   value: ''
   enabled: true

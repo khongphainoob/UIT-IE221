@@ -87,6 +87,12 @@
       "enabled": true
     },
     {
+      "key": "reg_user_id",
+      "value": "",
+      "type": "default",
+      "enabled": true
+    },
+    {
       "key": "reg_student_code",
       "value": "",
       "type": "default",

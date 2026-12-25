@@ -1,6 +1,6 @@
 # W4.07 · Postman cho IE221
 
-Import [Collection](IE221_Collection.json) và [Environment](IE221_Environment.json) vào Postman. Collection có 5 thư mục theo module và bao phủ 48 cặp phương thức/đường dẫn trong OpenAPI của phiên bản đã kiểm tra, gồm các thao tác bổ sung và alias. Mỗi request có kiểm tra mã HTTP.
+Import [Collection](IE221_Collection.json) và [Environment](IE221_Environment.json) vào Postman. Collection có 5 thư mục theo module và bao phủ đủ 49 cặp phương thức/đường dẫn trong OpenAPI của phiên bản đã kiểm tra, gồm các thao tác bổ sung và alias. Mỗi request có kiểm tra mã HTTP.
 
 ## Chạy demo trên dữ liệu seed
 
@@ -25,4 +25,4 @@ Nếu đăng ký thất bại, Runner xóa mã sinh viên cũ khỏi môi trư�
 
 Để sửa hoặc xóa ngân sách mẫu, chạy các bước 23 → 22 → 24 hoặc DELETE Budget trong cùng một lượt Runner. Bước 22 chỉ xác nhận khi danh sách có đúng một ngân sách khớp cả ID vừa tạo và danh mục. Nếu không khớp, Runner dừng trước khi sửa hoặc xóa. Gửi riêng bước sửa hoặc xóa sẽ bị bỏ qua khi chưa xác nhận ID trong lượt chạy.
 
-Trên SQLite seed riêng, toàn bộ 51 request đạt 56 kiểm tra. Chạy demo hai lượt liên tiếp đạt 20 request và 28 kiểm tra.
+Trên SQLite seed riêng, toàn bộ 52 request đạt 57 kiểm tra. Chạy demo hai lượt liên tiếp đạt 20 request và 28 kiểm tra.

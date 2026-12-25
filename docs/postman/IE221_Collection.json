@@ -1458,6 +1458,24 @@
               }
             }
           ]
+        },
+        {
+          "name": "GET ML Risk (RandomForest, Berka)",
+          "request": {
+            "method": "GET",
+            "url": "{{base_url}}/api/v1/analytics/ml-risk/"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

@@ -1,0 +1,20 @@
+$kind: http-request
+order: 12000
+method: PATCH
+url: '{{base_url}}/api/v1/admin/users/{{reg_user_id}}/toggle-status/'
+auth:
+  type: bearer
+  credentials:
+  - key: token
+    value: '{{admin_access_token}}'
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Admin khóa tài khoản vừa đăng ký ở bước 01 (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.id).to.eql(pm.environment.get('reg_user_id'));
+        pm.expect(body.data.is_active).to.eql(false);
+    });

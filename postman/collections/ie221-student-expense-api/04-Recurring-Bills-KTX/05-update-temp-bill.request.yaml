@@ -1,0 +1,25 @@
+$kind: http-request
+order: 5000
+method: PUT
+url: '{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "amount": "65000.00",
+      "due_day": 10
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Sửa số tiền và ngày đến hạn của hóa đơn (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.amount).to.eql('65000.00');
+        pm.expect(body.data.due_day).to.eql(10);
+    });

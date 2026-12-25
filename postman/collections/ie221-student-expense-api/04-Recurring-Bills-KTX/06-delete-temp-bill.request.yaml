@@ -1,5 +1,5 @@
 $kind: http-request
-order: 5000
+order: 6000
 method: DELETE
 url: '{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/'
 scripts:

@@ -1,0 +1,23 @@
+$kind: http-request
+order: 11000
+method: PATCH
+url: '{{base_url}}/api/v1/users/me/'
+headers:
+- key: Content-Type
+  value: application/json
+body:
+  type: json
+  content: |-
+    {
+      "dorm_area": "KTX Khu B - ĐHQG TP.HCM"
+    }
+scripts:
+- type: afterResponse
+  language: text/javascript
+  code: |-
+    pm.test('Cập nhật hồ sơ cá nhân thành công (200 OK)', function () {
+        pm.response.to.have.status(200);
+        const body = pm.response.json();
+        pm.expect(body.success).to.eql(true);
+        pm.expect(body.data.dorm_area).to.eql('KTX Khu B - ĐHQG TP.HCM');
+    });

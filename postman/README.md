@@ -11,14 +11,14 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
 
 ---
 
-## 1. Cấu trúc 10 Folder theo Chức năng (52 Requests + Assertions tự động)
+## 1. Cấu trúc 10 Folder theo Chức năng (56 Requests + Assertions tự động, phủ đủ 41 APIs)
 
 | # | Folder chức năng | Số request | Phạm vi kiểm thử tự động (`pm.test`) |
 | :-: | :--- | :-: | :--- |
-| 1 | `01-Auth-And-Users` | 10 | Đăng ký email UIT, Login JWT, Refresh token, Profile, Allowance, kiểm tra RBAC (`403` khi Student gọi API Admin, `200` với Admin) |
+| 1 | `01-Auth-And-Users` | 12 | Đăng ký email UIT, Login JWT, Refresh token, xem/sửa Profile, Allowance, Admin khóa tài khoản vừa đăng ký, kiểm tra RBAC (`403` khi Student gọi API Admin, `200` với Admin) |
 | 2 | `02-Wallets-And-Transfer` | 7 | CRUD Ví tiền, chuyển tiền nội bộ `@transaction.atomic`, kiểm tra chuyển vượt số dư trả `400 insufficient_balance`, xóa ví tạm |
-| 3 | `03-Categories-And-Transactions` | 7 | Danh mục thu/chi, ghi nhận chi tiêu thường (`is_anomaly=false`), lọc theo khoảng tiền, sửa giao dịch đồng bộ ví, xóa hoàn tiền |
-| 4 | `04-Recurring-Bills-KTX` | 5 | Xem/tạo hóa đơn định kỳ KTX, kích hoạt thanh toán tự động chuyển `PAID` + sinh giao dịch trừ ví, dọn dẹp dữ liệu tạm |
+| 3 | `03-Categories-And-Transactions` | 8 | Thêm/sửa/xóa danh mục thu/chi, ghi nhận chi tiêu thường (`is_anomaly=false`), lọc theo khoảng tiền, sửa giao dịch đồng bộ ví, xóa hoàn tiền |
+| 4 | `04-Recurring-Bills-KTX` | 6 | Xem/tạo/sửa/xóa hóa đơn định kỳ KTX, kích hoạt thanh toán tự động chuyển `PAID` + sinh giao dịch trừ ví, dọn dẹp dữ liệu tạm |
 | 5 | `05-Budgets-And-Alerts` | 7 | Thiết lập ngân sách tháng, điều chỉnh hạn mức, `clone-previous/` từ tháng trước (400 nếu tháng đích đã có ngân sách), xem danh sách cảnh báo, đánh dấu cảnh báo đã đọc |
 | 6 | `06-Analytics-Burn-Rate` | 2 | `GET /api/v1/analytics/burn-rate/` (`huber_daily_trend`, đối chiếu 4 phương pháp), test biên `lookback_days=0 -> 400` |
 | 7 | `07-Analytics-Anomalies-And-Scan` | 3 | `GET /api/v1/analytics/anomalies/` (`robust_z+iqr`, có `reason` tiếng Việt) + gọi `POST /scan/` **2 lần** chứng minh `newly_flagged=[]` (idempotent) |
@@ -37,7 +37,7 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-### B. Chạy toàn bộ 10 folder (52 requests)
+### B. Chạy toàn bộ 10 folder (56 requests)
 ```powershell
 postman collection run postman/collections/ie221-student-expense-api -e postman/environments/IE221_Local.environment.yaml
 ```

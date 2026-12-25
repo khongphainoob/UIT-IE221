@@ -117,6 +117,7 @@
                   "    pm.expect(body.success).to.eql(true);",
                   "    pm.expect(body.data.role).to.eql('STUDENT');",
                   "    pm.expect(body.data.email).to.eql(pm.environment.get('reg_email'));",
+                  "    pm.environment.set('reg_user_id', body.data.id);",
                   "});"
                 ]
               }
@@ -417,6 +418,74 @@
                   "    pm.expect(body.success).to.eql(true);",
                   "    pm.expect(body.data.system_statistics.total_students).to.be.at.least(6);",
                   "    pm.expect(body.data.users).to.be.an('array');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "11-update-profile",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/users/me/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"dorm_area\": \"KTX Khu B - ĐHQG TP.HCM\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Cập nhật hồ sơ cá nhân thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.dorm_area).to.eql('KTX Khu B - ĐHQG TP.HCM');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "12-admin-toggle-student-status",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": "{{base_url}}/api/v1/admin/users/{{reg_user_id}}/toggle-status/",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{admin_access_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Admin khóa tài khoản vừa đăng ký ở bước 01 (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.id).to.eql(pm.environment.get('reg_user_id'));",
+                  "    pm.expect(body.data.is_active).to.eql(false);",
                   "});"
                 ]
               }
@@ -896,7 +965,41 @@
           ]
         },
         {
-          "name": "07-delete-custom-category",
+          "name": "07-update-custom-category",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/categories/{{temp_category_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Đồ án & Linh kiện IoT (đã sửa)\",\n  \"is_essential\": false\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sửa danh mục cá nhân thành công (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.name).to.eql('Đồ án & Linh kiện IoT (đã sửa)');",
+                  "    pm.expect(body.data.is_essential).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "08-delete-custom-category",
           "request": {
             "method": "DELETE",
             "header": [],
@@ -1097,7 +1200,41 @@
           ]
         },
         {
-          "name": "05-delete-temp-bill",
+          "name": "05-update-temp-bill",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base_url}}/api/v1/recurring-bills/{{temp_bill_id}}/",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"65000.00\",\n  \"due_day\": 10\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Sửa số tiền và ngày đến hạn của hóa đơn (200 OK)', function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.success).to.eql(true);",
+                  "    pm.expect(body.data.amount).to.eql('65000.00');",
+                  "    pm.expect(body.data.due_day).to.eql(10);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "06-delete-temp-bill",
           "request": {
             "method": "DELETE",
             "header": [],

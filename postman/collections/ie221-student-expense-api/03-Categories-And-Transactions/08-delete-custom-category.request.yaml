@@ -1,5 +1,5 @@
 $kind: http-request
-order: 7000
+order: 8000
 method: DELETE
 url: '{{base_url}}/api/v1/categories/{{temp_category_id}}/'
 scripts:

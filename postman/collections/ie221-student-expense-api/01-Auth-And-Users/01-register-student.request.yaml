@@ -37,4 +37,5 @@ scripts:
         pm.expect(body.success).to.eql(true);
         pm.expect(body.data.role).to.eql('STUDENT');
         pm.expect(body.data.email).to.eql(pm.environment.get('reg_email'));
+        pm.environment.set('reg_user_id', body.data.id);
     });
