@@ -133,7 +133,7 @@ async function build() {
   const agenda = [
     ["01", "Giới thiệu", "Bài toán và hướng giải quyết"],
     ["02", "Cơ sở dữ liệu", "7 bảng, ràng buộc toàn vẹn"],
-    ["03", "Chức năng và kiểm thử", "22 chức năng, 4 bài toán phân tích, 205 ca kiểm thử"],
+    ["03", "Chức năng và kiểm thử", "22 chức năng, 4 bài toán phân tích, 212 ca kiểm thử"],
     ["04", "Thiết kế hệ thống", "Kiến trúc phân tầng, sơ đồ lớp, luồng ghi khoản chi"],
     ["05", "Kiến trúc triển khai", "Docker Compose, mô hình học máy huấn luyện riêng"],
     ["06", "Kết luận", "Kết quả đạt được và hạn chế"],
@@ -163,7 +163,7 @@ async function build() {
     { text: h, options: { bold: true, fontSize: 18, color: C.accent1, breakLine: true } },
     { text: b, options: { fontSize: 16, color: C.text1, breakLine: i < intro.length - 1, paraSpaceAfter: 14 } },
   ]), { x: M, y: 1.55, w: 6.3, h: 4.9, valign: "top", margin: 0, paraSpaceAfter: 4, isTextBox: true, objectName: "intro text" });
-  const stats = [["7", "bảng dữ liệu"], ["22", "chức năng"], ["41", "thao tác API"], ["205", "ca kiểm thử đều đạt"]];
+  const stats = [["7", "bảng dữ liệu"], ["22", "chức năng"], ["41", "thao tác API"], ["212", "ca kiểm thử đều đạt"]];
   const sx = 7.25, sw = 2.6, sg = RIGHT - sx - 2 * sw, sh = 2.3;
   stats.forEach(([n, l], i) => {
     const x = sx + (i % 2) * (sw + sg), y = 1.55 + Math.floor(i / 2) * (sh + 0.3);
@@ -173,7 +173,7 @@ async function build() {
       { text: l, options: { fontSize: 15, color: C.text1 } },
     ], { x: x + 0.25, y: y + 0.2, w: sw - 0.5, h: sh - 0.4, valign: "middle", margin: 0, isTextBox: true, objectName: "stat text " + l });
   });
-  s.addNotes("Bài toán: sinh viên khó tự theo dõi chi tiêu và thường chỉ nhận ra khi đã hết tiền. Nhóm xây dựng backend API để ghi nhận thu chi, quản lý ngân sách, dự báo ngày cạn ví và phát hiện chi tiêu bất thường. Toàn bộ do nhóm tự thiết kế. Kết quả: 7 bảng, 22 chức năng, 41 thao tác API và 205 ca kiểm thử đều đạt.");
+  s.addNotes("Bài toán: sinh viên khó tự theo dõi chi tiêu và thường chỉ nhận ra khi đã hết tiền. Nhóm xây dựng backend API để ghi nhận thu chi, quản lý ngân sách, dự báo ngày cạn ví và phát hiện chi tiêu bất thường. Toàn bộ do nhóm tự thiết kế. Kết quả: 7 bảng, 22 chức năng, 41 thao tác API và 212 ca kiểm thử đều đạt.");
 
   // 4. Database ----------------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Nội dung" });
@@ -244,13 +244,13 @@ async function build() {
   const tw = 6.3;
   card(s, M, 1.4, tw, 5.4, "tests card", C.background1);
   s.addText([
-    { text: "205 / 205", options: { fontFace: "Cambria", fontSize: 48, bold: true, color: C.accent1, breakLine: true } },
+    { text: "212 / 212", options: { fontFace: "Cambria", fontSize: 48, bold: true, color: C.accent1, breakLine: true } },
     { text: "ca kiểm thử pytest đều đạt · OpenAPI hợp lệ, 0 cảnh báo", options: { fontSize: 15, color: C.text1 } },
   ], { x: M + 0.3, y: 1.55, w: tw - 0.6, h: 1.3, margin: 0, valign: "top", isTextBox: true, objectName: "tests headline" });
   s.addChart(pres.charts.BAR, [{
     name: "Số ca kiểm thử",
-    labels: ["Hợp đồng OpenAPI", "Ràng buộc, lớp lõi, seed", "Xác thực, phân quyền", "Ví, giao dịch, ngân sách", "API, service phân tích", "Engine Python thuần"],
-    values: [2, 23, 23, 36, 36, 85],
+    labels: ["Hợp đồng OpenAPI", "Ràng buộc, lớp lõi, seed", "Xác thực, phân quyền", "API, service phân tích", "Ví, giao dịch, ngân sách", "Engine Python thuần"],
+    values: [2, 23, 23, 36, 43, 85],
   }], {
     x: M + 0.15, y: 2.95, w: tw - 0.3, h: 3.7, barDir: "bar", chartColors: [HEX.accent1],
     showValue: true, dataLabelPosition: "outEnd", dataLabelColor: HEX.dk1, dataLabelFontSize: 12, dataLabelFontFace: "+mn-lt",
@@ -274,7 +274,7 @@ async function build() {
       { text: d, options: { fontSize: 14, color: C.text1 } },
     ], { x: ex + 2.2, y: y + 0.15, w: ew - 2.4, h: eh - 0.3, valign: "middle", margin: 0, isTextBox: true, objectName: "eval text " + i });
   });
-  s.addNotes("Về tính đúng đắn: 205 ca kiểm thử tự động đều đạt, nhiều nhất ở tầng engine. Tài liệu OpenAPI kiểm tra hợp lệ, không cảnh báo. Đánh giá định lượng: bộ phát hiện bất thường bắt đủ 18 khoản gài nhãn, F1 0,95. Huber có sai số thấp nhất ở 4 trên 6 sinh viên, tuy chênh lệch với EWM rất nhỏ. RandomForest đạt ROC-AUC 0,807, cao hơn hai phương pháp đối chứng. Lưu ý dữ liệu đánh giá phần lớn do nhóm mô phỏng.");
+  s.addNotes("Về tính đúng đắn: 212 ca kiểm thử tự động đều đạt, nhiều nhất ở tầng engine. Tài liệu OpenAPI kiểm tra hợp lệ, không cảnh báo. Đánh giá định lượng: bộ phát hiện bất thường bắt đủ 18 khoản gài nhãn, F1 0,95. Huber có sai số thấp nhất ở 4 trên 6 sinh viên, tuy chênh lệch với EWM rất nhỏ. RandomForest đạt ROC-AUC 0,807, cao hơn hai phương pháp đối chứng. Lưu ý dữ liệu đánh giá phần lớn do nhóm mô phỏng.");
 
   // Design section -------------------------------------------------------------
   pres.addSection({ title: "Thiết kế" });
@@ -299,14 +299,14 @@ async function build() {
       { text: b, options: { fontSize: 14, color: C.text1 } },
     ], { x: lx + 0.95, y: y + 0.06, w: lw - 1.1, h: 1.03, valign: "middle", margin: 0, isTextBox: true, objectName: "layer text " + h });
   });
-  s.addText("Ngoại lệ: hai API quản trị và trang dashboard chỉ đọc dữ liệu nên truy vấn model trực tiếp trong View.", {
+  s.addText("Ngoại lệ: API hồ sơ, quản trị, danh mục và thông tin hóa đơn xử lý ngay trong View. Mọi thao tác đổi số dư ví đều qua Service.", {
     x: M, y: 1.4 + af.h + 0.25, w: 7.4, h: 0.6, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
-  s.addNotes("Nhóm giữ mô hình MVT của Django nhưng tách thêm tầng. View chỉ kiểm tra quyền và dữ liệu vào. Service chứa nghiệp vụ và quyết định phạm vi giao dịch. Repository gom truy vấn ORM. Engine là Python thuần, không import Django, nên kiểm thử độc lập được. Nhóm cũng nói rõ ngoại lệ: hai API quản trị và dashboard chỉ đọc nên truy vấn trực tiếp.");
+  s.addNotes("Nhóm giữ mô hình MVT của Django nhưng tách thêm tầng. View chỉ kiểm tra quyền và dữ liệu vào. Service chứa nghiệp vụ và quyết định phạm vi giao dịch. Repository gom truy vấn ORM. Engine là Python thuần, không import Django, nên kiểm thử độc lập được. Nhóm cũng nói rõ ngoại lệ: các API hồ sơ, quản trị, danh mục và thông tin hóa đơn xử lý ngay trong View vì chỉ đọc hoặc sửa một bảng; còn mọi thao tác đổi số dư ví đều đi qua Service.");
 
   // 7. Class diagram ----------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
   title(s, "4.2 Sơ đồ lớp và mẫu thiết kế");
-  const cf = framedImage(s, "hinh4_so_do_lop.png", M, 1.4, 6.2, 5.45, "class diagram", "Sơ đồ lớp tầng phân tích");
+  const cf = framedImage(s, "hinh5_so_do_lop_phan_tich.png", M, 1.4, 7.4, 5.45, "class diagram", "Sơ đồ lớp tầng phân tích");
   const patterns = [
     ["FaProjectDiagram", "Template Method", "analyze() là @final: validate → preprocess → has_enough_data → compute. Bốn lớp con chỉ cài các bước."],
     ["FaRandom", "Strategy", "Chọn chiến lược tiết kiệm theo mức rủi ro; xuất báo cáo CSV hoặc Excel qua BaseReportExporter."],
@@ -327,7 +327,7 @@ async function build() {
   // 8. Most satisfying feature --------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
   title(s, "4.3 Hài lòng nhất: ghi nhận một khoản chi");
-  const sw5 = framedImage(s, "hinh5_tuan_tu_giao_dich.png", M, 1.4, 6.4, 5.45, "sequence", "Sơ đồ tuần tự ghi nhận khoản chi").w;
+  const sw5 = framedImage(s, "hinh6_tuan_tu_giao_dich.png", M, 1.4, 6.4, 5.45, "sequence", "Sơ đồ tuần tự ghi nhận khoản chi").w;
   const qx = M + sw5 + 0.4, qw = RIGHT - qx;
   s.addText([
     { text: "POST /api/v1/transactions/", options: { bold: true, fontSize: 18, color: C.accent1, breakLine: true } },
@@ -355,16 +355,16 @@ async function build() {
   // 5. Deployment ---------------------------------------------------------------
   s = pres.addSlide({ masterName: "CONTENT", sectionTitle: "Thiết kế" });
   title(s, "5. Kiến trúc triển khai");
-  const df = framedImage(s, "hinh6_trien_khai.png", M, 1.4, 7.4, 5.45, "deployment", "Kiến trúc triển khai bằng Docker Compose");
-  const dx = M + 7.4 + 0.35, dw2 = RIGHT - dx;
-  await iconRow(s, dx, 1.45, dw2, "FaDatabase", "Container db",
+  const df = framedImage(s, "hinh7_trien_khai.png", M, 1.4, W - 2 * M, 3.7, "deployment", "Kiến trúc triển khai bằng Docker Compose");
+  const dy = 1.4 + df.h + 0.3, dw2 = (W - 2 * M - 0.7) / 3, dx = (i) => M + i * (dw2 + 0.35);
+  await iconRow(s, dx(0), dy, dw2, "FaDatabase", "Container db",
     "PostgreSQL 16, dữ liệu nằm trong volume; cổng 5432 mở ra máy ở 5433.", "deploy row 1");
-  await iconRow(s, dx, 3.0, dw2, "FaServer", "Container web",
+  await iconRow(s, dx(1), dy, dw2, "FaServer", "Container web",
     "Chờ pg_isready rồi chạy migrate, seed_data, runserver ở cổng 8000.", "deploy row 2");
-  await iconRow(s, dx, 4.55, dw2, "FaBrain", "Mô hình huấn luyện riêng",
+  await iconRow(s, dx(2), dy, dw2, "FaBrain", "Mô hình huấn luyện riêng",
     "risk_rf_berka.joblib kèm manifest sha256; web chỉ đọc tệp này.", "deploy row 3");
   s.addText("Không bật Docker thì cấu hình tự chuyển sang SQLite.", {
-    x: M, y: 1.4 + df.h + 0.25, w: 7.4, h: 0.5, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
+    x: M, y: dy + 1.35, w: W - 2 * M, h: 0.35, fontSize: 14, italic: true, color: C.accent4, margin: 0, valign: "top", isTextBox: true });
   s.addNotes("Hệ thống đóng gói bằng Docker Compose với hai container. Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng được mở ra 5433 để không trùng PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động khi db sẵn sàng, rồi chạy migrate, nạp dữ liệu mẫu và chạy server. Mô hình RandomForest được huấn luyện ngoại tuyến bằng script riêng, kèm manifest ghi mã băm; lúc chạy web chỉ đọc tệp mô hình.");
 
   // 6. Conclusion section --------------------------------------------------------

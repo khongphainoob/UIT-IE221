@@ -5,9 +5,9 @@
   <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
 <marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
   <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
-</defs><rect width="100%" height="100%" fill="#fff"/><rect x="300" y="6" width="240" height="52" rx="4" fill="#F5F5F5" stroke="#666666" stroke-width="1.4"/>
-<text x="420.0" y="27.7958" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Máy khách</text>
-<text x="420.0" y="46.3286" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Swagger UI · Postman · trình duyệt</text>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="90" y="6" width="240" height="52" rx="4" fill="#F5F5F5" stroke="#666666" stroke-width="1.4"/>
+<text x="210.0" y="27.7958" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Máy khách</text>
+<text x="210.0" y="46.3286" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Swagger UI · Postman · trình duyệt</text>
 <rect x="20" y="86" width="380" height="128" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3" stroke-dasharray="6 4"/>
 <rect x="26.0" y="91.5" width="151.6" height="17.6" fill="#fff"/>
 <text x="30" y="105" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">V – views/, urls.py</text>
@@ -25,9 +25,9 @@
 <rect x="450" y="162" width="350" height="42" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
 <text x="625.0" y="178.644" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">Template</text>
 <text x="625.0" y="196.9986" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">dashboard.html</text>
-<path d="M 420 58 L 420 72 L 210 72 L 210 114" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="278.2" y="55.5" width="83.6" height="17.6" fill="#fff"/>
-<text x="320" y="69" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP + JWT</text>
+<rect x="218.0" y="63.5" width="83.6" height="17.6" fill="#fff"/>
+<text x="222" y="77" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">HTTP + JWT</text>
+<path d="M 210 58 L 210 114" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M 380 133 L 450 133" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
 <path d="M 380 183 L 450 183" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
 <rect x="20" y="240" width="580" height="226" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3" stroke-dasharray="6 4"/>
@@ -53,13 +53,12 @@
 <text x="725.0" y="410.7958" font-family="'Segoe UI', Arial, sans-serif" font-size="15.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">PostgreSQL 16</text>
 <text x="725.0" y="429.3286" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">SQLite khi chạy dev</text>
 <path d="M 165 198 L 165 286" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="295.1" y="294.0" width="29.8" height="16.9" fill="#fff"/>
+<text x="310" y="307" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">gọi</text>
 <path d="M 290 316 L 330 316" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="295.1" y="296.0" width="29.8" height="16.9" fill="#fff"/>
-<text x="310" y="309" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">gọi</text>
 <path d="M 165 346 L 165 380" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="295.1" y="393.0" width="29.8" height="16.9" fill="#fff"/>
+<text x="310" y="406" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">ORM</text>
 <path d="M 290 415 L 330 415" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="295.1" y="395.0" width="29.8" height="16.9" fill="#fff"/>
-<text x="310" y="408" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">ORM</text>
-<path d="M 580 415 L 630 415" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
-<rect x="590.1" y="395.0" width="29.8" height="16.9" fill="#fff"/>
-<text x="605" y="408" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">SQL</text></svg>
+<text x="614" y="406" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">SQL</text>
+<path d="M 580 415 L 630 415" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/></svg>

@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="576" viewBox="0 0 840 576"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="9.0" y="8" width="90" height="48" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="54.0" y="36.25039999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">Client</text>
+<path d="M 54 56 L 54 570" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="134.0" y="8" width="180" height="48" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="224.0" y="27.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">WalletTransferAPIView</text>
+<text x="224.0" y="45.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ Serializer</text>
+<path d="M 224 56 L 224 570" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="375.0" y="8" width="130" height="48" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="440.0" y="36.25039999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">WalletService</text>
+<path d="M 440 56 L 440 570" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="546.0" y="8" width="140" height="48" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="616.0" y="27.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">WalletRepository</text>
+<text x="616.0" y="45.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">+ CSDL</text>
+<path d="M 616 56 L 616 570" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="710.0" y="8" width="116" height="48" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="768.0" y="27.670399999999997" font-family="'Segoe UI', Arial, sans-serif" font-size="14" font-weight="700" text-anchor="middle" fill="#1A1A1A">Transaction</text>
+<text x="768.0" y="45.18679999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">Repository</text>
+<path d="M 768 56 L 768 570" fill="none" stroke="#7F7F7F" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="4" y="140" width="832" height="354" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3"/>
+<rect x="10.0" y="145.5" width="227.2" height="17.6" fill="#fff"/>
+<text x="14" y="159" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">critical: @transaction.atomic</text>
+<rect x="13" y="272" width="814" height="208" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3"/>
+<rect x="19.0" y="277.5" width="227.2" height="17.6" fill="#fff"/>
+<text x="23" y="291" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">alt  [ví nguồn không đủ tiền]</text>
+<path d="M 13 362 L 827 362" fill="none" stroke="#1A1A1A" stroke-width="1.1" stroke-dasharray="6 4"/>
+<rect x="19.0" y="366.5" width="76.0" height="17.6" fill="#fff"/>
+<text x="23" y="380" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">[đủ tiền]</text>
+<rect x="48.1" y="74.5" width="181.9" height="17.6" fill="#fff"/>
+<text x="139.0" y="88" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">POST /wallets/transfer/</text>
+<rect x="229.7" y="104.5" width="204.6" height="17.6" fill="#fff"/>
+<text x="332.0" y="118" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">transfer_between_wallets()</text>
+<rect x="470.0" y="180.5" width="242.4" height="17.6" fill="#fff"/>
+<text x="474" y="194" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">ví nguồn ≠ ví đích, số tiền &gt; 0</text>
+<rect x="474.9" y="206.5" width="106.3" height="17.6" fill="#fff"/>
+<text x="528.0" y="220" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví nguồn</text>
+<rect x="478.6" y="236.5" width="98.7" height="17.6" fill="#fff"/>
+<text x="528.0" y="250" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví đích</text>
+<rect x="256.2" y="296.5" width="151.6" height="17.6" fill="#fff"/>
+<text x="332.0" y="310" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">InsufficientBalance</text>
+<rect x="104.8" y="326.5" width="68.5" height="17.6" fill="#fff"/>
+<text x="139.0" y="340" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP 400</text>
+<rect x="478.6" y="384.5" width="98.7" height="17.6" fill="#fff"/>
+<text x="528.0" y="398" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trừ ví nguồn</text>
+<rect x="478.6" y="414.5" width="98.7" height="17.6" fill="#fff"/>
+<text x="528.0" y="428" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">cộng ví đích</text>
+<rect x="497.9" y="444.5" width="212.1" height="17.6" fill="#fff"/>
+<text x="604.0" y="458" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">tạo giao dịch loại TRANSFER</text>
+<rect x="256.2" y="502.5" width="151.6" height="17.6" fill="#fff"/>
+<text x="332.0" y="516" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">giao dịch và hai ví</text>
+<rect x="78.3" y="532.5" width="121.4" height="17.6" fill="#fff"/>
+<text x="139.0" y="546" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">HTTP 200 + JSON</text>
+<path d="M 54 96 L 224 96" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 224 126 L 440 126" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 182 L 466 182 L 466 198 L 440 198" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 228 L 616 228" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 258 L 616 258" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 318 L 224 318" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 224 348 L 54 348" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 440 406 L 616 406" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 436 L 616 436" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 466 L 768 466" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 440 524 L 224 524" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 224 554 L 54 554" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/></svg>

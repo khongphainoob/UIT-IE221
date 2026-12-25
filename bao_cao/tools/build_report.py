@@ -15,6 +15,8 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt, RGBColor
 from PIL import Image
 
+import design_appendix
+
 ROOT = pathlib.Path(r"d:/UIT/FOUNDATIONAL SUBJECTS/IE221-Kỹ Thuât lập trình python/ĐỒ ÁN")
 TEMPLATE = ROOT / "template" / "Template_IE221_New.docx"
 DIAG = ROOT / "bao_cao" / "diagrams"
@@ -158,7 +160,8 @@ def _cell_text(cell, text, bold=False, size=11, align=None, font=None):
         _runs(p, line, bold_all=bold, size=size, font=font)
 
 
-def TABLE(header, rows, widths, caption=None):
+def TABLE(header, rows, widths, caption=None, split=False):
+    """split=True lets a long table run over pages: header repeats, rows starting with "*" are group rows."""
     if caption:
         c = CAP(caption)
         docx.text.paragraph.Paragraph(c, doc._body).paragraph_format.keep_with_next = True
@@ -170,15 +173,27 @@ def TABLE(header, rows, widths, caption=None):
         _cell_text(cell, h, bold=True, align=WD_ALIGN_PARAGRAPH.CENTER)
         _shade(cell, "E8EEF6")
     for i, row in enumerate(rows, start=1):
+        if row[0].startswith("*") and not row[0].startswith("**"):
+            c = t.rows[i].cells[0].merge(t.rows[i].cells[-1])
+            _cell_text(c, row[0][1:], bold=True)
+            _shade(c, "F3F3F3")
+            continue
         for j, val in enumerate(row):
-            _cell_text(t.rows[i].cells[j], val)
+            if val.startswith("~"):
+                _cell_text(t.rows[i].cells[j], val[1:], size=10)
+            else:
+                _cell_text(t.rows[i].cells[j], val)
     for r_i, row in enumerate(t.rows):
-        for j, w in enumerate(widths):
-            row.cells[j].width = Cm(w)
+        if len(row._tr.tc_lst) == len(widths):
+            for j, w in enumerate(widths):
+                row.cells[j].width = Cm(w)
         # keep the whole table on one page: rows never split, every row stays with the next
         trPr = row._tr.get_or_add_trPr()
         trPr.append(OxmlElement("w:cantSplit"))
-        if r_i < len(t.rows) - 1:
+        if split and r_i == 0:
+            trPr.append(OxmlElement("w:tblHeader"))
+        group = len(row._tr.tc_lst) == 1 and len(widths) > 1
+        if (r_i < len(t.rows) - 1) and (not split or r_i == 0 or group):
             for cell in row.cells:
                 for par in cell.paragraphs:
                     par.paragraph_format.keep_with_next = True
@@ -264,7 +279,7 @@ P("Đề tài xây dựng một hệ thống backend RESTful API giúp sinh viê
   "Django và Django REST Framework, tổ chức mã theo mô hình MVT có thêm hai tầng Service và Repository, lưu dữ liệu "
   "trên PostgreSQL và dùng Pandas, scikit-learn cho phần phân tích. Kết quả là một hệ thống gồm 7 bảng dữ liệu, "
   "22 chức năng cho hai loại người dùng (quản trị viên và sinh viên), 41 thao tác API có tài liệu trên Swagger UI "
-  "và 205 ca kiểm thử tự động đều đạt.")
+  "và 212 ca kiểm thử tự động đều đạt.")
 P("Trong đề tài này, chúng tôi tự phân tích yêu cầu, tự thiết kế cơ sở dữ liệu, sơ đồ lớp và tự viết mã nguồn, "
   "không dùng đề tài mẫu nào làm nền. Các thư viện mã nguồn mở (Django, Django REST Framework, SimpleJWT, "
   "drf-spectacular, Pandas, scikit-learn) được dùng theo tài liệu chính thức [1]–[4]. Bộ dữ liệu mẫu 1.025 giao "
@@ -290,7 +305,8 @@ P("Bảng user_account là trung tâm: mỗi sinh viên có nhiều ví, nhiều
   "hóa đơn định kỳ và cảnh báo. Mỗi giao dịch gắn với đúng một ví và tối đa một danh mục. Danh mục có cờ "
   "is_essential để tách chi thiết yếu (ăn uống, học phí, tiền phòng) khỏi chi không thiết yếu; danh mục có user_id "
   "rỗng là danh mục dùng chung, còn danh mục có user_id là danh mục riêng của sinh viên. Một cảnh báo trỏ tới hạn "
-  "mức nếu do vượt ngân sách, hoặc tới giao dịch nếu do khoản chi bất thường.")
+  "mức nếu do vượt ngân sách, hoặc tới giao dịch nếu do khoản chi bất thường. Kiểu dữ liệu và ràng buộc của từng cột nằm ở "
+  "Bảng 5, phụ lục thiết kế.")
 P("Để kiểm tra mức chuẩn hóa, nhóm xác định khóa và các phụ thuộc hàm chính của từng bảng [Bảng 1].")
 TABLE(["Bảng", "Khóa và phụ thuộc hàm chính", "Chuẩn đạt"], [
     ["finance_user_account", "id; email và student_code là khóa ứng viên (UNIQUE)", "3NF"],
@@ -331,7 +347,8 @@ P("Phân hệ xác thực và quản trị (FR-01 – FR-04) cho sinh viên đă
   "ví, ghi, sửa, xóa giao dịch kèm cập nhật số dư, và thanh toán hóa đơn định kỳ mỗi kỳ một lần. Phân hệ ngân sách và "
   "cảnh báo (FR-14 – FR-17) đặt hạn mức tháng và báo khi chi tiêu vượt ngưỡng (mặc định 80%) hoặc vượt 100%. Phân hệ "
   "cuối (FR-18 – FR-22) dùng dữ liệu của bốn phân hệ trên để dự báo ngày cạn ví, phát hiện chi bất thường, tính điểm "
-  "sức khỏe tài chính, phân tích cơ cấu chi tiêu và xuất báo cáo CSV, Excel.")
+  "sức khỏe tài chính, phân tích cơ cấu chi tiêu và xuất báo cáo CSV, Excel. Cách xử lý và API của từng chức năng được liệt "
+  "kê ở Bảng 4, phụ lục thiết kế.")
 P("Trong 22 chức năng, nhóm hài lòng nhất với FR-09 (ô màu cam trong Hình 2), ghi nhận một khoản chi. Chỉ với một "
   "yêu cầu POST, hệ thống phải khóa ví, kiểm tra số dư, so khoản chi với lịch sử để phát hiện bất thường, cập nhật "
   "ngân sách và sinh cảnh báo, và tất cả các bước này phải cùng thành công hoặc cùng bị hủy. Thiết kế của chức năng "
@@ -351,18 +368,19 @@ P("Một khoản chi bị xem là bất thường khi đồng thời có Modifie
   "thường (10%) và dòng tiền (10%). Từ 75 điểm là SAFE, 50–74 là WARNING, dưới 50 là HIGH_RISK_BROKE; API trả điểm "
   "từng thành phần nên có thể tính lại bằng tay. Riêng tín hiệu rủi ro bằng học máy, nhóm huấn luyện "
   "RandomForestClassifier [10] trên dữ liệu Berka (682 khoản vay, 76 vỡ nợ) với 9 đặc trưng tỷ lệ tính từ 60 ngày "
-  "giao dịch; cùng một hàm tính đặc trưng được dùng khi huấn luyện và khi phục vụ API.")
+  "giao dịch; cùng một hàm tính đặc trưng được dùng khi huấn luyện và khi phục vụ API. Lưu đồ thuật toán và ví dụ tính tay nằm "
+  "ở phụ lục thiết kế [Hình 23, Hình 24, Bảng 6].")
 
 H2("Kiểm thử tự động")
-P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 205 ca, chạy trên cơ sở dữ liệu tạm và đạt 205/205 [Hình 10]; "
+P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 212 ca, chạy trên cơ sở dữ liệu tạm và đạt 212/212 [Hình 11]; "
   "các ca được chia theo tầng của hệ thống [Bảng 2]. Ngoài ra, lệnh manage.py spectacular --validate --fail-on-warn "
   "cho 0 lỗi, 0 cảnh báo, tức là tài liệu API sinh từ mã nguồn hợp lệ theo chuẩn OpenAPI 3.")
 TABLE(["Nhóm kiểm thử", "Số ca", "Nội dung kiểm tra chính"], [
     ["Xác thực và phân quyền", "23", "Từ chối email ngoài miền UIT, mật khẩu yếu, tự chọn quyền admin; token hết hạn trả "
      "401; tài khoản bị khóa không dùng được token cũ; sinh viên không truy cập được API quản trị."],
-    ["Ví, giao dịch, ngân sách, cảnh báo", "36", "Chuyển tiền thiếu số dư thì hoàn tác cả hai ví; sửa, xóa giao dịch cập "
+    ["Ví, giao dịch, ngân sách, cảnh báo", "43", "Chuyển tiền thiếu số dư thì hoàn tác cả hai ví; sửa, xóa giao dịch cập "
      "nhật lại số dư và hạn mức; cảnh báo chỉ sinh khi vừa vượt ngưỡng; hóa đơn chỉ thanh toán một lần mỗi kỳ và "
-     "không gắn được ví của sinh viên khác."],
+     "không dùng được ví, danh mục của sinh viên khác."],
     ["Ràng buộc dữ liệu, lớp lõi, dữ liệu mẫu", "23", "CHECK và UNIQUE chặn dữ liệu sai ở mức cơ sở dữ liệu; xóa mềm; "
      "seed_data chạy lại không sinh bản ghi trùng và số đã chi khớp với tính lại theo giờ Việt Nam."],
     ["API và service phân tích", "36", "Định dạng phản hồi, phân quyền theo chủ sở hữu, quét bất thường lặp lại cho cùng "
@@ -405,13 +423,24 @@ P("Một yêu cầu HTTP đi qua urls.py đến View. Với các API nghiệp v�
   "phân tích viết bằng Python thuần, nhận dữ liệu dạng danh sách bản ghi và không import Django, nên kiểm thử được "
   "mà không cần cơ sở dữ liệu. Ba khung nét đứt cho thấy cách ánh xạ về MVT: phần M gồm models, repositories, "
   "services và engines; phần V gồm views và urls; phần T gồm serializers (định dạng JSON trả về) và template "
-  "dashboard.html. Quy tắc này chưa được áp dụng tuyệt đối: hai API quản trị và trang dashboard vẫn truy vấn model "
-  "trực tiếp trong View vì chỉ đọc dữ liệu, không có thao tác tiền cần bảo vệ bằng giao dịch.")
+  "dashboard.html. So với MVC, View của Django đóng vai Controller, phần T đóng vai View. "
+  "Quy tắc này chưa được áp dụng tuyệt đối: các API hồ sơ, quản trị, danh mục và thông tin hóa đơn "
+  "định kỳ xử lý ngay trong View qua serializer hoặc ORM, vì chỉ đọc hoặc sửa một bảng; trang dashboard cũng tự tìm "
+  "tài khoản cần hiển thị. Riêng mọi thao tác làm thay đổi số dư ví đều đi qua Service.")
 
 H2("Sơ đồ lớp và mẫu thiết kế")
-P("Phần phân tích là nơi nhóm áp dụng lập trình hướng đối tượng rõ nhất. Các lớp chính trong thư mục engines và "
-  "quan hệ giữa chúng được trình bày trong sơ đồ lớp sau [Hình 4].")
-FIG(DIAG / "hinh4_so_do_lop.png", "Hình 4. Sơ đồ lớp tầng phân tích và các mẫu thiết kế", max_h=13.5)
+P("Để dễ đọc, sơ đồ lớp được tách thành hai hình. Hình đầu tiên trình bày các lớp của cả năm phân hệ theo chuỗi "
+  "View, Service, Repository, Model, mỗi lớp chỉ ghi những thuộc tính và phương thức chính [Hình 4].")
+FIG(DIAG / "hinh4_so_do_lop_phan_he.png", "Hình 4. Sơ đồ lớp của các phân hệ", max_h=13.3)
+P("Bảy model kế thừa BaseModel nên có chung khóa UUID và cách xóa mềm; các cột riêng đã có ở Hình 1. Ba repository kế "
+  "thừa lớp tổng quát BaseRepository, mỗi lớp gắn với một model chính; riêng BudgetRepository phụ trách thêm danh mục, "
+  "hóa đơn định kỳ và cảnh báo. Mỗi service nhận repository qua hàm khởi tạo nên có thể thay bằng đối tượng giả khi "
+  "kiểm thử. TransactionService gọi BudgetService để cập nhật hạn mức, rồi BudgetService gọi BudgetAlertService để xét "
+  "ngưỡng cảnh báo. Phân hệ xác thực không có service riêng: View làm việc với UserAccount qua serializer, còn quyền "
+  "truy cập do IsAdmin và IsStudentOwner kiểm tra. Sơ đồ đầy đủ của từng phân hệ nằm ở phụ lục thiết kế [Hình 13 – Hình 17].")
+P("Phần phân tích áp dụng lập trình hướng đối tượng rõ nhất nên được vẽ riêng [Hình 5]. Hình chỉ giữ các thành phần "
+  "cần để thấy mẫu thiết kế; ModelRegistry, lớp cha của MLModelRegistry, được lược bớt.")
+FIG(DIAG / "hinh5_so_do_lop_phan_tich.png", "Hình 5. Sơ đồ lớp tầng phân tích và các mẫu thiết kế", max_h=9.3)
 P("Template Method [9] nằm ở lớp trừu tượng BaseFinancialAnalyzer (màu xanh ngọc, tên in nghiêng). Phương thức "
   "analyze() được đánh dấu @final và cố định trình tự: kiểm tra đầu vào, preprocess, has_enough_data, rồi compute "
   "hoặc insufficient_result. Bốn lớp con chỉ cài đặt bốn bước trừu tượng, nên khi thiếu dữ liệu cả bốn đều trả "
@@ -426,31 +455,32 @@ P("Strategy xuất hiện ở hai lớp cơ sở màu cam. FinancialHealthScorer
 
 H2("Luồng ghi nhận một khoản chi")
 P("Trình tự xử lý khi sinh viên gửi yêu cầu POST /api/v1/transactions/ để ghi một khoản chi, chức năng nhóm đánh "
-  "giá cao nhất ở mục 3.1, được mô tả trong sơ đồ tuần tự sau [Hình 5].")
-FIG(DIAG / "hinh5_tuan_tu_giao_dich.png", "Hình 5. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=12.5)
+  "giá cao nhất ở mục 3.1, được mô tả trong sơ đồ tuần tự sau [Hình 6].")
+FIG(DIAG / "hinh6_tuan_tu_giao_dich.png", "Hình 6. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=10.2)
 P("Khung critical bao toàn bộ phần việc nằm trong một giao dịch cơ sở dữ liệu (@transaction.atomic). Bước đầu tiên "
   "khóa dòng ví bằng SELECT … FOR UPDATE: nếu hai yêu cầu chi tiền cùng lúc trên một ví, yêu cầu sau phải chờ yêu "
   "cầu trước kết thúc mới đọc được số dư, nên không xảy ra trường hợp cả hai cùng thấy đủ tiền rồi cùng trừ. Khung "
-  "alt tách hai nhánh: nếu số dư không đủ, service ném InsufficientBalanceException, giao dịch bị hủy và API trả mã "
-  "400; nếu đủ, các bước còn lại chạy tiếp. Số tiền dùng kiểu Decimal ở mọi bước để tránh sai số dấu phẩy động.")
+  "alt tách hai nhánh: nếu số dư không đủ, giao dịch bị hủy và API trả mã 400 (ngoại lệ "
+  "InsufficientBalanceException); nếu đủ, các bước còn lại chạy tiếp và chỉ được ghi nhận khi ra khỏi khung critical. Số tiền dùng kiểu Decimal ở mọi bước để tránh sai số dấu phẩy động.")
 P("Khoản chi mới được SpendingAnomalyDetector so với lịch sử trước khi lưu, nên chính khoản đó không làm lệch trung "
   "vị dùng để so sánh. Sau khi lưu, BudgetService tính lại số đã chi của hạn mức tháng và chỉ tạo cảnh báo khi mức "
   "sử dụng vừa vượt qua ngưỡng (ví dụ từ 79% lên 81%). Vì vậy một sinh viên đã ở mức 85% sẽ không nhận thêm cảnh báo "
-  "trùng sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo.")
+  "trùng sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo. Các luồng đăng "
+  "nhập, chuyển tiền, trả hóa đơn và xét cảnh báo được vẽ ở phụ lục thiết kế [Hình 18 – Hình 21].")
 
 H1("KIẾN TRÚC TRIỂN KHAI")
-P("Hệ thống được đóng gói bằng Docker Compose với hai container [Hình 6].")
-FIG(DIAG / "hinh6_trien_khai.png", "Hình 6. Kiến trúc triển khai bằng Docker Compose", max_h=9.4)
+P("Hệ thống được đóng gói bằng Docker Compose với hai container [Hình 7].")
+FIG(DIAG / "hinh7_trien_khai.png", "Hình 7. Kiến trúc triển khai bằng Docker Compose", max_h=5)
 P("Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng 5432 bên trong "
   "được mở ra máy chủ ở cổng 5433 để không trùng với PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động "
   "khi db đã vượt qua kiểm tra pg_isready, sau đó chạy lần lượt migrate, seed_data và runserver ở cổng 8000. Tệp "
-  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng (khối nét đứt), kèm manifest ghi "
+  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng, kèm manifest ghi "
   "mã băm sha256 và số đo kiểm chứng; lúc chạy, web chỉ đọc tệp này. Khi máy không bật Docker, cấu hình tự chuyển "
   "sang SQLite.")
 
 H1("KẾT LUẬN")
 P("Đồ án đã xây dựng được một backend RESTful API bằng Django và Django REST Framework cho bài toán quản lý chi "
-  "tiêu của sinh viên, gồm 7 bảng dữ liệu, 22 chức năng, 41 thao tác API và 205 ca kiểm thử tự động đều đạt. Nhóm "
+  "tiêu của sinh viên, gồm 7 bảng dữ liệu, 22 chức năng, 41 thao tác API và 212 ca kiểm thử tự động đều đạt. Nhóm "
   "giữ mô hình MVT của Django, tách thêm tầng Service và Repository, và gom phần phân tích vào các lớp Python thuần "
   "áp dụng Template Method, Strategy và Singleton. Chức năng nhóm hài lòng nhất là ghi nhận khoản chi (mục 4.3), nơi "
   "việc khóa ví, phát hiện bất thường, cập nhật ngân sách và sinh cảnh báo diễn ra trong cùng một giao dịch cơ sở "
@@ -491,15 +521,16 @@ remove(E[82], E[83], E[84], E[85], E[86])
 remove(E[89])
 tasks = [
     ("1", "Trương Huy Hoàng\n(nhóm trưởng)",
-     "Dựng khung dự án Django + DRF, lớp lõi core (BaseModel, BaseRepository, xử lý ngoại lệ). Xây dựng phân hệ phân "
-     "tích: BaseFinancialAnalyzer, BurnRateForecaster, SpendingAnomalyDetector, FinancialHealthScorer, SavingStrategy, "
-     "lớp xuất báo cáo; huấn luyện mô hình RandomForest trên Berka. Viết kiểm thử cho engine, tổng hợp báo cáo."),
+     "Khởi tạo Django/DRF, PostgreSQL và Git workflow. Xây dựng Core, seed data và RBAC dùng chung. Phát triển Analytics "
+     "Engine, Burn-rate Forecaster, Anomaly Detector, Financial Health Score và mô hình Random Forest. Tích hợp hệ thống "
+     "và tổng hợp báo cáo."),
     ("2", "Phạm Nguyễn Nhật Huy",
-     "Xây dựng phân hệ Ví và Giao dịch: model, serializer, repository, service; chuyển tiền và cập nhật số dư trong "
-     "giao dịch nguyên tử; hóa đơn định kỳ. Viết lệnh seed_data và bộ dữ liệu mẫu; vẽ ERD và sơ đồ lớp."),
+     "Vẽ Class Diagram và sơ đồ kiến trúc. Cấu hình OpenAPI/Swagger, chuẩn hóa API contract. Phát triển các module Auth/IAM "
+     "(JWT), Budget và Budget Alert. Dùng Pytest kiểm thử Auth, Budget, RBAC và Analytics. Hoàn thiện Postman Collection và "
+     "Environment cho 30 API."),
     ("3", "Lê Huy Hoàng",
-     "Xây dựng phân hệ Xác thực (JWT, phân quyền IsAdmin, IsStudentOwner) và phân hệ Ngân sách, cảnh báo. Cấu hình "
-     "Swagger (drf-spectacular), bộ Postman Collection; làm slide và kịch bản demo."),
+     "Thiết kế ERD, chuẩn hóa CSDL và xây dựng Django Models, migrations. Phát triển các module Wallet, Transaction và "
+     "Recurring Bill. Đồng bộ số dư ví, ngân sách và xử lý thanh toán. Viết Pytest kiểm thử các module phụ trách."),
 ]
 t = docx.table.Table(E[90], doc._body)
 for i, (stt, name, task) in enumerate(tasks, start=1):
@@ -517,20 +548,21 @@ summary = [
      "Python thuần."),
     ("Các loại user", "Quyền admin:\nUser: admin@uit.edu.vn\nPass: Admin@123\n\nQuyền sinh viên:\n"
      "User: 24520001@gm.uit.edu.vn (đến 24520006@gm.uit.edu.vn)\nPass: Student@123"),
-    ("Số lượng chức năng", "22 chức năng, chia thành 5 phân hệ (Hình 2, mục 3.1, trang " + pg("hinh2") + ")."),
+    ("Số lượng chức năng", "22 chức năng, chia thành 5 phân hệ (Hình 2, mục 3.1, trang " + pg("hinh2") + "; mô tả "
+     "từng chức năng ở Bảng 4, phụ lục thiết kế)."),
     ("Chức năng hài lòng nhất", "FR-09 Ghi nhận khoản chi: khóa ví, kiểm tra số dư, phát hiện bất thường, cập nhật "
-     "ngân sách và sinh cảnh báo trong một giao dịch nguyên tử. Sơ đồ tuần tự tại Hình 5, mục 4.3, trang "
-     + pg("hinh5") + "."),
+     "ngân sách và sinh cảnh báo trong một giao dịch nguyên tử. Sơ đồ tuần tự tại Hình 6, mục 4.3, trang "
+     + pg("hinh6") + "."),
     ("Số lượng các API", "41 thao tác API (cặp phương thức và đường dẫn), không tính 6 đường dẫn bí danh giữ để tương "
-     "thích ngược. Xem trên Swagger UI: /api/schema/swagger/."),
-    ("API hài lòng nhất", "POST /api/v1/transactions/ (Hình 5, mục 4.3, trang " + pg("hinh5") + ")."),
+     "thích ngược. Xem trên Swagger UI: /api/schema/swagger/, danh sách ở Bảng 4."),
+    ("API hài lòng nhất", "POST /api/v1/transactions/ (Hình 6, mục 4.3, trang " + pg("hinh6") + ")."),
     ("Thuật toán phân tích", "Dự báo ngày cạn ví bằng HuberRegressor; phát hiện bất thường bằng Modified Z-Score kết "
      "hợp IQR; điểm sức khỏe 5 thành phần; RandomForest tham khảo. Kết quả kiểm chứng tại Bảng 3, mục 3.4, trang "
      + pg("bang3") + "."),
     ("Cơ sở dữ liệu", "PostgreSQL 16, 7 bảng đạt tối thiểu 2NF, bốn bảng đạt 3NF (mục 2: Hình 1 trang " + pg("hinh1") + ", Bảng 1 trang " + pg("bang1") + "); dữ liệu mẫu 1.025 giao dịch "
      "của 6 sinh viên."),
     ("Kiểm thử", "Có. Kiểm thử tự động bằng pytest: unit test cho engine, integration test cho service và API, kiểm "
-     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 205/205 ca đạt (Bảng 2, mục 3.3; Hình 10)."),
+     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 212/212 ca đạt (Bảng 2, mục 3.3; Hình 11; ca tiêu biểu ở Bảng 8)."),
 ]
 for i, (k, v) in enumerate(summary, start=1):
     _cell_text(s.rows[i].cells[0], str(i), align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
@@ -543,16 +575,16 @@ set_par_text(E[143], "Phụ lục này là các hình chụp khi chạy hệ th�
 docx.text.paragraph.Paragraph(E[143], doc._body).runs[0].bold = False
 anchor = E[155]
 remove(*E[144:155])
-P("Giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular [Hình 7].")
-FIG(SHOTS / "p1_swagger.png", "Hình 7. Giao diện Swagger UI của hệ thống", max_h=10, italic=False)
-P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 8]. "
+P("Giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular [Hình 8].")
+FIG(SHOTS / "p1_swagger.png", "Hình 8. Giao diện Swagger UI của hệ thống", max_h=10, italic=False)
+P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 9]. "
   "Phản hồi cho biết phương pháp được chọn (huber_daily_trend), tốc độ chi 90.247 đ/ngày, số dư còn đủ trong 44 ngày (đến 04/02/2027) và kết quả của cả 4 phương pháp để đối chiếu.")
-FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 8. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
+FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 9. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
 P("Trang dashboard của sinh viên 24520001 hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe "
-  "tài chính và khuyến nghị từ SavingStrategy [Hình 9].")
-FIG(SHOTS / "p3_dashboard_crop.png", "Hình 9. Trang dashboard của sinh viên", max_h=9, italic=False)
-P("Kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 205 ca đều đạt [Hình 10].")
-FIG(SHOTS / "p4_pytest.png", "Hình 10. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
+  "tài chính và khuyến nghị từ SavingStrategy [Hình 10].")
+FIG(SHOTS / "p3_dashboard_crop.png", "Hình 10. Trang dashboard của sinh viên", max_h=9, italic=False)
+P("Kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 212 ca đều đạt [Hình 11].")
+FIG(SHOTS / "p4_pytest.png", "Hình 11. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
 
 # ----------------------------------------------------------------------------- appendix: code
 set_par_text(E[157], "Phụ lục trích ba đoạn mã tiêu biểu cho các nội dung đã trình bày ở mục 4.2 và 4.3.")
@@ -618,6 +650,26 @@ CODE("Đoạn 3. Chỉ cảnh báo khi vừa vượt ngưỡng (apps/finance/ser
     "    alerts.append(self.budget_repo.create_alert(",
     "        ..., alert_type=BudgetAlertLog.AlertType.CRITICAL))",
 ])
+
+
+# ----------------------------------------------------------------------------- appendix: detailed design
+def HEAD(text):
+    el = copy.deepcopy(E[156])
+    set_par_text(el, text)
+    docx.text.paragraph.Paragraph(el, doc._body).paragraph_format.page_break_before = True
+    return _move(el)
+
+
+def SUB(text):
+    p = doc.add_paragraph(style="BT")
+    p.paragraph_format.first_line_indent = Cm(0)
+    p.paragraph_format.keep_with_next = True
+    p.paragraph_format.space_before = Pt(8)
+    p.add_run(text).bold = True
+    return _move(p._p)
+
+
+design_appendix.write(P, HEAD, SUB, FIG, TABLE, DIAG)
 
 doc.core_properties.title = "Báo cáo đồ án IE221"
 doc.core_properties.author = "Nhóm IE221"

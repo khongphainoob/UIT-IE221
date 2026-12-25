@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="992" viewBox="0 0 840 992"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="60.0" y="7.0" width="420" height="46" rx="22" fill="#F5F5F5" stroke="#666666" stroke-width="1.4"/>
+<text x="270.0" y="25.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Khoản chi, tổng số dư các ví, hóa đơn đang chờ,</text>
+<text x="270.0" y="43.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">ngày tham chiếu</text>
+<path d="M 270 53 L 270 76" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="60.0" y="76.0" width="420" height="56" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="270.0" y="99.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">validate_transactions, preprocess</text>
+<text x="270.0" y="117.00859999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">đổi sang giờ Việt Nam, lấy 30 ngày, tách khoản cố định</text>
+<path d="M 270 132 L 270 154" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polygon points="270,154.0 430.0,196 270,238.0 110.0,196" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="192" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">số dư khả dụng =</text>
+<text x="270" y="210" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">số dư − hóa đơn chờ ≤ 0 ?</text>
+<rect x="525.0" y="171.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="191.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">NON_POSITIVE_BALANCE</text>
+<text x="660.0" y="209.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">ngày cạn = ngày tham chiếu</text>
+<path d="M 430 196 L 525 196" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="438" y="189" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<path d="M 270 238 L 270 260" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="254" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<polygon points="270,260.0 430.0,302 270,344.0 110.0,302" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="298" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">≥ 7 ngày quan sát và</text>
+<text x="270" y="316" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">≥ 3 ngày có chi (hoặc 0) ?</text>
+<rect x="525.0" y="277.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="297.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">INSUFFICIENT_DATA</text>
+<text x="660.0" y="315.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">không dự báo ngày cạn</text>
+<path d="M 430 302 L 525 302" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="438" y="295" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<path d="M 270 344 L 270 366" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="360" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<polygon points="270,366.0 430.0,408 270,450.0 110.0,408" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="404" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Có chi biến đổi</text>
+<text x="270" y="422" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trong cửa sổ?</text>
+<rect x="525.0" y="383.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="403.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">ZERO_BURN</text>
+<text x="660.0" y="421.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">ví không cạn, không có ngày</text>
+<path d="M 430 408 L 525 408" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="438" y="401" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<path d="M 270 450 L 270 472" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="466" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<rect x="60.0" y="472.0" width="420" height="60" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="270.0" y="497.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Tính 4 ước lượng trên chuỗi chi theo ngày</text>
+<text x="270.0" y="515.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trung bình, EWM 7 ngày, hồi quy tuyến tính, Huber</text>
+<path d="M 270 532 L 270 556" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polygon points="270,556.0 440.0,600 270,644.0 100.0,600" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="596" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">≥ 14 ngày quan sát và</text>
+<text x="270" y="614" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Huber cho giá trị &gt; 0 ?</text>
+<rect x="525.0" y="575.0" width="270" height="50" rx="4" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="660.0" y="595.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Dùng trung bình</text>
+<text x="660.0" y="613.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">kèm cảnh báo nếu Huber hỏng</text>
+<path d="M 440 600 L 525 600" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="448" y="593" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<path d="M 270 644 L 270 676" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="664" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<rect x="60.0" y="676.0" width="420" height="44" rx="4" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270.0" y="702.0986" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Dùng Huber tại ngày cuối cửa sổ</text>
+<path d="M 270 720 L 270 756" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<path d="M 660 625 L 660 738 L 270 738" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="60.0" y="756.0" width="420" height="52" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="270.0" y="777.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">số ngày còn trụ = ⌊số dư khả dụng / chi mỗi ngày⌋</text>
+<text x="270.0" y="795.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">hạn mức gợi ý = số dư khả dụng / số ngày còn lại của tháng</text>
+<path d="M 270 808 L 270 830" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polygon points="270,830.0 420.0,868 270,906.0 120.0,868" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="873" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Trên 365 ngày?</text>
+<rect x="525.0" y="843.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="863.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">OK, beyond_horizon</text>
+<text x="660.0" y="881.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">quá xa nên không nêu ngày</text>
+<path d="M 420 868 L 525 868" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="428" y="861" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<path d="M 270 906 L 270 932" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="924" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<rect x="60.0" y="933.0" width="420" height="50" rx="22" fill="#D5E8D4" stroke="#82B366" stroke-width="1.4"/>
+<text x="270.0" y="953.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">OK: ngày cạn = ngày tham chiếu + số ngày còn trụ</text>
+<text x="270.0" y="971.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">nguy cấp nếu rơi trước ngày cuối tháng</text></svg>

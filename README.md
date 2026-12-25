@@ -197,9 +197,9 @@ docker compose up -d db
 
 ## 7. Phân công Nhiệm vụ 3 Thành viên (Khớp Phụ lục Phân công)
 
-| Thành viên | Vai trò chính | Module & Đầu việc cụ thể |
-| :--- | :--- | :--- |
-| **Thành viên 1 (Trưởng nhóm - Trương Huy Hoàng)** | System Architect & Analytics Engine | • Thiết lập khung dự án Headless Django + DRF, kết nối PostgreSQL Server, cấu hình `core/` (`BaseModel`, `BaseRepository`, `CustomExceptionHandler`).<br>• Xây dựng Module 5 (`analytics_engine`): `BaseFinancialAnalyzer(ABC)`, `BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer`, `SavingStrategy`, Exporters.<br>• Viết Unit Test `pytest` cho tầng Engine và tổng hợp Báo cáo Word chuẩn `Template_IE221_New.docx`. |
-| **Thành viên 2** | Backend Core Developer (Wallet & Transaction) | • Hiện thực Models, Serializers, Repositories và Services cho Module 2 (`wallet_mgmt`) và Module 3 (`transaction`) (15 APIs).<br>• Xử lý đồng bộ số dư ví và ngân sách bằng `@transaction.atomic`.<br>• Viết script `seed_data.py` sinh tự động 200 giao dịch mẫu trong 60 ngày và vẽ sơ đồ ERD + StarUML Class Diagram. |
-| **Thành viên 3** | Backend Security, Budget & QA/Postman | • Hiện thực Module 1 (`auth_iam`) (SimpleJWT, RBAC Permissions `IsAdmin`, `IsStudentOwner`) và Module 4 (`budget_alert`) (11 APIs).<br>• Cấu hình `drf-spectacular` (Swagger UI), đóng gói bộ Postman Collection 30 APIs kèm Environment & Test Scripts tự động.<br>• Thiết kế `Slide.pptx` (tối đa 12 trang) và chuẩn bị kịch bản Demo 8+8 phút. |
+| Thành viên | Nhiệm vụ |
+| :--- | :--- |
+| **Trương Huy Hoàng (nhóm trưởng)** | Khởi tạo Django/DRF, PostgreSQL và Git workflow. Xây dựng Core, seed data và RBAC dùng chung. Phát triển Analytics Engine, Burn-rate Forecaster, Anomaly Detector, Financial Health Score và mô hình Random Forest. Tích hợp hệ thống và tổng hợp báo cáo. |
+| **Phạm Nguyễn Nhật Huy** | Vẽ Class Diagram và sơ đồ kiến trúc. Cấu hình OpenAPI/Swagger, chuẩn hóa API contract. Phát triển các module Auth/IAM (JWT), Budget và Budget Alert. Dùng Pytest kiểm thử Auth, Budget, RBAC và Analytics. Hoàn thiện Postman Collection và Environment cho 30 API. |
+| **Lê Huy Hoàng** | Thiết kế ERD, chuẩn hóa CSDL và xây dựng Django Models, migrations. Phát triển các module Wallet, Transaction và Recurring Bill. Đồng bộ số dư ví, ngân sách và xử lý thanh toán. Viết Pytest kiểm thử các module phụ trách. |
 

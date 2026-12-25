@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="526" viewBox="0 0 840 526"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="70.0" y="9.0" width="400" height="46" rx="22" fill="#F5F5F5" stroke="#666666" stroke-width="1.4"/>
+<text x="270.0" y="27.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Hạn mức vừa đổi: ghi, sửa, xóa khoản chi</text>
+<text x="270.0" y="45.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">hoặc sửa hạn mức, ngưỡng</text>
+<path d="M 270 55 L 270 80" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="70.0" y="80.0" width="400" height="52" rx="4" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="270.0" y="101.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trước = đã chi cũ × 100 / hạn mức cũ</text>
+<text x="270.0" y="119.00859999999999" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">sau = đã chi mới × 100 / hạn mức mới</text>
+<path d="M 270 132 L 270 156" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polygon points="270,156.0 470.0,206 270,256.0 70.0,206" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="202" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trước &lt; ngưỡng ≤ sau</text>
+<text x="270" y="220" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">và ngưỡng &lt; 100% ?</text>
+<rect x="525.0" y="181.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="201.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Tạo cảnh báo WARNING_80</text>
+<text x="660.0" y="219.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">gắn hạn mức và giao dịch</text>
+<path d="M 470 206 L 525 206" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="478" y="199" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<path d="M 270 256 L 270 318" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="276" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<path d="M 660 231 L 660 294 L 270 294" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<polygon points="270,318.0 450.0,364 270,410.0 90.0,364" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="270" y="369" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">trước &lt; 100% ≤ sau ?</text>
+<rect x="525.0" y="339.0" width="270" height="50" rx="4" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="660.0" y="359.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="middle" fill="#1A1A1A">Tạo cảnh báo CRITICAL</text>
+<text x="660.0" y="377.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">gắn hạn mức và giao dịch</text>
+<path d="M 450 364 L 525 364" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="458" y="357" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">có</text>
+<path d="M 270 410 L 270 470" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<text x="278" y="430" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">không</text>
+<path d="M 660 389 L 660 448 L 270 448" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#arrow)"/>
+<rect x="70.0" y="471.0" width="400" height="46" rx="22" fill="#D5E8D4" stroke="#82B366" stroke-width="1.4"/>
+<text x="270.0" y="489.1886" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">Trả về danh sách cảnh báo vừa tạo</text>
+<text x="270.0" y="507.0086" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">(0, 1 hoặc 2 cảnh báo)</text></svg>

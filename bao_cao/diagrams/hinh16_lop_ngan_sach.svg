@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="944" viewBox="0 0 840 944"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="8" y="8" width="256" height="82" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="8" y="8" width="256" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="136.0" y="29" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetListCreateAPIView</text>
+<text x="16" y="57" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get(request)</text>
+<text x="16" y="76" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ post(request)</text>
+<rect x="276" y="8" width="256" height="82" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="276" y="8" width="256" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="404.0" y="29" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetDetailAPIView</text>
+<text x="284" y="57" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ put(request, budget_id)</text>
+<text x="284" y="76" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ delete(request, budget_id)</text>
+<rect x="544" y="8" width="288" height="63" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="544" y="8" width="288" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="688.0" y="29" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetClonePreviousMonthAPIView</text>
+<text x="552" y="57" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ post(request)</text>
+<rect x="276" y="146" width="256" height="312" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="276" y="146" width="256" height="30" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="404.0" y="167" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetService</text>
+<text x="284" y="195" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ budget_repo</text>
+<text x="284" y="214" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ transaction_repo</text>
+<text x="284" y="233" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ alert_service</text>
+<line x1="276" y1="241" x2="532" y2="241" stroke="#D79B00" stroke-width="1.2"/>
+<text x="284" y="260" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ list_user_budgets()</text>
+<text x="284" y="279" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ create_budget()</text>
+<text x="284" y="298" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ update_budget_by_id()</text>
+<text x="284" y="317" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ delete_budget_by_id()</text>
+<text x="284" y="336" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ clone_previous_month_</text>
+<text x="284" y="355" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">      budgets()</text>
+<text x="284" y="374" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ sync_budgets_on_expense()</text>
+<text x="284" y="393" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ recalculate_period_</text>
+<text x="284" y="412" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">      budgets()</text>
+<text x="284" y="431" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">- _calculate_spent()</text>
+<text x="284" y="450" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">- _sync_budget()</text>
+<rect x="8" y="146" width="236" height="63" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="8" y="146" width="236" height="30" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="126.0" y="167" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">MonthlyBudgetSerializer</text>
+<text x="16" y="195" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ validate_category()</text>
+<rect x="8" y="225" width="236" height="76" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="8" y="225" width="236" height="30" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="126.0" y="246" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">MonthlyBudgetUpdateSerializer</text>
+<text x="16" y="274" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">allocated_amount</text>
+<text x="16" y="293" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">alert_threshold_pct</text>
+<line x1="8" y1="301" x2="244" y2="301" stroke="#D6B656" stroke-width="1.2"/>
+<rect x="8" y="317" width="236" height="57" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="8" y="317" width="236" height="30" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="126.0" y="338" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetPeriodSerializer</text>
+<text x="16" y="366" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">month, year, category</text>
+<line x1="8" y1="374" x2="244" y2="374" stroke="#D6B656" stroke-width="1.2"/>
+<rect x="2" y="120" width="248" height="264" rx="6" fill="none" stroke="#7F7F7F" stroke-width="1.3" stroke-dasharray="6 4"/>
+<rect x="8.0" y="125.5" width="8.0" height="17.6" fill="#fff"/>
+<text x="12" y="139" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040"></text>
+<text x="12" y="400" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="700" text-anchor="start" fill="#404040">serializers/</text>
+<path d="M 176.0 90 L 176.0 110 L 688.0 110 L 688.0 71" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 404.0 90 L 404.0 146" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<path d="M 86.0 90 L 86.0 120" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="576" y="146" width="256" height="141" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="576" y="146" width="256" height="30" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="704.0" y="167" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetAlertService</text>
+<text x="584" y="195" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ budget_repo</text>
+<line x1="576" y1="203" x2="832" y2="203" stroke="#D79B00" stroke-width="1.2"/>
+<text x="584" y="222" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" text-decoration="underline">+ usage_pct(spent, allocated)</text>
+<text x="584" y="241" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ evaluate_transition()</text>
+<text x="584" y="260" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ list_user_alerts()</text>
+<text x="584" y="279" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ mark_alert_as_read()</text>
+<path d="M 532 206 L 576 206" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<rect x="576" y="331" width="236" height="63" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="576" y="331" width="236" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="694.0" y="352" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetAlertListAPIView</text>
+<text x="584" y="380" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get(request)</text>
+<rect x="576" y="408" width="236" height="63" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="576" y="408" width="236" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="694.0" y="429" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetAlertMarkReadAPIView</text>
+<text x="584" y="457" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ patch(request, alert_id)</text>
+<path d="M 724.0 331 L 724.0 287" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<path d="M 812 439.5 L 824 439.5 L 824 287" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<rect x="276" y="502" width="256" height="215" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="276" y="502" width="256" height="30" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="404.0" y="523" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetRepository</text>
+<text x="284" y="551" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ find_period_budget()</text>
+<text x="284" y="570" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get_user_budgets()</text>
+<text x="284" y="589" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ find_matching_budgets()</text>
+<text x="284" y="608" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get_period_budgets_for_</text>
+<text x="284" y="627" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">      update()</text>
+<text x="284" y="646" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ create_alert()</text>
+<text x="284" y="665" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get_user_alerts()</text>
+<text x="284" y="684" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ create_anomaly_alert_if_</text>
+<text x="284" y="703" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">      absent()</text>
+<rect x="8" y="502" width="236" height="63" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="8" y="502" width="236" height="30" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="126.0" y="523" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">TransactionRepository</text>
+<text x="16" y="551" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get_monthly_expense_sum()</text>
+<path d="M 404.0 458 L 404.0 502" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<path d="M 404.0 482 L 126.0 482 L 126.0 502" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<path d="M 602 287 L 602 309 L 554 309 L 554 542 L 532 542" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#open)"/>
+<rect x="576" y="511" width="256" height="57" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="576" y="511" width="256" height="30" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="704.0" y="532" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetAlertLogSerializer</text>
+<text x="584" y="560" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">fields: 8, chỉ ghi is_read</text>
+<line x1="576" y1="568" x2="832" y2="568" stroke="#D6B656" stroke-width="1.2"/>
+<path d="M 694.0 471 L 694.0 511" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<rect x="276" y="755" width="256" height="179" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="276" y="755" width="256" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="404.0" y="776" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">MonthlyBudget</text>
+<text x="284" y="804" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ user, category</text>
+<text x="284" y="823" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ month, year</text>
+<text x="284" y="842" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ allocated_amount (&gt; 0)</text>
+<text x="284" y="861" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ spent_amount (≥ 0)</text>
+<text x="284" y="880" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ alert_threshold_pct</text>
+<line x1="276" y1="888" x2="532" y2="888" stroke="#6C8EBF" stroke-width="1.2"/>
+<text x="284" y="907" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ usage_percentage</text>
+<text x="284" y="926" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ remaining_amount</text>
+<rect x="576" y="755" width="256" height="133" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="576" y="755" width="256" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="704.0" y="776" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BudgetAlertLog</text>
+<text x="584" y="804" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ user, budget, transaction</text>
+<text x="584" y="823" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ alert_type: str</text>
+<text x="584" y="842" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ message: str</text>
+<text x="584" y="861" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ predicted_exhaustion_date</text>
+<text x="584" y="880" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ is_read: bool</text>
+<line x1="576" y1="888" x2="832" y2="888" stroke="#6C8EBF" stroke-width="1.2"/>
+<rect x="8" y="755" width="236" height="76" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="8" y="755" width="236" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="126.0" y="776" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">ExpenseTransaction</text>
+<text x="16" y="804" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ amount, transaction_date</text>
+<text x="16" y="823" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ category</text>
+<line x1="8" y1="831" x2="244" y2="831" stroke="#6C8EBF" stroke-width="1.2"/>
+<path d="M 126.0 565 L 126.0 755" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 404.0 717 L 404.0 755" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 492 717 L 492 737 L 704.0 737 L 704.0 755" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<path d="M 532 815 L 576 815" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<text x="537" y="809" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="start" fill="#1A1A1A">0..1</text>
+<text x="571" y="831" font-family="'Segoe UI', Arial, sans-serif" font-size="12.5" font-weight="400" text-anchor="end" fill="#1A1A1A">n</text></svg>

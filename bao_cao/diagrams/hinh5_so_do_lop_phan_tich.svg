@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="840" height="512" viewBox="0 0 840 512"><defs>
+<marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10 z" fill="#1A1A1A"/></marker>
+<marker id="open" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse">
+  <path d="M0 0 L10 5 L0 10" fill="none" stroke="#1A1A1A" stroke-width="1.5"/></marker>
+<marker id="tri" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="13" markerHeight="13" orient="auto-start-reverse">
+  <path d="M0 0 L12 6 L0 12 z" fill="#fff" stroke="#1A1A1A" stroke-width="1.3"/></marker>
+</defs><rect width="100%" height="100%" fill="#fff"/><rect x="235" y="8" width="370" height="153" rx="0" fill="#fff" stroke="#0E8088" stroke-width="1.4"/>
+<rect x="235" y="8" width="370" height="44" fill="#B0E3E6" stroke="#0E8088" stroke-width="1.4"/>
+<text x="420.0" y="25" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«abstract»</text>
+<text x="420.0" y="44" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A" font-style="italic">BaseFinancialAnalyzer&lt;TResult&gt;</text>
+<text x="243" y="71" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ analyze(records): TResult «final»</text>
+<text x="243" y="90" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ preprocess(df): DataFrame</text>
+<text x="243" y="109" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ has_enough_data(df): bool</text>
+<text x="243" y="128" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ insufficient_result(df): TResult</text>
+<text x="243" y="147" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ compute(df): TResult</text>
+<rect x="8" y="205" width="198" height="57" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="8" y="205" width="198" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="107.0" y="226" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BurnRateForecaster</text>
+<text x="16" y="254" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">- _current_balance</text>
+<line x1="8" y1="262" x2="206" y2="262" stroke="#6C8EBF" stroke-width="1.2"/>
+<rect x="218" y="205" width="198" height="57" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="218" y="205" width="198" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="317.0" y="226" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">FinancialHealthScorer</text>
+<text x="226" y="254" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">- _income_mtd</text>
+<line x1="218" y1="262" x2="416" y2="262" stroke="#6C8EBF" stroke-width="1.2"/>
+<rect x="428" y="205" width="198" height="57" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="428" y="205" width="198" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="527.0" y="226" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">SpendingAnomalyDetector</text>
+<text x="436" y="254" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ evaluate_candidate()</text>
+<line x1="428" y1="262" x2="626" y2="262" stroke="#6C8EBF" stroke-width="1.2"/>
+<rect x="638" y="205" width="198" height="57" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="638" y="205" width="198" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="737.0" y="226" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">MLRiskClassifier</text>
+<text x="646" y="254" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">- _model_provider</text>
+<line x1="638" y1="262" x2="836" y2="262" stroke="#6C8EBF" stroke-width="1.2"/>
+<path d="M 107.0 185 L 737.0 185" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 107.0 205 L 107.0 185" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 317.0 205 L 317.0 185" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 527.0 205 L 527.0 185" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 737.0 205 L 737.0 185" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 420.0 185 L 420.0 161" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#tri)"/>
+<rect x="8" y="314" width="284" height="77" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="8" y="314" width="284" height="44" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="150.0" y="331" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«abstract»</text>
+<text x="150.0" y="350" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A" font-style="italic">SavingStrategy</text>
+<text x="16" y="377" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ build_recommendation()</text>
+<rect x="44" y="419" width="248" height="36" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="44" y="419" width="248" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="168.0" y="440" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">BalancedEarlyMonthStrategy</text>
+<path d="M 44 437.0 L 26 437.0" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="44" y="465" width="248" height="36" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="44" y="465" width="248" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="168.0" y="486" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">EmergencyEndOfMonthStrategy</text>
+<path d="M 44 483.0 L 26 483.0" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 26 483.0 L 26 391" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#tri)"/>
+<rect x="310" y="314" width="246" height="77" rx="0" fill="#fff" stroke="#D79B00" stroke-width="1.4"/>
+<rect x="310" y="314" width="246" height="44" fill="#FFE6CC" stroke="#D79B00" stroke-width="1.4"/>
+<text x="433.0" y="331" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«abstract»</text>
+<text x="433.0" y="350" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A" font-style="italic">BaseReportExporter</text>
+<text x="318" y="377" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" font-style="italic">+ generate(): bytes</text>
+<rect x="346" y="419" width="210" height="36" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="346" y="419" width="210" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="451.0" y="440" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">CSVReportExporter</text>
+<path d="M 346 437.0 L 328 437.0" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<rect x="346" y="465" width="210" height="36" rx="0" fill="#fff" stroke="#6C8EBF" stroke-width="1.4"/>
+<rect x="346" y="465" width="210" height="30" fill="#DAE8FC" stroke="#6C8EBF" stroke-width="1.4"/>
+<text x="451.0" y="486" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">ExcelReportExporter</text>
+<path d="M 346 483.0 L 328 483.0" fill="none" stroke="#1A1A1A" stroke-width="1.4"/>
+<path d="M 328 483.0 L 328 391" fill="none" stroke="#1A1A1A" stroke-width="1.4" marker-end="url(#tri)"/>
+<rect x="574" y="314" width="258" height="77" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="574" y="314" width="258" height="44" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="703.0" y="331" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«protocol»</text>
+<text x="703.0" y="350" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">ModelProvider</text>
+<text x="582" y="377" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">+ get_model(model_name)</text>
+<rect x="574" y="425" width="258" height="77" rx="0" fill="#fff" stroke="#D6B656" stroke-width="1.4"/>
+<rect x="574" y="425" width="258" height="44" fill="#FFF2CC" stroke="#D6B656" stroke-width="1.4"/>
+<text x="703.0" y="442" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«singleton»</text>
+<text x="703.0" y="461" font-family="'Segoe UI', Arial, sans-serif" font-size="15" font-weight="700" text-anchor="middle" fill="#1A1A1A">MLModelRegistry</text>
+<text x="582" y="488" font-family="Consolas, 'Courier New', monospace" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A" text-decoration="underline">+ get_instance()</text>
+<path d="M 703.0 425 L 703.0 391" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#tri)"/>
+<path d="M 317.0 262 L 317.0 286 L 150.0 286 L 150.0 314" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="233.5" y="280" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="middle" fill="#1A1A1A">«use»</text>
+<path d="M 737.0 262 L 737.0 314" fill="none" stroke="#1A1A1A" stroke-width="1.4" stroke-dasharray="6 4" marker-end="url(#open)"/>
+<text x="745.0" y="290" font-family="'Segoe UI', Arial, sans-serif" font-size="13" font-weight="400" text-anchor="start" fill="#1A1A1A">«use»</text></svg>

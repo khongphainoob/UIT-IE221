@@ -1,4 +1,4 @@
-"""Redraw report figures (Hình 1-6) in the instructor's template style.
+"""Redraw report figures (Hình 1-7) in the instructor's template style.
 
 Flat draw.io / SQL Server look: blue #0078D7 table headers with white bold names, draw.io palette for
 other boxes, black connectors, no in-figure legend. Canvas ~840 px wide so 14-15 px text prints at ~8 pt
@@ -271,7 +271,7 @@ def hinh2():
 # =============================================================================== Hình 3: layered MVT
 def hinh3():
     s = Svg(840, 476)
-    s.box(300, 6, 240, 52, [dict(t="Máy khách", size=15.5, w=700),
+    s.box(90, 6, 240, 52, [dict(t="Máy khách", size=15.5, w=700),
                             dict(t="Swagger UI · Postman · trình duyệt", size=13.5)], pal="gray")
     s.frame(20, 86, 380, 128, "V – views/, urls.py")
     s.frame(430, 86, 390, 128, "T – serializers/, templates/")
@@ -283,8 +283,8 @@ def hinh3():
                               dict(t="kiểm tra đầu vào, định dạng JSON", size=13.5)], pal="blue")
     s.box(450, 162, 350, 42, [dict(t="Template", size=15, w=700),
                               dict(t="dashboard.html", size=13.5, f=MONO)], pal="blue")
-    s.line([(420, 58), (420, 72), (210, 72), (210, 114)], end="arrow")
-    s.label(320, 69, "HTTP + JWT", 13.5)
+    s.label(222, 77, "HTTP + JWT", 13.5, anchor="start")
+    s.line([(210, 58), (210, 114)], end="arrow")
     s.line([(380, 133), (450, 133)], end="arrow")
     s.line([(380, 183), (450, 183)], end="arrow")
 
@@ -303,195 +303,223 @@ def hinh3():
     s.box(630, 380, 190, 70, [dict(t="PostgreSQL 16", size=15.5, w=700),
                               dict(t="SQLite khi chạy dev", size=13.5)], pal="green")
     s.line([(165, 198), (165, 286)], end="arrow")
+    s.label(310, 307, "gọi", 13)
     s.line([(290, 316), (330, 316)], end="arrow")
-    s.label(310, 309, "gọi", 13)
     s.line([(165, 346), (165, 380)], end="arrow")
+    s.label(310, 406, "ORM", 13)
     s.line([(290, 415), (330, 415)], end="arrow")
-    s.label(310, 408, "ORM", 13)
+    s.text(614, 406, "SQL", 13, anchor="middle")
     s.line([(580, 415), (630, 415)], end="arrow")
-    s.label(605, 408, "SQL", 13)
     s.render("hinh3_kien_truc")
 
 
-# =============================================================================== Hình 4: class diagram
+# =============================================================================== Hình 4: class diagram, business modules
 def hinh4():
-    s = Svg(840, 760)
-    base = s.cls(225, 8, 390, "BaseFinancialAnalyzer<TResult>",
-                 ["# _reference_date: date", "# _tz: tzinfo"],
-                 ["+ analyze(records): TResult «final»", "+ export_report(result): dict",
-                  "+ preprocess(df): DataFrame", "+ has_enough_data(df): bool",
-                  "+ insufficient_result(df): TResult", "+ compute(df): TResult"],
-                 stereo="abstract", pal="teal", italic=True,
-                 ital_methods={"+ preprocess(df): DataFrame", "+ has_enough_data(df): bool",
-                               "+ insufficient_result(df): TResult", "+ compute(df): TResult"})
-    subs_y = base["b"] + 46
+    s = Svg(840, 900)
+    # views and permissions
+    s.box(16, 8, 452, 46, [dict(t="Các lớp View (kế thừa APIView)", size=15, w=700),
+                           dict(t="mỗi lớp phục vụ một nhóm API của 5 phân hệ", size=13.5)], pal="blue", rx=0)
+    s.box(600, 8, 224, 46, [dict(t="IsAdmin, IsStudentOwner", size=15, w=700),
+                            dict(t="kế thừa BasePermission", size=13.5)], pal="yellow", rx=0)
+    s.line([(468, 31), (600, 31)], end="open", dash=True)
+    s.text(534, 25, "«use»", 13, anchor="middle")
+
+    # services
+    X, w = [16, 294, 572], 252
+    top = 82
+    y1 = top + 28
+    wa = s.cls(X[0], y1, w, "WalletService", ["+ wallet_repo, transaction_repo"],
+               ["+ create_wallet()", "+ transfer_between_wallets()"], pal="orange")
+    tx = s.cls(X[1], y1, w, "TransactionService", ["+ wallet_repo, transaction_repo", "+ budget_repo, budget_service"],
+               ["+ record_transaction()", "+ update_transaction()", "+ pay_recurring_bill()"], pal="orange")
+    an = s.cls(X[2], y1, w, "AnalyticsService", ["+ wallet_repo, transaction_repo", "+ budget_repo"],
+               ["+ forecast_burn_rate()", "+ detect_anomalies()", "+ financial_health()"], pal="orange")
+    y2 = tx["b"] + 30
+    bu = s.cls(X[1], y2, w, "BudgetService", ["+ budget_repo, transaction_repo", "+ alert_service"],
+               ["+ create_budget()", "+ sync_budgets_on_expense()"], pal="orange")
+    al = s.cls(X[0], y2, w, "BudgetAlertService", ["+ budget_repo"],
+               ["+ evaluate_transition()", "+ mark_alert_as_read()"], pal="orange")
+    s.box(X[2], y2 + 20, w, 62, [dict(t="engines/", size=15, w=700),
+                                 dict(t="các lớp phân tích (Hình 5)", size=13.5)], pal="teal", rx=0)
+    bot = bu["b"] + 12
+    s.frame(8, top, 824, bot - top, "services/, engines/")
+    s.line([(242, 54), (242, top)], end="open", dash=True)
+    s.line([(tx["cx"], tx["b"]), (tx["cx"], bu["y"])], end="open")
+    s.line([(bu["x"], y2 + 50), (al["r"], y2 + 50)], end="open")
+    s.line([(an["cx"] + 40, an["b"]), (an["cx"] + 40, y2 + 20)], end="open", dash=True)
+    s.line([(tx["r"] - 30, tx["b"]), (tx["r"] - 30, tx["b"] + 13), (X[2] + 60, tx["b"] + 13), (X[2] + 60, y2 + 20)],
+           end="open", dash=True)
+
+    # repositories
+    rtop = bot + 22
+    s.line([(420, bot), (420, rtop)], end="open", dash=True)
+    base = s.cls(16, rtop + 28, 200, "BaseRepository<T>", [], ["+ get_by_id()", "+ create()", "+ soft_delete()"],
+                 pal="teal")
+    cx, cw = [248, 442, 636], 188
+    ry = rtop + 52
+    repos = [s.cls(x, ry, cw, n, [], [m], pal="orange") for x, n, m in zip(
+        cx, ["WalletRepository", "TransactionRepository", "BudgetRepository"],
+        ["+ get_total_balance()", "+ get_expense_history()", "+ create_alert()"])]
+    bus = ry - 11
+    for r in repos:
+        s.line([(r["cx"], r["y"]), (r["cx"], bus)])
+    s.line([(repos[-1]["cx"], bus), (base["r"], bus)], end="tri")
+    rbot = base["b"] + 10
+    s.frame(8, rtop, 824, rbot - rtop, "repositories/")
+
+    # models
+    mtop = rbot + 22
+    bm = s.cls(16, mtop + 28, 200, "BaseModel", ["+ id: UUID", "+ is_deleted: bool"],
+               ["+ soft_delete()", "+ restore()"], stereo="abstract", pal="teal", italic=True)
+    my = mtop + 28
+    m1 = [s.cls(x, my, cw, n, pal="blue") for x, n in zip(cx, ["Wallet", "ExpenseTransaction", "MonthlyBudget"])]
+    my2 = m1[0]["b"] + 44
+    qw = 138
+    m2 = [s.cls(248 + i * (qw + 8), my2, qw, n, pal="blue") for i, n in enumerate(
+        ["UserAccount", "ExpenseCategory", "RecurringBill", "BudgetAlertLog"])]
+    mb = m1[0]["b"] + 22
+    for m in m1:
+        s.line([(m["cx"], m["b"]), (m["cx"], mb)])
+    for m in m2:
+        s.line([(m["cx"], m["y"]), (m["cx"], mb)])
+    s.line([(m2[-1]["cx"], mb), (bm["r"], mb)], end="tri")
+    mbot = bm["b"] + 10
+    s.frame(8, mtop, 824, mbot - mtop, "models/")
+    for r, m in zip(repos, m1):
+        s.line([(r["cx"], r["b"]), (m["cx"], m["y"])], end="open", dash=True)
+    s.h = int(mbot + 8)
+    s.render("hinh4_so_do_lop_phan_he")
+
+
+# =============================================================================== Hình 5: class diagram, analytics engines
+def hinh5():
+    """Only the members that show the three patterns; ModelRegistry (parent of MLModelRegistry) is left out."""
+    s = Svg(840, 600)
+    abstract = ["+ preprocess(df): DataFrame", "+ has_enough_data(df): bool", "+ insufficient_result(df): TResult",
+                "+ compute(df): TResult"]
+    base = s.cls(235, 8, 370, "BaseFinancialAnalyzer<TResult>", [],
+                 ["+ analyze(records): TResult «final»"] + abstract,
+                 stereo="abstract", pal="teal", italic=True, ital_methods=set(abstract))
+    subs_y = base["b"] + 44
     w4, g4 = 198, 12
-    xs = [8 + i * (w4 + g4) for i in range(4)]
-    subs = [
-        s.cls(xs[0], subs_y, w4, "BurnRateForecaster", ["- _current_balance", "- _lookback_days"], pal="blue"),
-        s.cls(xs[1], subs_y, w4, "FinancialHealthScorer", ["- _income_mtd", "- _days_in_month"], pal="blue"),
-        s.cls(xs[2], subs_y, w4, "SpendingAnomalyDetector", ["- _z_threshold", "- _iqr_k"],
-              ["+ evaluate_candidate()"], pal="blue"),
-        s.cls(xs[3], subs_y, w4, "MLRiskClassifier", ["- _model_provider", "- _model_name"], pal="blue"),
-    ]
-    bus = base["b"] + 22
-    s.line([(base["cx"], bus), (base["cx"], base["b"])], end="tri")
+    subs = [s.cls(8 + k * (w4 + g4), subs_y, w4, n, [m], pal="blue") for k, (n, m) in enumerate([
+        ("BurnRateForecaster", "- _current_balance"), ("FinancialHealthScorer", "- _income_mtd"),
+        ("SpendingAnomalyDetector", "+ evaluate_candidate()"), ("MLRiskClassifier", "- _model_provider")])]
+    bus = base["b"] + 24
     s.line([(subs[0]["cx"], bus), (subs[-1]["cx"], bus)])
     for c in subs:
         s.line([(c["cx"], c["y"]), (c["cx"], bus)])
+    s.line([(base["cx"], bus), (base["cx"], base["b"])], end="tri")
 
-    row3 = max(c["b"] for c in subs) + 70
-    # Strategy: recommendation
-    ss = s.cls(8, row3, 262, "SavingStrategy", [], ["+ build_recommendation()"], stereo="abstract",
-               pal="orange", italic=True, ital_methods={"+ build_recommendation()"})
-    s1 = s.cls(30, ss["b"] + 30, 240, "BalancedEarlyMonthStrategy", [], ["+ build_recommendation()"], pal="blue")
-    s2 = s.cls(30, s1["b"] + 16, 240, "EmergencyEndOfMonthStrategy", [], ["+ build_recommendation()"], pal="blue")
-    for c in (s1, s2):
-        s.line([(c["x"], c["y"] + 22), (16, c["y"] + 22), (16, ss["b"])], end="tri" if c is s1 else None)
-    # Strategy: exporters
-    ex = s.cls(289, row3, 262, "BaseReportExporter", ["# _transactions", "# _summary"], ["+ generate(): bytes"],
-               stereo="abstract", pal="orange", italic=True, ital_methods={"+ generate(): bytes"})
-    e1 = s.cls(321, ex["b"] + 30, 230, "CSVReportExporter", [], ["+ generate(): bytes"], pal="blue")
-    e2 = s.cls(321, e1["b"] + 16, 230, "ExcelReportExporter", [], ["+ generate(): bytes"], pal="blue")
-    for c in (e1, e2):
-        s.line([(c["x"], c["y"] + 22), (303, c["y"] + 22), (303, ex["b"])], end="tri" if c is e1 else None)
-    # Protocol + singleton
-    mp = s.cls(570, row3, 262, "ModelProvider", [], ["+ get_model(model_name)"], stereo="protocol", pal="yellow")
-    mr = s.cls(570, mp["b"] + 34, 262, "ModelRegistry", ["- _models: dict"], ["+ get_model(model_name)"], pal="blue")
-    ms = s.cls(570, mr["b"] + 34, 262, "MLModelRegistry", ["- _instance"], ["+ get_instance()"],
-               stereo="singleton", pal="yellow", static={"- _instance", "+ get_instance()"})
-    s.line([(mr["cx"], mr["y"]), (mp["cx"], mp["b"])], end="tri", dash=True)
-    s.line([(ms["cx"], ms["y"]), (mr["cx"], mr["b"])], end="tri")
-    # dependencies
+    row3 = subs[0]["b"] + 52
+
+    def family(x, w, name, method, kids):
+        top = s.cls(x, row3, w, name, [], [method], stereo="abstract", pal="orange", italic=True,
+                    ital_methods={method})
+        y = top["b"] + 28
+        for k in kids:
+            c = s.cls(x + 36, y, w - 36, k, pal="blue")
+            s.line([(c["x"], c["cy"]), (x + 18, c["cy"])])
+            y = c["b"] + 10
+        s.line([(x + 18, c["cy"]), (x + 18, top["b"])], end="tri")
+        return top, c
+
+    ss, s2 = family(8, 284, "SavingStrategy", "+ build_recommendation()",
+                    ["BalancedEarlyMonthStrategy", "EmergencyEndOfMonthStrategy"])
+    ex, e2 = family(310, 246, "BaseReportExporter", "+ generate(): bytes",
+                    ["CSVReportExporter", "ExcelReportExporter"])
+    mp = s.cls(574, row3, 258, "ModelProvider", [], ["+ get_model(model_name)"], stereo="protocol", pal="yellow")
+    ms = s.cls(574, mp["b"] + 34, 258, "MLModelRegistry", [], ["+ get_instance()"], stereo="singleton",
+               pal="yellow", static={"+ get_instance()"})
+    s.line([(ms["cx"], ms["y"]), (mp["cx"], mp["b"])], end="tri", dash=True)
     fh, ml = subs[1], subs[3]
-    s.line([(fh["cx"], fh["b"]), (fh["cx"], fh["b"] + 26), (ss["cx"] + 60, fh["b"] + 26), (ss["cx"] + 60, ss["y"])],
-           end="open", dash=True)
-    s.label(fh["cx"] - 20, fh["b"] + 31, "«use»", 13)
+    ym = fh["b"] + 24
+    s.line([(fh["cx"], fh["b"]), (fh["cx"], ym), (ss["cx"], ym), (ss["cx"], ss["y"])], end="open", dash=True)
+    s.text((fh["cx"] + ss["cx"]) / 2, ym - 6, "«use»", 13, anchor="middle")
     s.line([(ml["cx"], ml["b"]), (ml["cx"], mp["y"])], end="open", dash=True)
-    s.label(ml["cx"] + 30, ml["b"] + 36, "«use»", 13)
+    s.text(ml["cx"] + 8, ym + 4, "«use»", 13)
     s.h = int(max(s2["b"], e2["b"], ms["b"]) + 10)
-    s.render("hinh4_so_do_lop")
+    s.render("hinh5_so_do_lop_phan_tich")
 
 
-# =============================================================================== Hình 5: sequence
-def hinh5():
-    parts = [("Client", ""), ("View", "+ Serializer"), ("Transaction", "Service"), ("Repository", "+ CSDL"),
-             ("SpendingAnomaly", "Detector"), ("BudgetService", "+ AlertService")]
-    xs = [74, 208, 344, 480, 620, 762]
-    msgs = []  # (kind, a, b, label) kind: call|ret|self|frame...
-    y = 76
-    s = Svg(840, 10)
+# =============================================================================== Hình 6: sequence
+def hinh6():
+    parts = [("Client", "", 53, 88), ("View", "+ Serializer", 190, 112), ("Transaction", "Service", 366, 130),
+             ("Repository", "+ CSDL", 512, 122), ("SpendingAnomaly", "Detector", 644, 130),
+             ("BudgetService", "+ AlertService", 773, 116)]
+    xs = [p[2] for p in parts]
+    y = 72
     ev = []
 
-    def call(a, b, lab, dash=False):
+    def msg(a, b, lab, ret=False, gap=27):
         nonlocal y
-        y += 24
-        ev.append(("ret" if dash else "call", a, b, lab, y))
+        y += gap
+        ev.append((a, b, lab, ret, y))
 
-    def selfc(a, lab):
-        nonlocal y
-        y += 24
-        ev.append(("self", a, a, lab, y))
-        y += 6
-
-    call(0, 1, "POST /api/v1/transactions/")
-    selfc(1, "is_valid()")
-    call(1, 2, "record_transaction()")
+    msg(0, 1, "POST /transactions/")
+    msg(1, 2, "record_transaction()")
     atomic_top = y + 14
-    y += 38
-    call(2, 3, "khóa ví: SELECT … FOR UPDATE")
-    call(3, 2, "locked_wallet", True)
+    y += 24
+    msg(2, 3, "khóa ví FOR UPDATE")
     alt_top = y + 14
-    y += 46
-    alt1 = alt_top + 40
-    call(2, 1, "InsufficientBalanceException", True)
-    call(1, 0, "HTTP 400 insufficient_balance", True)
-    alt_mid = y + 14
-    y += 34
-    alt2 = alt_mid + 20
-    call(2, 3, "get_expense_history()")
-    call(2, 4, "evaluate_candidate()")
-    call(4, 2, "(is_anomaly, anomaly_score)", True)
-    call(2, 3, "trừ số dư ví, lưu giao dịch")
-    call(2, 5, "sync_budgets_on_expense()")
-    call(5, 3, "tính lại spent_amount")
-    selfc(5, "vừa vượt 80% / 100%?")
-    call(5, 3, "create_alert(WARNING_80 | CRITICAL)")
-    call(2, 3, "create_alert(ANOMALY) nếu bất thường")
-    alt_bot = y + 14
     y += 22
-    call(2, 3, "COMMIT")
-    atomic_bot = y + 14
-    y += 20
-    call(2, 1, "tx_instance", True)
-    call(1, 0, "HTTP 201 + JSON", True)
-    H = y + 30
-    s.h = H
-    for x, (a, b) in zip(xs, parts):
-        lines = [dict(t=a, size=14, w=700)] + ([dict(t=b, size=13)] if b else [])
-        s.box(x - 64, 10, 128, 50, lines, pal="blue")
-        s.line([(x, 60), (x, H - 10)], dash=True, sw=1.1, color="#7F7F7F")
-    s.frame(8, atomic_top, 824, atomic_bot - atomic_top, "critical: @transaction.atomic", dash=False)
-    s.frame(18, alt_top, 804, alt_bot - alt_top, "alt", dash=False)
-    s.text(28, alt1, "[số dư < số tiền chi]", 13, italic=True)
-    s.line([(18, alt_mid), (822, alt_mid)], dash=True, sw=1.1)
-    s.text(28, alt2, "[đủ số dư]", 13, italic=True)
-    for kind, a, b, lab, yy in ev:
-        if kind == "self":
-            x = xs[a]
-            s.line([(x, yy - 8), (x + 30, yy - 8), (x + 30, yy + 8), (x + 2, yy + 8)], end="arrow")
-            s.label(x - 8, yy - 13, lab, 13.5, anchor="end")
-            continue
-        x1, x2 = xs[a], xs[b]
-        s.line([(x1, yy), (x2, yy)], end="open" if kind == "ret" else "arrow", dash=kind == "ret")
-        s.label((x1 + x2) / 2, yy - 6, lab, 13.5, family=MONO if " " not in lab and "_" in lab else SANS)
-    s.render("hinh5_tuan_tu_giao_dich")
+    msg(2, 1, "InsufficientBalanceException", True)
+    msg(1, 0, "HTTP 400", True)
+    alt_mid = y + 14
+    y += 18
+    msg(2, 4, "evaluate_candidate()")
+    msg(4, 2, "is_anomaly, anomaly_score", True)
+    msg(2, 3, "lưu số dư, giao dịch")
+    msg(2, 5, "sync_budgets_on_expense()")
+    msg(5, 3, "tính lại số đã chi, tạo cảnh báo")
+    msg(2, 3, "[bất thường] cảnh báo")
+    alt_bot = y + 14
+    atomic_bot = alt_bot + 10
+    y = atomic_bot
+    msg(2, 1, "giao dịch đã lưu", True)
+    msg(1, 0, "HTTP 201 + JSON", True)
+    s = Svg(840, y + 18)
+    for a, b, x, w in parts:
+        s.box(x - w / 2, 8, w, 50, [dict(t=a, size=14, w=700)] + ([dict(t=b, size=13)] if b else []), pal="blue")
+        s.line([(x, 58), (x, s.h - 6)], dash=True, sw=1.1, color="#7F7F7F")
+    s.frame(4, atomic_top, 832, atomic_bot - atomic_top, "critical: @transaction.atomic", dash=False)
+    s.frame(14, alt_top, 812, alt_bot - alt_top, "alt  [không đủ số dư]", dash=False)
+    s.line([(14, alt_mid), (826, alt_mid)], dash=True, sw=1.1)
+    s.text(24, alt_mid + 19, "[đủ số dư]", 13.5, 700, fill="#404040", bg=True)
+    # labels first, so that their white background never covers an arrow
+    for a, b, lab, ret, yy in ev:
+        s.label((xs[a] + xs[b]) / 2, yy - 8, lab, 13.5)
+    for a, b, lab, ret, yy in ev:
+        s.line([(xs[a], yy), (xs[b], yy)], end="open" if ret else "arrow", dash=ret)
+    s.render("hinh6_tuan_tu_giao_dich")
 
 
-# =============================================================================== Hình 6: deployment
-def hinh6():
-    s = Svg(840, 560)
-    s.box(30, 8, 360, 76, [dict(t="Máy khách: trình duyệt, Postman", size=15, w=700),
-                           dict(t="/api/v1/* (Bearer JWT)", size=13.5, f=MONO),
-                           dict(t="/dashboard/, /api/schema/swagger/", size=13.5, f=MONO)], pal="gray")
-    s.box(450, 8, 360, 76, [dict(t="Chế độ dev: .venv + runserver", size=15, w=700),
-                            dict(t="AUTO_FALLBACK_SQLITE=True: không kết", size=13.5),
-                            dict(t="nối được PostgreSQL thì dùng SQLite", size=13.5)], pal="gray", dash=True)
-    s.frame(14, 118, 812, 230, "docker compose", dash=True)
-    s.box(40, 148, 340, 178, [dict(t="Container web", size=15.5, w=700),
-                              dict(t="Django 5 + DRF, python:3.12-slim", size=13.5),
-                              dict(t="khởi động: migrate → seed_data", size=13.5),
-                              dict(t="→ runserver 0.0.0.0:8000", size=13.5),
-                              dict(t="depends_on: db (service_healthy)", size=13.5)], pal="blue")
-    s.box(460, 148, 340, 178, [dict(t="Container db", size=15.5, w=700),
-                               dict(t="PostgreSQL 16 (postgres:16-alpine)", size=13.5),
-                               dict(t="volume postgres_ie221_data", size=13.5),
-                               dict(t="healthcheck: pg_isready", size=13.5),
-                               dict(t="cổng máy 5433 → 5432", size=13.5)], pal="green")
-    s.line([(210, 84), (210, 148)], end="arrow")
-    s.label(260, 122, "HTTP :8000", 13.5)
-    s.line([(380, 237), (460, 237)], end="arrow")
-    s.label(420, 230, "TCP 5432", 13.5)
-    s.line([(630, 84), (630, 148)], end="arrow", dash=True)
-    s.label(680, 122, "TCP :5433", 13.5)
-    s.box(40, 400, 340, 100, [dict(t="File mô hình ML", size=15.5, w=700),
-                              dict(t="artifacts/risk_rf_berka.joblib", size=13.5, f=MONO),
-                              dict(t="+ manifest.json (sha256)", size=13.5),
-                              dict(t="web đọc qua bind mount .:/app", size=13.5)], pal="yellow")
-    s.box(460, 400, 340, 100, [dict(t="Huấn luyện ngoại tuyến", size=15.5, w=700),
-                               dict(t="scripts/research/train_risk_berka.py", size=13.5, f=MONO),
-                               dict(t="dữ liệu Berka PKDD'99", size=13.5),
-                               dict(t="(loan.csv, trans.csv)", size=13.5)], pal="gray", dash=True)
-    s.line([(210, 400), (210, 326)], end="arrow")
-    s.label(260, 368, "joblib.load", 13.5, family=MONO)
-    s.line([(460, 450), (380, 450)], end="arrow", dash=True)
-    s.label(420, 443, "dump", 13.5, family=MONO)
-    s.h = 512
-    s.render("hinh6_trien_khai")
+# =============================================================================== Hình 7: deployment
+def hinh7():
+    s = Svg(840, 236)
+    s.box(8, 34, 192, 76, [dict(t="Máy khách", size=15.5, w=700), dict(t="trình duyệt, Postman", size=13.5)],
+          pal="gray")
+    s.box(8, 136, 192, 76, [dict(t="Tệp mô hình ML", size=15.5, w=700),
+                            dict(t="risk_rf_berka.joblib", size=13.5), dict(t="+ manifest (sha256)", size=13.5)],
+          pal="yellow")
+    s.frame(292, 6, 540, 222, "docker compose")
+    s.box(308, 34, 254, 178, [dict(t="Container web", size=15.5, w=700), dict(t="Django 5 + DRF", size=13.5),
+                              dict(t="chờ db sẵn sàng (pg_isready)", size=13.5),
+                              dict(t="migrate → seed_data", size=13.5), dict(t="→ runserver", size=13.5)], pal="blue")
+    s.box(646, 34, 170, 178, [dict(t="Container db", size=15.5, w=700), dict(t="PostgreSQL 16", size=13.5),
+                              dict(t="dữ liệu trong volume", size=13.5), dict(t="cổng máy: 5433", size=13.5)],
+          pal="green")
+    s.text(246, 64, "HTTP :8000", 13.5, anchor="middle")
+    s.line([(200, 72), (308, 72)], end="arrow")
+    s.text(246, 166, "joblib.load", 13.5, anchor="middle")
+    s.line([(200, 174), (308, 174)], end="arrow")
+    s.text(604, 115, "TCP 5432", 13.5, anchor="middle")
+    s.line([(562, 123), (646, 123)], end="arrow")
+    s.render("hinh7_trien_khai")
 
 
 if __name__ == "__main__":
     only = set(sys.argv[2:])
-    for fn in (hinh1, hinh2, hinh3, hinh4, hinh5, hinh6):
+    for fn in (hinh1, hinh2, hinh3, hinh4, hinh5, hinh6, hinh7):
         if not only or fn.__name__ in only:
             fn()
