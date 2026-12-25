@@ -3,17 +3,20 @@ from __future__ import annotations
 
 import hashlib
 import json
+from datetime import datetime
 from pathlib import Path
 
 import joblib
 import pytest
 from django.core.management import call_command
 from django.urls import reverse
+from django.utils import timezone
 from rest_framework import status
 from rest_framework.test import APIClient
 from rest_framework_simplejwt.tokens import AccessToken
 
 from apps.finance.engines import RISK_FEATURE_NAMES, MLModelRegistry
+from apps.finance.engines.contracts import VN_TZ
 from apps.finance.models import UserAccount
 
 ARTIFACT_DIR = Path(__file__).resolve().parents[1] / "artifacts"
@@ -28,8 +31,11 @@ def _client_for(code: str) -> APIClient:
 
 
 @pytest.fixture
-def seeded(db, tmp_path):
-    call_command("seed_data", reset=True, seed=221, csv_path=str(tmp_path / "seed.csv"), verbosity=0)
+def seeded(db, tmp_path, monkeypatch):
+    # seed_data sinh giao dịch lùi từ thời điểm hiện tại, nên cố định đồng hồ theo REF_PARAMS.
+    with monkeypatch.context() as clock:
+        clock.setattr(timezone, "now", lambda: datetime(2026, 11, 23, 12, 0, tzinfo=VN_TZ))
+        call_command("seed_data", reset=True, seed=221, csv_path=str(tmp_path / "seed.csv"), verbosity=0)
 
 
 def test_artifact_matches_manifest_and_feature_contract() -> None:
