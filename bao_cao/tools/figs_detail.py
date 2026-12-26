@@ -1,6 +1,6 @@
-"""Detailed design figures (Hình 12-24) for the report's design appendix, same style as figs_v2.py.
+"""Detailed design figures (Hình 16-24) for the report's design appendix, same style as figs_v2.py.
 
-Usage: python figs_detail.py <out_dir> [hinh12 hinh13 ...]
+Usage: python figs_detail.py <out_dir> [hinh16 hinh17 ...]
 """
 import sys
 
@@ -97,8 +97,8 @@ def seq(name, parts, script, gap=30):
     s.render(name)
 
 
-# =============================================================================== Hình 12: use case
-def hinh12():
+# =============================================================================== Hình 16: use case
+def hinh16():
     s = Svg(840, 768)
     s.rect(120, 8, 596, 752, "none", "#7F7F7F", 1.4)
     s.text(418, 30, "Hệ thống quản lý và phân tích chi tiêu sinh viên", 14.5, 700, "middle")
@@ -136,11 +136,11 @@ def hinh12():
     s.text(cx2 + 14, ys[9] + 5, "«extend»", 13)
     s.line([(cx2 + 100, ys[10] - 6), (704, ys[10] - 6), (704, ys[6]), (cx2 + 118, ys[6])], end="open", dash=True)
     s.text(698, ys[7] + 5, "«extend»", 13, anchor="end")
-    s.render("hinh12_use_case")
+    s.render("hinh16_use_case")
 
 
-# =============================================================================== Hình 13: M1
-def hinh13():
+# =============================================================================== Hình 17: M1
+def hinh17():
     s = Svg(840, 900)
     v = [s.cls(X3[0], 8, W3, "StudentRegistrationAPIView", ["permission: AllowAny"], ["+ post(request)"], pal="blue"),
          s.cls(X3[1], 8, W3, "UserProfileAPIView", ["permission: IsAuthenticated"],
@@ -187,11 +187,11 @@ def hinh13():
     s.line([(l["x"], ya + 45), (ia["r"], ya + 45)], end="open", dash=True)
     s.line([(g["cx"], g["b"]), (g["cx"], g["b"] + 18), (ia["cx"], g["b"] + 18), (ia["cx"], ia["b"])], end="open", dash=True)
     s.h = int(g["b"] + 28)
-    s.render("hinh13_lop_xac_thuc")
+    s.render("hinh17_lop_xac_thuc")
 
 
-# =============================================================================== Hình 14: M2
-def hinh14():
+# =============================================================================== Hình 18: M2
+def hinh18():
     s = Svg(840, 1100)
     v = [s.cls(X3[0], 8, W3, "WalletListCreateAPIView", [], ["+ get(request)", "+ post(request)"], pal="blue"),
          s.cls(X3[1], 8, W3, "WalletDetailAPIView", [], ["+ get()", "+ put()", "+ delete()"], pal="blue"),
@@ -248,11 +248,11 @@ def hinh14():
     bot = max(c4["b"], c5["b"]) + 12
     s.frame(8, yc, 824, bot - yc, "Danh mục: View làm việc trực tiếp với serializer và model")
     s.h = int(bot + 8)
-    s.render("hinh14_lop_vi_danh_muc")
+    s.render("hinh18_lop_vi_danh_muc")
 
 
-# =============================================================================== Hình 15: M3
-def hinh15():
+# =============================================================================== Hình 19: M3
+def hinh19():
     s = Svg(840, 1100)
     v = [s.cls(X3[0], 8, W3, "TransactionListCreateAPIView", [], ["+ get(request)", "+ post(request)"], pal="blue"),
          s.cls(X3[1], 8, W3, "TransactionDetailAPIView", [], ["+ put(request, id)", "+ delete(request, id)"], pal="blue"),
@@ -302,11 +302,11 @@ def hinh15():
     s.line([(e2["r"], e2["cy"]), (e3["x"], e2["cy"])], end="open", dash=True)
     s.line([(e1["cx"], e1["b"]), (e1["cx"], e1["b"] + 18), (e3["cx"], e1["b"] + 18), (e3["cx"], e3["b"])], end="open", dash=True)
     s.h = int(e1["b"] + 28)
-    s.render("hinh15_lop_giao_dich")
+    s.render("hinh19_lop_giao_dich")
 
 
-# =============================================================================== Hình 16: M4
-def hinh16():
+# =============================================================================== Hình 20: M4
+def hinh20():
     s = Svg(840, 1100)
     v = [s.cls(X3[0], 8, 256, "BudgetListCreateAPIView", [], ["+ get(request)", "+ post(request)"], pal="blue"),
          s.cls(276, 8, 256, "BudgetDetailAPIView", [], ["+ put(request, budget_id)", "+ delete(request, budget_id)"], pal="blue"),
@@ -356,11 +356,11 @@ def hinh16():
     s.text(m1["r"] + 5, ym + 54, "0..1", 12.5)
     s.text(m2["x"] - 5, ym + 76, "n", 12.5, anchor="end")
     s.h = int(max(m1["b"], m2["b"]) + 10)
-    s.render("hinh16_lop_ngan_sach")
+    s.render("hinh20_lop_ngan_sach")
 
 
-# =============================================================================== Hình 17: M5
-def hinh17():
+# =============================================================================== Hình 21: M5
+def hinh21():
     s = Svg(840, 1100)
     s.box(8, 8, 824, 92, [dict(t="Các lớp View của phân hệ phân tích (permission: IsStudentOwner)", size=14.5, w=700),
                           dict(t="BurnRateForecastAPIView · AnomalyDetectionAPIView · AnomalyScanAPIView", size=13.5),
@@ -426,27 +426,12 @@ def hinh17():
                pal="teal")
     s.line([(ar["r"], ya + 66), (em["x"], ya + 66)], end="open")
     s.h = int(max(ar["b"], em["b"]) + 10)
-    s.render("hinh17_lop_phan_tich")
+    s.render("hinh21_lop_phan_tich")
 
 
 # =============================================================================== sequences
-def hinh18():
-    seq("hinh18_tuan_tu_dang_nhap", [("Client", "", 60, 92), ("TokenObtainPairView", "SimpleJWT", 240, 168),
-                                     ("JWTAuthentication", "+ permission", 440, 160), ("View nghiệp vụ", "", 610, 126),
-                                     ("CSDL", "user_account", 764, 116)], [
-        ("msg", 0, 1, "POST /auth/login/"), ("msg", 1, 4, "tìm tài khoản theo email, so mật khẩu đã băm"),
-        ("open", "alt  [sai mật khẩu hoặc tài khoản bị khóa]"), ("ret", 1, 0, "HTTP 401"),
-        ("else", "[hợp lệ]"), ("ret", 1, 0, "access, refresh"), ("close",),
-        ("msg", 0, 2, "GET /wallets/ + Authorization: Bearer <access>"), ("self", 2, "kiểm tra chữ ký, hạn dùng"),
-        ("msg", 2, 4, "đọc tài khoản theo user_id trong token"),
-        ("open", "alt  [token sai, hết hạn hoặc tài khoản bị khóa]"), ("ret", 2, 0, "HTTP 401"),
-        ("else", "[không đủ quyền]"), ("ret", 2, 0, "HTTP 403"),
-        ("else", "[được phép]"), ("msg", 2, 3, "request.user"), ("msg", 3, 4, "lọc theo user_id"),
-        ("ret", 3, 0, "HTTP 200 + JSON"), ("close",)])
-
-
-def hinh19():
-    seq("hinh19_tuan_tu_chuyen_tien", [("Client", "", 54, 90), ("WalletTransferAPIView", "+ Serializer", 224, 180),
+def hinh22():
+    seq("hinh22_tuan_tu_chuyen_tien", [("Client", "", 54, 90), ("WalletTransferAPIView", "+ Serializer", 224, 180),
                                        ("WalletService", "", 440, 130), ("WalletRepository", "+ CSDL", 616, 140),
                                        ("Transaction", "Repository", 768, 116)], [
         ("msg", 0, 1, "POST /wallets/transfer/"), ("msg", 1, 2, "transfer_between_wallets()"),
@@ -458,19 +443,6 @@ def hinh19():
         ("ret", 2, 1, "giao dịch và hai ví"), ("ret", 1, 0, "HTTP 200 + JSON")])
 
 
-def hinh22():
-    seq("hinh22_tuan_tu_suc_khoe", [("Client", "", 46, 78), ("FinancialHealth", "ScoreAPIView", 152, 112), ("AnalyticsService", "", 300, 134),
-                                    ("Repository", "3 lớp", 452, 104), ("BurnRate", "Forecaster", 580, 104),
-                                    ("FinancialHealth", "Scorer", 704, 116), ("Saving", "Strategy", 797, 62)], [
-        ("msg", 0, 1, "GET"), ("msg", 1, 2, "financial_health()"),
-        ("msg", 2, 3, "đọc dữ liệu 30 ngày"), ("ret", 3, 2, "số dư, hóa đơn, chi"),
-        ("msg", 2, 4, "analyze(giao dịch 30 ngày)"), ("ret", 4, 2, "số ngày còn trụ, hạn mức/ngày"),
-        ("msg", 2, 3, "đọc dữ liệu tháng"), ("ret", 3, 2, "hạn mức, thu, chi"),
-        ("msg", 2, 5, "analyze(giao dịch trong tháng)"), ("self", 5, "tính điểm"),
-        ("msg", 5, 6, "hạn mức"), ("ret", 6, 5, "lời khuyên"), ("ret", 5, 2, "HealthScoreResult"),
-        ("ret", 2, 1, "kết quả"), ("ret", 1, 0, "JSON")])
-
-
 # =============================================================================== flowcharts
 def _arrow(s, pts, lab=None, pos=None, anchor="start"):
     s.line(pts, end="arrow")
@@ -478,7 +450,7 @@ def _arrow(s, pts, lab=None, pos=None, anchor="start"):
         s.text(pos[0], pos[1], lab, 13.5, 700, anchor, "#404040")
 
 
-def hinh20():
+def hinh23():
     s = Svg(840, 700)
     cx, rx = 290, 670
     step(s, cx, 28, 330, 38, ["POST /recurring-bills/{id}/pay/"], "gray", 19)
@@ -505,10 +477,10 @@ def hinh20():
     _arrow(s, [(cx, 512), (cx, 534)])
     step(s, cx, 556, 330, 44, ["status = PAID, last_paid_at = bây giờ", "HTTP 200, trả hóa đơn và giao dịch"], "green", 19)
     s.h = 588
-    s.render("hinh20_luong_hoa_don")
+    s.render("hinh23_luong_hoa_don")
 
 
-def hinh21():
+def hinh24():
     s = Svg(840, 520)
     cx, rx = 270, 660
     step(s, cx, 32, 400, 46, ["Hạn mức vừa đổi: ghi, sửa, xóa khoản chi", "hoặc sửa hạn mức, ngưỡng"], "gray", 22)
@@ -527,10 +499,10 @@ def hinh21():
     s.line([(rx, 389), (rx, 448), (cx, 448)], end="arrow")
     step(s, cx, 494, 400, 46, ["Trả về danh sách cảnh báo vừa tạo", "(0, 1 hoặc 2 cảnh báo)"], "green", 22)
     s.h = 526
-    s.render("hinh21_luong_canh_bao")
+    s.render("hinh24_luong_canh_bao")
 
 
-def hinh23():
+def hinh25():
     s = Svg(840, 1000)
     cx, rx, w = 270, 660, 420
     step(s, cx, 30, w, 46, ["Khoản chi, tổng số dư các ví, hóa đơn đang chờ,", "ngày tham chiếu"], "gray", 22)
@@ -562,10 +534,10 @@ def hinh23():
     _arrow(s, [(cx, 906), (cx, 932)], "không", (cx + 8, 924))
     step(s, cx, 958, w, 50, ["*OK: ngày cạn = ngày tham chiếu + số ngày còn trụ", "nguy cấp nếu rơi trước ngày cuối tháng"], "green", 22)
     s.h = 992
-    s.render("hinh23_luong_du_bao")
+    s.render("hinh25_luong_du_bao")
 
 
-def hinh24():
+def hinh26():
     s = Svg(840, 900)
     cx, rx, w = 270, 660, 420
     step(s, cx, 30, w, 46, ["Khoản chi mới x và toàn bộ lịch sử chi", "của sinh viên"], "gray", 22)
@@ -602,10 +574,10 @@ def hinh24():
     _arrow(s, [(cx, 816), (cx, 842)], "có", (cx + 8, 834))
     step(s, cx, 868, w, 50, ["*is_anomaly = True, lưu điểm và lý do bằng tiếng Việt", "tạo cảnh báo ANOMALY cho sinh viên"], "orange", 22)
     s.h = 902
-    s.render("hinh24_luong_bat_thuong")
+    s.render("hinh26_luong_bat_thuong")
 
 
-ALL = (hinh12, hinh13, hinh14, hinh15, hinh16, hinh17, hinh18, hinh19, hinh20, hinh21, hinh22, hinh23, hinh24)
+ALL = (hinh16, hinh17, hinh18, hinh19, hinh20, hinh21, hinh22, hinh23, hinh24, hinh25, hinh26)
 if __name__ == "__main__":
     only = set(sys.argv[2:])
     for fn in ALL:

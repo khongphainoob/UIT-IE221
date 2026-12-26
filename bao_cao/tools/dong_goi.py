@@ -9,10 +9,12 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-OUT = ROOT / "nop_bai"
+TARGET = ROOT / "nop_bai"
+OUT = Path(tempfile.mkdtemp(prefix="nop_bai_"))  # dựng ở thư mục tạm, xong mới chép sang nop_bai/
 REPORT = OUT / "Nhom05_Bao_cao"
 CODE = OUT / "Nhom05_Code"
 
@@ -68,9 +70,30 @@ def broken_links():
     return found
 
 
+def publish():
+    """Chép kết quả sang nop_bai/. File đang mở trong Word thì bỏ qua và báo tên, không làm hỏng các file khác."""
+    fresh = {p.relative_to(OUT) for p in OUT.rglob("*") if p.is_file()}
+    locked = []
+    if TARGET.exists():
+        for old in [p for p in TARGET.rglob("*") if p.is_file() and p.relative_to(TARGET) not in fresh]:
+            try:
+                old.unlink()
+            except PermissionError:
+                locked.append(old.name)
+    for name in sorted(fresh):
+        try:
+            copy(OUT / name, TARGET / name)
+        except PermissionError:
+            locked.append(str(name))
+    for folder in sorted((p for p in TARGET.rglob("*") if p.is_dir()), reverse=True):
+        if not any(folder.iterdir()):
+            folder.rmdir()
+    shutil.rmtree(OUT)
+    if locked:
+        sys.exit(f"CHƯA CẬP NHẬT vì đang mở: {locked}. Đóng file rồi chạy lại.")
+
+
 def main():
-    if OUT.exists():
-        shutil.rmtree(OUT)
     for name in SUBMIT_FILES:
         copy(ROOT / "bao_cao" / name, REPORT / name)
     for name in tracked_files():
@@ -91,6 +114,7 @@ def main():
         size = sum(p.stat().st_size for p in files) / 1024 / 1024
         archive = Path(shutil.make_archive(str(folder), "zip", OUT, folder.name))
         print(f"{archive.name}: {len(files)} file, {size:.1f} MB, nén còn {archive.stat().st_size / 1024 / 1024:.1f} MB")
+    publish()
 
 
 if __name__ == "__main__":

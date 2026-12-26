@@ -20,7 +20,7 @@ import design_appendix
 ROOT = pathlib.Path(r"d:/UIT/FOUNDATIONAL SUBJECTS/IE221-Kỹ Thuât lập trình python/ĐỒ ÁN")
 TEMPLATE = ROOT / "template" / "Template_IE221_New.docx"
 DIAG = ROOT / "bao_cao" / "diagrams"
-SHOTS = pathlib.Path(r"C:/Users/Windows/AppData/Local/Temp/claude/s/251182393236/scratchpad/shots")
+SHOTS = ROOT / "bao_cao" / "screenshots"
 OUT = pathlib.Path(sys.argv[1])
 PAGES = json.loads(pathlib.Path(sys.argv[2]).read_text(encoding="utf-8")) if len(sys.argv) > 2 else {}
 
@@ -280,11 +280,12 @@ P("Đề tài xây dựng một hệ thống backend RESTful API giúp sinh viê
   "trên PostgreSQL và dùng Pandas, scikit-learn cho phần phân tích. Kết quả là một hệ thống gồm 7 bảng dữ liệu, "
   "22 chức năng cho hai loại người dùng (quản trị viên và sinh viên), 41 thao tác API có tài liệu trên Swagger UI "
   "và 212 ca kiểm thử tự động đều đạt.")
-P("Trong đề tài này, chúng tôi tự phân tích yêu cầu, tự thiết kế cơ sở dữ liệu, sơ đồ lớp và tự viết mã nguồn, "
-  "không dùng đề tài mẫu nào làm nền. Các thư viện mã nguồn mở (Django, Django REST Framework, SimpleJWT, "
-  "drf-spectacular, Pandas, scikit-learn) được dùng theo tài liệu chính thức [1]–[4]. Bộ dữ liệu mẫu 1.025 giao "
-  "dịch của 6 sinh viên do nhóm tự tạo; riêng mô hình RandomForest được huấn luyện trên bộ dữ liệu ngân hàng công "
-  "khai Berka PKDD'99 [8]. Toàn bộ mã nguồn, dữ liệu mẫu và script huấn luyện được nộp kèm báo cáo.")
+P("Trong đề tài này, chúng tôi tự phân tích yêu cầu và thiết kế hệ thống, không dùng đề tài hay mã nguồn mẫu nào làm nền. "
+  "Các thư viện mã nguồn mở (Django, Django REST Framework, SimpleJWT, drf-spectacular, Pandas, scikit-learn) được dùng "
+  "theo tài liệu chính thức [1]–[4]. Bộ dữ liệu mẫu 1.025 giao dịch của 6 sinh viên do nhóm tự tạo; riêng mô hình "
+  "RandomForest được huấn luyện trên bộ dữ liệu ngân hàng công khai Berka PKDD'99 [8]. Chúng tôi có dùng công cụ AI để hỗ trợ "
+  "lập kế hoạch, viết và rà soát mã nguồn, viết kiểm thử, vẽ sơ đồ và soạn báo cáo; các số liệu trong báo cáo đều lấy từ kết quả "
+  "chạy chương trình. Toàn bộ mã nguồn, dữ liệu mẫu và script huấn luyện được nộp kèm báo cáo.")
 
 H1("MÔ TẢ CƠ SỞ DỮ LIỆU")
 P("Dữ liệu được tổ chức thành 7 bảng trên PostgreSQL 16 và truy cập qua Django ORM. Mọi bảng kế thừa lớp BaseModel "
@@ -305,8 +306,8 @@ P("Bảng user_account là trung tâm: mỗi sinh viên có nhiều ví, nhiều
   "hóa đơn định kỳ và cảnh báo. Mỗi giao dịch gắn với đúng một ví và tối đa một danh mục. Danh mục có cờ "
   "is_essential để tách chi thiết yếu (ăn uống, học phí, tiền phòng) khỏi chi không thiết yếu; danh mục có user_id "
   "rỗng là danh mục dùng chung, còn danh mục có user_id là danh mục riêng của sinh viên. Một cảnh báo trỏ tới hạn "
-  "mức nếu do vượt ngân sách, hoặc tới giao dịch nếu do khoản chi bất thường. Kiểu dữ liệu và ràng buộc của từng cột nằm ở "
-  "Bảng 5, phụ lục thiết kế.")
+  "mức nếu do vượt ngân sách, hoặc tới giao dịch nếu do khoản chi bất thường. Kiểu dữ liệu và ràng buộc của từng cột được "
+  "khai báo trong apps/finance/models.")
 P("Để kiểm tra mức chuẩn hóa, nhóm xác định khóa và các phụ thuộc hàm chính của từng bảng [Bảng 1].")
 TABLE(["Bảng", "Khóa và phụ thuộc hàm chính", "Chuẩn đạt"], [
     ["finance_user_account", "id; email và student_code là khóa ứng viên (UNIQUE)", "3NF"],
@@ -348,7 +349,7 @@ P("Phân hệ xác thực và quản trị (FR-01 – FR-04) cho sinh viên đă
   "cảnh báo (FR-14 – FR-17) đặt hạn mức tháng và báo khi chi tiêu vượt ngưỡng (mặc định 80%) hoặc vượt 100%. Phân hệ "
   "cuối (FR-18 – FR-22) dùng dữ liệu của bốn phân hệ trên để dự báo ngày cạn ví, phát hiện chi bất thường, tính điểm "
   "sức khỏe tài chính, phân tích cơ cấu chi tiêu và xuất báo cáo CSV, Excel. Cách xử lý và API của từng chức năng được liệt "
-  "kê ở Bảng 4, phụ lục thiết kế.")
+  "kê ở Bảng 5, phụ lục thiết kế.")
 P("Trong 22 chức năng, nhóm hài lòng nhất với FR-09 (ô màu cam trong Hình 2), ghi nhận một khoản chi. Chỉ với một "
   "yêu cầu POST, hệ thống phải khóa ví, kiểm tra số dư, so khoản chi với lịch sử để phát hiện bất thường, cập nhật "
   "ngân sách và sinh cảnh báo, và tất cả các bước này phải cùng thành công hoặc cùng bị hủy. Thiết kế của chức năng "
@@ -369,10 +370,10 @@ P("Một khoản chi bị xem là bất thường khi đồng thời có Modifie
   "từng thành phần nên có thể tính lại bằng tay. Riêng tín hiệu rủi ro bằng học máy, nhóm huấn luyện "
   "RandomForestClassifier [10] trên dữ liệu Berka (682 khoản vay, 76 vỡ nợ) với 9 đặc trưng tỷ lệ tính từ 60 ngày "
   "giao dịch; cùng một hàm tính đặc trưng được dùng khi huấn luyện và khi phục vụ API. Lưu đồ thuật toán và ví dụ tính tay nằm "
-  "ở phụ lục thiết kế [Hình 23, Hình 24, Bảng 6].")
+  "ở phụ lục thiết kế [Hình 25, Hình 26, Bảng 6].")
 
 H2("Kiểm thử tự động")
-P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 212 ca, chạy trên cơ sở dữ liệu tạm và đạt 212/212 [Hình 11]; "
+P("Bộ kiểm thử viết bằng pytest và pytest-django gồm 212 ca, chạy trên cơ sở dữ liệu tạm và đạt 212/212 [Hình 15]; "
   "các ca được chia theo tầng của hệ thống [Bảng 2]. Ngoài ra, lệnh manage.py spectacular --validate --fail-on-warn "
   "cho 0 lỗi, 0 cảnh báo, tức là tài liệu API sinh từ mã nguồn hợp lệ theo chuẩn OpenAPI 3.")
 TABLE(["Nhóm kiểm thử", "Số ca", "Nội dung kiểm tra chính"], [
@@ -437,7 +438,7 @@ P("Bảy model kế thừa BaseModel nên có chung khóa UUID và cách xóa m�
   "hóa đơn định kỳ và cảnh báo. Mỗi service nhận repository qua hàm khởi tạo nên có thể thay bằng đối tượng giả khi "
   "kiểm thử. TransactionService gọi BudgetService để cập nhật hạn mức, rồi BudgetService gọi BudgetAlertService để xét "
   "ngưỡng cảnh báo. Phân hệ xác thực không có service riêng: View làm việc với UserAccount qua serializer, còn quyền "
-  "truy cập do IsAdmin và IsStudentOwner kiểm tra. Sơ đồ đầy đủ của từng phân hệ nằm ở phụ lục thiết kế [Hình 13 – Hình 17].")
+  "truy cập do IsAdmin và IsStudentOwner kiểm tra. Sơ đồ đầy đủ của từng phân hệ nằm ở phụ lục thiết kế [Hình 17 – Hình 21].")
 P("Phần phân tích áp dụng lập trình hướng đối tượng rõ nhất nên được vẽ riêng [Hình 5]. Hình chỉ giữ các thành phần "
   "cần để thấy mẫu thiết kế; ModelRegistry, lớp cha của MLModelRegistry, được lược bớt.")
 FIG(DIAG / "hinh5_so_do_lop_phan_tich.png", "Hình 5. Sơ đồ lớp tầng phân tích và các mẫu thiết kế", max_h=9.3)
@@ -456,7 +457,7 @@ P("Strategy xuất hiện ở hai lớp cơ sở màu cam. FinancialHealthScorer
 H2("Luồng ghi nhận một khoản chi")
 P("Trình tự xử lý khi sinh viên gửi yêu cầu POST /api/v1/transactions/ để ghi một khoản chi, chức năng nhóm đánh "
   "giá cao nhất ở mục 3.1, được mô tả trong sơ đồ tuần tự sau [Hình 6].")
-FIG(DIAG / "hinh6_tuan_tu_giao_dich.png", "Hình 6. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=10.2)
+FIG(DIAG / "hinh6_tuan_tu_giao_dich.png", "Hình 6. Sơ đồ tuần tự ghi nhận một khoản chi", max_h=9.4)
 P("Khung critical bao toàn bộ phần việc nằm trong một giao dịch cơ sở dữ liệu (@transaction.atomic). Bước đầu tiên "
   "khóa dòng ví bằng SELECT … FOR UPDATE: nếu hai yêu cầu chi tiền cùng lúc trên một ví, yêu cầu sau phải chờ yêu "
   "cầu trước kết thúc mới đọc được số dư, nên không xảy ra trường hợp cả hai cùng thấy đủ tiền rồi cùng trừ. Khung "
@@ -465,17 +466,24 @@ P("Khung critical bao toàn bộ phần việc nằm trong một giao dịch cơ
 P("Khoản chi mới được SpendingAnomalyDetector so với lịch sử trước khi lưu, nên chính khoản đó không làm lệch trung "
   "vị dùng để so sánh. Sau khi lưu, BudgetService tính lại số đã chi của hạn mức tháng và chỉ tạo cảnh báo khi mức "
   "sử dụng vừa vượt qua ngưỡng (ví dụ từ 79% lên 81%). Vì vậy một sinh viên đã ở mức 85% sẽ không nhận thêm cảnh báo "
-  "trùng sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo. Các luồng đăng "
-  "nhập, chuyển tiền, trả hóa đơn và xét cảnh báo được vẽ ở phụ lục thiết kế [Hình 18 – Hình 21].")
+  "trùng sau mỗi khoản chi tiếp theo, còn một khoản chi lớn vượt cả 80% lẫn 100% sẽ sinh đủ hai cảnh báo. Kết quả chạy thật "
+  "nằm ở [Hình 9 – Hình 12]; luồng chuyển tiền, trả hóa đơn và xét cảnh báo ở [Hình 22 – Hình 24].")
+
+H2("Kỹ thuật lập trình Python đã áp dụng")
+P("Về hướng đối tượng, BaseFinancialAnalyzer và BaseReportExporter là lớp trừu tượng (ABC, @abstractmethod), nên Python không cho tạo đối "
+  "tượng nếu lớp con còn thiếu phương thức. BaseRepository là lớp generic (TypeVar, Generic): các hàm tạo, sửa, xóa mềm viết một lần và dùng "
+  "cho cả ba repository. ModelProvider là Protocol, nên mô hình giả trong kiểm thử chỉ cần có đúng phương thức, không phải kế thừa.")
+P("Decorator tách phần việc lặp lại khỏi nghiệp vụ: @transaction.atomic gói cả hàm vào một giao dịch cơ sở dữ liệu, @extend_schema "
+  "sinh tài liệu API. Các engine tính bằng phép toán vector của pandas (groupby().transform(), resample(), ewm()) thay cho vòng lặp, còn "
+  "ModelRegistry dùng threading.Lock để nhiều luồng không cùng nạp một mô hình.")
 
 H1("KIẾN TRÚC TRIỂN KHAI")
 P("Hệ thống được đóng gói bằng Docker Compose với hai container [Hình 7].")
-FIG(DIAG / "hinh7_trien_khai.png", "Hình 7. Kiến trúc triển khai bằng Docker Compose", max_h=5)
+FIG(DIAG / "hinh7_trien_khai.png", "Hình 7. Kiến trúc triển khai bằng Docker Compose", max_h=4.6)
 P("Container db chạy PostgreSQL 16, dữ liệu nằm trong volume nên không mất khi khởi động lại; cổng 5432 bên trong "
   "được mở ra máy chủ ở cổng 5433 để không trùng với PostgreSQL cài sẵn trên Windows. Container web chỉ khởi động "
   "khi db đã vượt qua kiểm tra pg_isready, sau đó chạy lần lượt migrate, seed_data và runserver ở cổng 8000. Tệp "
-  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng, kèm manifest ghi "
-  "mã băm sha256 và số đo kiểm chứng; lúc chạy, web chỉ đọc tệp này. Khi máy không bật Docker, cấu hình tự chuyển "
+  "mô hình risk_rf_berka.joblib được huấn luyện ngoại tuyến bằng một script riêng; lúc chạy, web chỉ đọc tệp này. Khi máy không bật Docker, cấu hình tự chuyển "
   "sang SQLite.")
 
 H1("KẾT LUẬN")
@@ -536,7 +544,7 @@ t = docx.table.Table(E[90], doc._body)
 for i, (stt, name, task) in enumerate(tasks, start=1):
     _cell_text(t.rows[i].cells[0], stt, align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
     _cell_text(t.rows[i].cells[1], name, size=12)
-    _cell_text(t.rows[i].cells[2], task, size=12)
+    _cell_text(t.rows[i].cells[2], "\n".join("- " + x.rstrip(".") + "." for x in task.split(". ")), size=12)
 remove(*E[91:137])
 
 # ----------------------------------------------------------------------------- appendix: result summary
@@ -546,23 +554,25 @@ summary = [
     ("Chủ đề", "Web API Application: Backend RESTful API Server (Django REST Framework), kèm một trang dashboard HTML."),
     ("Giải pháp lập trình", "MVT của Django, mở rộng thêm tầng Service, Repository và tầng Engine phân tích viết bằng "
      "Python thuần."),
-    ("Các loại user", "Quyền admin:\nUser: admin@uit.edu.vn\nPass: Admin@123\n\nQuyền sinh viên:\n"
+    ("Các loại user", "Quyền admin:\nUser: admin@uit.edu.vn\nPass: Admin@123\nQuyền sinh viên:\n"
      "User: 24520001@gm.uit.edu.vn (đến 24520006@gm.uit.edu.vn)\nPass: Student@123"),
     ("Số lượng chức năng", "22 chức năng, chia thành 5 phân hệ (Hình 2, mục 3.1, trang " + pg("hinh2") + "; mô tả "
-     "từng chức năng ở Bảng 4, phụ lục thiết kế)."),
+     "từng chức năng ở Bảng 5, phụ lục thiết kế)."),
     ("Chức năng hài lòng nhất", "FR-09 Ghi nhận khoản chi: khóa ví, kiểm tra số dư, phát hiện bất thường, cập nhật "
      "ngân sách và sinh cảnh báo trong một giao dịch nguyên tử. Sơ đồ tuần tự tại Hình 6, mục 4.3, trang "
      + pg("hinh6") + "."),
     ("Số lượng các API", "41 thao tác API (cặp phương thức và đường dẫn), không tính 6 đường dẫn bí danh giữ để tương "
-     "thích ngược. Xem trên Swagger UI: /api/schema/swagger/, danh sách ở Bảng 4."),
-    ("API hài lòng nhất", "POST /api/v1/transactions/ (Hình 6, mục 4.3, trang " + pg("hinh6") + ")."),
+     "thích ngược. Xem trên Swagger UI: /api/schema/swagger/, danh sách ở Bảng 5."),
+    ("API hài lòng nhất", "1. POST /api/v1/transactions/: ghi khoản chi (Hình 6, mục 4.3, trang "
+     + pg("hinh6") + "; Hình 9 – Hình 12).\n2. GET /api/v1/analytics/burn-rate/: dự báo ngày cạn ví (mục 3.2, trang " + pg("muc32") + "; Hình 13).\n3. POST /api/v1/wallets/transfer/: chuyển tiền giữa hai ví, tránh deadlock "
+     "(Hình 22)."),
     ("Thuật toán phân tích", "Dự báo ngày cạn ví bằng HuberRegressor; phát hiện bất thường bằng Modified Z-Score kết "
      "hợp IQR; điểm sức khỏe 5 thành phần; RandomForest tham khảo. Kết quả kiểm chứng tại Bảng 3, mục 3.4, trang "
      + pg("bang3") + "."),
     ("Cơ sở dữ liệu", "PostgreSQL 16, 7 bảng đạt tối thiểu 2NF, bốn bảng đạt 3NF (mục 2: Hình 1 trang " + pg("hinh1") + ", Bảng 1 trang " + pg("bang1") + "); dữ liệu mẫu 1.025 giao dịch "
      "của 6 sinh viên."),
     ("Kiểm thử", "Có. Kiểm thử tự động bằng pytest: unit test cho engine, integration test cho service và API, kiểm "
-     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 212/212 ca đạt (Bảng 2, mục 3.3; Hình 11; ca tiêu biểu ở Bảng 8)."),
+     "thử ràng buộc cơ sở dữ liệu và hợp đồng OpenAPI. Kết quả 212/212 ca đạt (Bảng 2, mục 3.3; Hình 15; kịch bản demo ở Bảng 4)."),
 ]
 for i, (k, v) in enumerate(summary, start=1):
     _cell_text(s.rows[i].cells[0], str(i), align=WD_ALIGN_PARAGRAPH.CENTER, size=12)
@@ -570,21 +580,45 @@ for i, (k, v) in enumerate(summary, start=1):
     _cell_text(s.rows[i].cells[2], v, size=12)
 
 # ----------------------------------------------------------------------------- appendix: figures
-set_par_text(E[143], "Phụ lục này là các hình chụp khi chạy hệ thống trên máy của nhóm với dữ liệu mẫu, gồm giao "
-             "diện tài liệu API, kết quả gọi một API phân tích, trang dashboard và kết quả chạy bộ kiểm thử.")
+set_par_text(E[143], "Phụ lục này là các hình chụp khi chạy hệ thống trên máy của nhóm với dữ liệu mẫu. Kịch bản demo và kết quả đúng "
+             "của từng bước được tóm tắt trong Bảng 4; các hình bên dưới minh họa những bước chính.")
 docx.text.paragraph.Paragraph(E[143], doc._body).runs[0].bold = False
 anchor = E[155]
 remove(*E[144:155])
+TABLE(["STT", "Thao tác", "API", "Kết quả đúng"], [
+    ("1", "Đăng ký, cố gửi kèm role = ADMIN", "POST /auth/register/", "201, vai trò vẫn là STUDENT"),
+    ("2", "Đăng ký bằng địa chỉ gmail", "POST /auth/register/", "400, chỉ nhận email trường"),
+    ("3", "Đăng nhập", "POST /auth/login/", "200, trả JWT"),
+    ("4", "Tạo ví 2.000.000 đ và ngân sách ăn uống 500.000 đ, ngưỡng 80%", "POST /wallets/\nPOST /budgets/", "201"),
+    ("5", "Chi 350.000 đ (70% ngân sách)", "POST /transactions/", "201, chưa có cảnh báo"),
+    ("6", "Chi thêm 60.000 đ (82%)", "POST /transactions/\nGET /alerts/", "201, sinh đúng một cảnh báo WARNING_80"),
+    ("7", "Chi 5.000.000 đ khi ví còn 1.590.000 đ", "POST /transactions/", "400, số dư giữ nguyên"),
+    ("8", "Sinh viên 24520001 chi 1.500.000 đ ăn uống", "POST /transactions/", "201, is_anomaly = true"),
+    ("9", "Dự báo lại sau khoản chi ở bước 8", "GET /analytics/burn-rate/", "Huber giữ 142.168 đ/ngày; trung bình tăng từ 283.733 lên 333.733"),
+    ("10", "Gọi không có token; xem ví của người khác; sinh viên gọi API quản trị", "GET /wallets/\nGET /wallets/{id}/\nGET /admin/users/", "401\n404\n403"),
+    ("11", "Quản trị viên khóa tài khoản, sinh viên dùng lại token cũ", "PATCH /admin/users/{id}/toggle-status/\nGET /users/me/", "200\n401"),
+], widths=[1.1, 5.7, 4.7, 4.5], caption="Bảng 4. Kịch bản demo và kết quả đúng (API có tiền tố /api/v1)")
 P("Giao diện Swagger UI liệt kê các API theo 5 nhóm chức năng, sinh tự động từ mã nguồn bằng drf-spectacular [Hình 8].")
-FIG(SHOTS / "p1_swagger.png", "Hình 8. Giao diện Swagger UI của hệ thống", max_h=10, italic=False)
-P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 9]. "
+FIG(SHOTS / "p1_swagger.png", "Hình 8. Giao diện Swagger UI của hệ thống", max_h=8, italic=False)
+P("Ở bước 6, sinh viên chi thêm 60.000 đ bằng POST /transactions/ ngay trên Swagger UI [Hình 9].")
+FIG(SHOTS / "d1_ghi_khoan_chi.png", "Hình 9. Ghi nhận một khoản chi thành công", max_h=9.5, italic=False)
+P("Khoản chi được lưu với mã 201. Hệ thống tự chấm is_anomaly và anomaly_score, người gửi không truyền hai trường này. Cùng lúc đó ngân "
+  "sách được tính lại và cảnh báo xuất hiện trong hộp thư [Hình 10].")
+FIG(SHOTS / "d2_canh_bao.png", "Hình 10. Cảnh báo ngân sách sinh ra từ khoản chi vừa ghi", max_h=6.5, italic=False)
+P("Cảnh báo trỏ đúng tới giao dịch ở Hình 9 và ghi rõ 410.000/500.000 đ (82%). Ở bước 7, sinh viên thử chi nhiều hơn số tiền trong ví [Hình 11].")
+FIG(SHOTS / "d3_khong_du_tien.png", "Hình 11. Từ chối khoản chi vượt số dư ví", max_h=7.5, italic=False)
+P("API trả mã 400 với error_code là insufficient_balance; giao dịch bị hủy nên số dư vẫn là 1.590.000 đ. Ở bước 8, một khoản ăn uống 1.500.000 đ "
+  "bị gắn cờ ngay khi ghi [Hình 12].")
+FIG(SHOTS / "d4_bat_thuong.png", "Hình 12. Khoản chi bất thường bị gắn cờ khi ghi", max_h=9.5, italic=False)
+P("Điểm bất thường là 109,49, vượt xa ngưỡng 3,5, vì sinh viên này thường chỉ chi vài chục nghìn đồng cho mỗi lần ăn uống.")
+P("Kết quả gọi GET /api/v1/analytics/burn-rate/ bằng tài khoản sinh viên 24520001 ngay trên Swagger UI [Hình 13]. "
   "Phản hồi cho biết phương pháp được chọn (huber_daily_trend), tốc độ chi 142.168 đ/ngày, số dư còn đủ trong 28 ngày (đến 22/01/2027) và kết quả của cả 4 phương pháp để đối chiếu.")
-FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 9. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
+FIG(SHOTS / "p2_burn_rate_swagger.png", "Hình 13. Kết quả gọi API dự báo ngày cạn ví", max_h=12, italic=False)
 P("Trang dashboard của sinh viên 24520001 hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe "
-  "tài chính và khuyến nghị từ SavingStrategy [Hình 10].")
-FIG(SHOTS / "p3_dashboard_crop.png", "Hình 10. Trang dashboard của sinh viên", max_h=9, italic=False)
-P("Kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 212 ca đều đạt [Hình 11].")
-FIG(SHOTS / "p4_pytest.png", "Hình 11. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
+  "tài chính và khuyến nghị từ SavingStrategy [Hình 14].")
+FIG(SHOTS / "p3_dashboard_crop.png", "Hình 14. Trang dashboard của sinh viên", max_h=9, italic=False)
+P("Kết quả chạy toàn bộ ca kiểm thử bằng pytest: 212 ca đều đạt [Hình 15].")
+FIG(SHOTS / "p4_pytest.png", "Hình 15. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
 P("Mỗi dòng là một tệp kiểm thử, mỗi dấu chấm là một ca đạt; dòng cuối cho biết tổng số ca đạt và thời gian chạy.")
 
 # ----------------------------------------------------------------------------- appendix: code
@@ -673,6 +707,7 @@ def SUB(text):
 design_appendix.write(P, HEAD, SUB, FIG, TABLE, DIAG)
 
 doc.core_properties.title = "Báo cáo đồ án IE221"
-doc.core_properties.author = "Nhóm IE221"
+doc.core_properties.author = "Nhóm 5"
+doc.core_properties.last_modified_by = "Nhóm 5"
 doc.save(str(OUT))
 print("saved", OUT)

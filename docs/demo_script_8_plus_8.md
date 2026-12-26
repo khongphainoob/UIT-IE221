@@ -131,7 +131,7 @@ Kết thúc phần này mở `http://127.0.0.1:8000/dashboard/?student=24520004`
 ```
 
 - Lệnh 1 gửi hai khoản chi 1 triệu **cùng lúc** vào ví 1,5 triệu, lặp 5 vòng. Vòng nào cũng một thành công, một bị từ chối, còn 500.000 đ. **Chỉ chạy trên PostgreSQL**: SQLite không khóa theo dòng nên yêu cầu thứ hai trả 500.
-- Lệnh 2 chạy 85 ca kiểm thử engine trong khoảng 3 giây, không cần CSDL. Toàn bộ 212 ca mất 2–3 phút nên **không chạy trên lớp**, chỉ ảnh Hình 11 trong báo cáo.
+- Lệnh 2 chạy 85 ca kiểm thử engine trong khoảng 3 giây, không cần CSDL. Toàn bộ 212 ca mất 2–3 phút nên **không chạy trên lớp**, chỉ ảnh Hình 15 trong báo cáo.
 
 ---
 
@@ -291,4 +291,4 @@ Huấn luyện trên 682 khoản vay thật của ngân hàng Séc (bộ Berka),
 | Postman báo 401 giữa chừng | Token hết hạn hoặc bấm nhảy bước. Bấm lại request 03 (tài khoản mới) hoặc 15 (sinh viên mẫu). |
 | Request 18 không ra bất thường | Chưa `seed_data --reset` hoặc nhảy qua 15, 16. |
 | Lỡ bấm lại từ đầu | Không sao, mỗi lần request 01 tạo một MSSV mới. |
-| Hỏng hết | Mở báo cáo: Hình 8 đến Hình 11 là ảnh chạy thật. |
+| Hỏng hết | Mở báo cáo: Bảng 4 là kịch bản demo, Hình 8 đến Hình 15 là ảnh chạy thật. |

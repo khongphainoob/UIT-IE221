@@ -9,8 +9,8 @@ pdf_path, out_json = sys.argv[1], sys.argv[2]
 keys = {
     "hinh1": "Hình 1.", "hinh2": "Hình 2.", "hinh3": "Hình 3.", "hinh4": "Hình 4.", "hinh5": "Hình 5.",
     "hinh6": "Hình 6.", "hinh7": "Hình 7.", "bang1": "Bảng 1. Khóa", "bang2": "Bảng 2. Phạm", "bang3": "Bảng 3. Kết",
-    "bang4": "Bảng 4. Mô", "bang5": "Bảng 5. Từ", "bang6": "Bảng 6. Ví", "bang7": "Bảng 7. Mã", "bang8": "Bảng 8. Một",
-    **{f"hinh{n}": f"Hình {n}." for n in range(8, 25)}, "ketluan": "KẾT LUẬN", "tltk": "TÀI LIỆU THAM KHẢO",
+    "bang4": "Bảng 4. Kịch", "bang5": "Bảng 5. Mô", "bang6": "Bảng 6. Ví", "muc32": "Các bài toán phân tích",
+    **{f"hinh{n}": f"Hình {n}." for n in range(8, 27)}, "ketluan": "KẾT LUẬN", "tltk": "TÀI LIỆU THAM KHẢO",
 }
 found = {}
 with pdfplumber.open(pdf_path) as pdf:
