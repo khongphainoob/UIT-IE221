@@ -1,3 +1,6 @@
 # Thư viện chỉ dùng cho nghiên cứu offline (scripts/research/), KHÔNG cần để chạy server.
 -r requirements.txt
 pymysql>=1.1.0
+# Để mở và chạy scripts/research/train_risk_berka.ipynb
+matplotlib>=3.9
+ipykernel>=6.29

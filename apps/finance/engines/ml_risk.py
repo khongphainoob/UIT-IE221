@@ -4,7 +4,7 @@ Vì sao có thêm mô hình học máy bên cạnh Health Score:
     - Health Score là công thức chuyên gia (trọng số do nhóm đặt). Mô hình này HỌC từ 682 khoản vay
       thật của ngân hàng Séc (PKDD'99): hành vi dòng tiền 60 ngày trước khi vay → sau đó có vỡ nợ không.
     - Kiểm chứng chéo 5-fold × 10 lần: RandomForest đạt ROC-AUC ≈ 0,81, vượt LogisticRegression
-      (≈ 0,75) và luật 1 ngưỡng tốt nhất (≈ 0,69). Số liệu chính xác nằm trong
+      (≈ 0,74) và luật 1 đặc trưng (≈ 0,67). Số liệu chính xác nằm trong
       `artifacts/risk_rf_berka.manifest.json` (do script huấn luyện ghi ra).
 Giới hạn (bắt buộc hiển thị cho người dùng):
     - Khác miền dữ liệu: người vay Séc 1993–1998 ≠ sinh viên Việt Nam. Kết quả chỉ là TÍN HIỆU THAM KHẢO.

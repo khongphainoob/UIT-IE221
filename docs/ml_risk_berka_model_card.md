@@ -47,7 +47,7 @@ Cả script huấn luyện lẫn API đều gọi **cùng một hàm** [`compute
 
 ## 4. Đánh giá
 
-Script: [`scripts/research/train_risk_berka.py`](../scripts/research/train_risk_berka.py). `RepeatedStratifiedKFold(5 fold × 10 lần, random_state=221)` — giữ tỷ lệ 11% vỡ nợ trong mọi fold; mọi lựa chọn (kể cả chọn cột cho luật 1 ngưỡng) chỉ học trên fold train.
+Notebook có sẵn kết quả từng bước: [`train_risk_berka.ipynb`](../scripts/research/train_risk_berka.ipynb). Script: [`scripts/research/train_risk_berka.py`](../scripts/research/train_risk_berka.py). `RepeatedStratifiedKFold(5 fold × 10 lần, random_state=221)` — giữ tỷ lệ 11% vỡ nợ trong mọi fold; mọi lựa chọn (kể cả chọn cột cho luật 1 ngưỡng) chỉ học trên fold train.
 
 | Phương pháp | ROC-AUC | PR-AUC (ngẫu nhiên = 0,111) |
 | :-- | --: | --: |
