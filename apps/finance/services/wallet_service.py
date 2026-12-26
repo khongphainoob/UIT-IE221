@@ -76,12 +76,16 @@ class WalletService:
         if amount <= Decimal("0.00"):
             raise BusinessLogicException("Số tiền chuyển khoản phải lớn hơn 0.")
 
-        source_wallet = self.wallet_repo.get_user_wallet_by_id(
-            user_id=user_id, wallet_id=source_wallet_id, for_update=True
-        )
-        target_wallet = self.wallet_repo.get_user_wallet_by_id(
-            user_id=user_id, wallet_id=target_wallet_id, for_update=True
-        )
+        # Luôn khóa theo thứ tự ID. Nếu khóa theo chiều chuyển thì hai lệnh A->B và B->A
+        # chạy cùng lúc sẽ chờ lẫn nhau (deadlock).
+        locked_wallets = {
+            wallet_id: self.wallet_repo.get_user_wallet_by_id(
+                user_id=user_id, wallet_id=wallet_id, for_update=True
+            )
+            for wallet_id in sorted((str(source_wallet_id), str(target_wallet_id)))
+        }
+        source_wallet = locked_wallets[str(source_wallet_id)]
+        target_wallet = locked_wallets[str(target_wallet_id)]
 
         if source_wallet.balance < amount:
             raise InsufficientBalanceException(

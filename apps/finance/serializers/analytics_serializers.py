@@ -11,19 +11,28 @@ from apps.finance.services.analytics_service import MAX_DATE_RANGE_DAYS
 # =============================================================================
 
 
+def validate_analysis_year(value):
+    """Chặn ngày quá xa (VD 0001-01-01) vì engine cần lùi hoặc tiến thêm tới 365 ngày."""
+    if not 2000 <= value.year <= 2100:
+        raise serializers.ValidationError("Năm phải nằm trong khoảng 2000 đến 2100.")
+
+
 class DateRangeQuerySerializer(serializers.Serializer):
     """Kiểm tra khoảng ngày phân tích `start_date`, `end_date`, `reference_date`."""
 
     start_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày bắt đầu lọc (YYYY-MM-DD, tùy chọn; mặc định lùi 29 ngày).",
     )
     end_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày kết thúc lọc (YYYY-MM-DD, tùy chọn; mặc định là hôm nay).",
     )
     reference_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày tham chiếu cố định để tái lập kết quả demo (YYYY-MM-DD).",
     )
 
@@ -58,6 +67,7 @@ class BurnRateQuerySerializer(serializers.Serializer):
 
     reference_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày tham chiếu cố định (YYYY-MM-DD, tùy chọn).",
     )
     lookback_days = serializers.IntegerField(
@@ -86,6 +96,7 @@ class FinancialHealthQuerySerializer(serializers.Serializer):
     )
     reference_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày tham chiếu cố định trong tháng (YYYY-MM-DD, tùy chọn).",
     )
 
@@ -214,6 +225,7 @@ class MLRiskQuerySerializer(serializers.Serializer):
 
     reference_date = serializers.DateField(
         required=False,
+        validators=[validate_analysis_year],
         help_text="Ngày tham chiếu (YYYY-MM-DD, mặc định hôm nay); đặc trưng lấy từ 60 ngày kết thúc tại ngày này.",
     )
 

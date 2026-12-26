@@ -1,6 +1,6 @@
 """
 3. ExpenseCategory Model (EXPENSE/INCOME, is_essential).
-[DESIGN HOOK - ERD / CLASS DIAGRAM]: Có thể bổ sung icon, color_code hoặc parent_category theo thiết kế của bạn.
+user = NULL là danh mục dùng chung toàn hệ thống; có user là danh mục riêng của sinh viên đó.
 """
 from django.conf import settings
 from django.db import models

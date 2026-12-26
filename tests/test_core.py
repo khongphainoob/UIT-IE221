@@ -16,7 +16,6 @@ from core.base_repositories import BaseRepository
 from core.exceptions import (
     AccessDeniedException,
     BudgetExceededException,
-    BusinessLogicException,
     DomainValidationException,
     ErrorCode,
     InsufficientBalanceException,

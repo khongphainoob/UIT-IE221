@@ -6,12 +6,10 @@
 
 ---
 
-## 1. Bản Mô tả Đồ án Chuẩn (Mục 1 Báo cáo: 10 dòng - 2 đoạn)
+## 1. Giới thiệu đồ án
 
-**Đoạn 1 (Làm gì - Công cụ/Giải pháp - Kết quả đạt được):**  
-Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu chuẩn hóa 3NF, 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 41 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
+Đề tài tập trung xây dựng hệ thống Backend RESTful API phục vụ quản lý ngân sách, theo dõi dòng tiền và phân tích dự báo chi tiêu cá nhân dành cho sinh viên, bao gồm các nghiệp vụ từ thiết lập hạn mức theo danh mục, ghi nhận giao dịch thu chi, quản lý hóa đơn định kỳ tại ký túc xá đến cảnh báo vượt ngưỡng tài chính. Để giải quyết bài toán, nhóm sử dụng ngôn ngữ Python với nền tảng Django và Django REST Framework, nâng cấp kiến trúc MVT truyền thống bằng mô hình phân tầng Service-Repository kết hợp nguyên lý lập trình hướng đối tượng (OOP), hệ quản trị cơ sở dữ liệu quan hệ máy chủ PostgreSQL và thư viện Pandas, Scikit-learn để xử lý chuỗi thời gian. Kết quả thực hiện, nhóm đã hoàn thiện hệ thống gồm 7 bảng cơ sở dữ liệu (4 bảng đạt 3NF, 3 bảng giữ `user_id` có chủ đích nên ở mức 2NF), 22 chức năng nghiệp vụ phân quyền cho 2 nhóm người dùng (Admin và Sinh viên) cùng 41 RESTful APIs được tài liệu hóa trên Swagger UI và kiểm thử tự động bằng Pytest.
 
-**Đoạn 2 (Cam kết tính minh bạch đề tài - Bắt buộc để không bị trừ điểm):**  
 Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ đồ lớp (Class Diagram), lược đồ cơ sở dữ liệu và trực tiếp phát triển toàn bộ mã nguồn xử lý nghiệp vụ dựa trên kiến thức môn Kỹ thuật lập trình Python mà không sao chép từ bất kỳ đồ án hay dự án mẫu có sẵn nào. Các thư viện mã nguồn mở của Python bao gồm Django, Django REST Framework, Pandas và Scikit-learn được sử dụng đúng theo tài liệu hướng dẫn chính thức được trích dẫn tại mục Tài liệu tham khảo [1], [2].
 
 ---
@@ -19,14 +17,14 @@ Trong đề tài này, chúng tôi tự phân tích yêu cầu, thiết kế sơ
 ## 2. Kiến trúc Kỹ thuật: Chuẩn Mô hình MVT Kết hợp Mở rộng Module
 
 - **M - Model & Domain Layer (`models/`, `repositories/`, `services/`, `engines/`)**:
-  - `models/`: Định nghĩa 7 bảng CSDL chuẩn 3NF kế thừa từ `BaseModel` (`TimeStampedSoftDeleteModel`).
+  - `models/`: Định nghĩa 7 bảng CSDL kế thừa từ `BaseModel` (`TimeStampedSoftDeleteModel`).
   - `repositories/`: Đóng gói các câu lệnh truy vấn ORM (`select_related`, `select_for_update`, `aggregate`).
   - `services/`: Xử lý nghiệp vụ giao dịch thu/chi, chuyển tiền nội bộ, kiểm tra hạn mức ngân sách và bảo toàn ACID bằng `@transaction.atomic`.
   - `engines/`: Module Python thuần (không import Django) chuyển dữ liệu sang Pandas DataFrame để chạy 3 bài toán phân tích (`BurnRateForecaster`, `SpendingAnomalyDetector`, `FinancialHealthScorer`) kế thừa `BaseFinancialAnalyzer` (Template Method Pattern).
 - **V - View Layer (`views/`, `urls.py`)**:
   - Tiếp nhận HTTP Request từ bộ định tuyến URL, kiểm tra quyền truy cập RBAC (`IsAdmin`, `IsStudentOwner`), ủy quyền cho tầng `Service`/`Engine` và trả kết quả.
 - **T - Template & Representation Layer (`templates/`, `serializers/`)**:
-  - `templates/finance/dashboard.html`: Giao diện HTML nhúng Chart.js trực quan hóa dòng tiền & dự báo Burn-rate.
+  - `templates/finance/dashboard.html`: Trang HTML hiển thị số dư, tốc độ chi, ngày dự kiến cạn ví, điểm sức khỏe và khuyến nghị.
   - `serializers/`: Định dạng cấu trúc JSON chuẩn trả về cho 41 RESTful APIs.
 
 ### Cấu trúc Thư mục Dự án (Phẳng & Chuẩn Git Root)
@@ -39,7 +37,7 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       └── feature_task.md         # Mẫu giao Task phát triển tính năng/API
 ├── .agents/
 │   └── skills/
-│       ├── ie221-project-conventions/SKILL.md       # Skill giữ chuẩn kiến trúc 5 tầng & chống trừ điểm
+│       ├── ie221-project-conventions/SKILL.md       # Quy ước kiến trúc phân tầng
 │       └── ie221-feature-workflow-git-testing/SKILL.md # Skill SOP từ Pull, Branch, Code, Test đến Đóng Task
 ├── Dockerfile                      # Đóng gói container Django REST API
 ├── docker-compose.yml              # Khởi động PostgreSQL 16 (cổng 5433) & Backend API (cổng 8000)
@@ -51,7 +49,7 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 ├── core/                           # Tầng cơ sở (models.py, repositories.py, exceptions.py, permissions.py)
 ├── apps/
 │   └── finance/
-│       ├── models/                 # [M] 7 bảng CSDL chuẩn 3NF
+│       ├── models/                 # [M] 7 bảng CSDL
 │       ├── repositories/           # [M] Data Access Layer (WalletRepo, TransactionRepo, BudgetRepo)
 │       ├── services/               # [M] Business Logic Layer (@transaction.atomic)
 │       ├── engines/                # [M] Analytics Engine Python thuần (Template Method & Strategy Pattern)
@@ -65,11 +63,11 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 │       │   ├── risk_classifier.py      # SavingStrategy (Strategy Pattern)
 │       │   └── exporters.py            # CSVReportExporter & ExcelReportExporter
 │       ├── serializers/            # [T] DRF Serializers (Template JSON)
-│       ├── templates/finance/      # [T] HTML Dashboard (dashboard.html + Chart.js)
-│       ├── views/                  # [V] 30+ RESTful APIViews & Hybrid MVT TemplateView
+│       ├── templates/finance/      # [T] HTML Dashboard (dashboard.html)
+│       ├── views/                  # [V] APIView cho 41 API & TemplateView cho dashboard
 │       └── management/commands/seed_data.py # Seed 200 giao dịch mẫu trong 60 ngày
 ├── artifacts/                      # risk_rf_berka.joblib + manifest (sha256, số đo CV, ngưỡng)
-├── scripts/research/               # Tải dữ liệu Berka & huấn luyện lại RandomForest
+├── scripts/research/               # Notebook và script huấn luyện RandomForest, tải dữ liệu Berka
 ├── postman/                        # Bộ Postman Collection 41 APIs & Environment
 ├── docs/                           # ERD, StarUML Class Diagram, Bản nháp Báo cáo Word & Kịch bản Demo
 └── tests/                          # 212 test tự động bằng Pytest (API, Service, Engine thuần Python)
@@ -77,7 +75,9 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 
 ---
 
-## 3. Thiết kế Cơ sở Dữ liệu (7 Bảng - Chuẩn 3NF)
+## 3. Thiết kế Cơ sở Dữ liệu (7 Bảng)
+
+Mọi bảng đạt 2NF vì khóa chính là một cột UUID. `UserAccount`, `Wallet`, `ExpenseCategory`, `MonthlyBudget` đạt 3NF. `ExpenseTransaction`, `RecurringBill`, `BudgetAlertLog` giữ thêm `user_id` (suy ra được qua ví hoặc hạn mức) để lọc theo chủ sở hữu bằng một điều kiện có chỉ mục.
 
 | STT | Tên Bảng (Model) | Vai trò & Các trường cốt lõi | Quan hệ (Relationships) |
 | :-: | :--- | :--- | :--- |
@@ -153,11 +153,20 @@ UIT-IE221/ (Thư mục gốc ĐỒ ÁN)
 
 ---
 
-## 6. Hướng dẫn Khởi động Nhanh (Docker PostgreSQL 16 + `.venv`)
+## 6. Hướng dẫn Cài đặt & Khởi động
+
+### Bước 0: Cài thư viện (chỉ làm một lần)
+Cần **Python 3.11 trở lên**. Mở PowerShell tại thư mục chứa `manage.py`:
+```powershell
+py -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+```
+Trên macOS/Linux dùng `python3 -m venv .venv` và thay `.\.venv\Scripts\python.exe` bằng `.venv/bin/python` trong các lệnh bên dưới.
 
 ### Cách 1: Khởi động PostgreSQL 16 bằng Docker & chạy Django trên `.venv`
 ```powershell
-# 1. Khởi động container PostgreSQL 16 (student_expense_db trên cổng 5433)
+# 1. Tạo file cấu hình rồi khởi động container PostgreSQL 16 (student_expense_db trên cổng 5433)
+Copy-Item .env.example .env
 docker compose up -d db
 
 # 2. Chạy Migration, Seed bộ dữ liệu Khóa 2024 UIT (1.025 giao dịch / 6 SV 2452xxxx) & Run Server
@@ -166,7 +175,8 @@ docker compose up -d db
 .\.venv\Scripts\python.exe manage.py runserver
 ```
 
-### Cách 2: Chạy trực tiếp ngay lập tức (Tự động dùng SQLite nếu chưa bật Docker Desktop)
+### Cách 2: Chạy ngay không cần Docker (dùng SQLite)
+Không kết nối được PostgreSQL thì hệ thống tự chuyển sang SQLite (`db.sqlite3`), không cần file `.env`.
 ```powershell
 .\.venv\Scripts\python.exe manage.py migrate
 .\.venv\Scripts\python.exe manage.py seed_data
@@ -190,7 +200,7 @@ docker compose up -d db
 - Quy ước request, response và mã lỗi: [docs/api_contract.md](docs/api_contract.md).
 - Luồng đăng ký, JWT, hồ sơ và quyền Admin/Student: [docs/auth_iam.md](docs/auth_iam.md).
 - [Đọc code và luyện bảo vệ API](docs/huong_dan_bao_ve_api.md) với ba sơ đồ trình tự và kịch bản demo hai phút.
-- **Hybrid MVT Web Dashboard (Chart.js)**: http://127.0.0.1:8000/dashboard/ *(hỗ trợ `?student=24520001` .. `?student=24520006`)*
+- **Hybrid MVT Web Dashboard**: http://127.0.0.1:8000/dashboard/ *(hỗ trợ `?student=24520001` .. `?student=24520006`)*
 - **ReDoc**: http://127.0.0.1:8000/api/schema/redoc/
 - **Tài khoản Demo nội bộ sau khi chạy `seed_data`** *(chỉ dùng cho môi trường dev/demo)*:
   - Sinh viên UIT (`STUDENT` - 6 hồ sơ Khóa 2024): `24520001@gm.uit.edu.vn` (đến `24520006@gm.uit.edu.vn`) / Mật khẩu mặc định: `Student@123`

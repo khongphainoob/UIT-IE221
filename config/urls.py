@@ -1,7 +1,7 @@
 """
 URL Configuration for Student Expense Analytics API.
 Routes:
-- /dashboard/          -> Hybrid MVT Web Dashboard (Chart.js)
+- /dashboard/          -> Hybrid MVT Web Dashboard (Django Template)
 - /api/v1/             -> 41 RESTful API operations across 5 Modules
 - /api/schema/         -> OpenAPI 3 Schema (JSON/YAML)
 - /api/schema/swagger/ -> Swagger UI Interactive Documentation
@@ -17,7 +17,7 @@ from apps.finance.views import StudentDashboardTemplateView
 
 urlpatterns = [
     path("admin/", admin.site.urls),
-    # Hybrid MVT Dashboard (HTML Template + Chart.js)
+    # Hybrid MVT Dashboard (HTML Template)
     path("dashboard/", StudentDashboardTemplateView.as_view(), name="web-dashboard"),
     # API v1 Endpoints (41 RESTful APIs)
     path("api/v1/", include("apps.finance.urls")),

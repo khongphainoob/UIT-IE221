@@ -1,7 +1,7 @@
 """Unit test thuần Python cho `FinancialHealthScorer` (không dùng DB)."""
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
 

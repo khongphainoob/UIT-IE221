@@ -18,6 +18,7 @@ from apps.finance.models import (
     UserAccount,
     Wallet,
 )
+from apps.finance.repositories import BudgetRepository
 
 
 @pytest.fixture
@@ -85,6 +86,14 @@ class TestTransactionsAndBudgets:
             user=student_user, alert_type=BudgetAlertLog.AlertType.WARNING_80
         )
         assert alerts.exists()
+
+        # Lọc đúng một ngày phải lấy cả giao dịch phát sinh trong ngày đó.
+        list_url = reverse("transaction-list-create")
+        day = local_date.isoformat()
+        same_day = auth_client.get(list_url, {"start_date": day, "end_date": day, "wallet_id": ""})
+        assert len(same_day.data["data"]) == 2
+        for bad in ({"min_amount": "abc"}, {"end_date": "2026-02-30"}, {"wallet_id": "abc"}):
+            assert auth_client.get(list_url, bad).status_code == status.HTTP_400_BAD_REQUEST
 
     def test_record_outlier_expense_triggers_anomaly_flag(
         self,
@@ -296,6 +305,13 @@ class TestTransactionsAndBudgets:
         bill.refresh_from_db()
         assert cash.balance == Decimal("900000.00")
         assert bill.last_paid_at == next_paid_at
+        # Đã trả trong kỳ thì không còn chờ; cùng ngày này năm sau (kỳ mới) lại phải trả.
+        pending_total = BudgetRepository().get_pending_fixed_bills_total
+        this_period = timezone.localdate(next_paid_at)
+        assert pending_total(user_id=student_user.id, reference_date=this_period) == 0
+        assert pending_total(
+            user_id=student_user.id, reference_date=this_period.replace(year=2027)
+        ) == Decimal("50000.00")
         assert ExpenseTransaction.objects.filter(user=student_user).count() == 2
 
     def test_clone_previous_month_budget_and_mark_alert_read(

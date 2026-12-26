@@ -163,6 +163,7 @@ class TestStudentAuthentication:
         blocked_profile = api_client.get(reverse("users-me"))
         assert blocked_profile.status_code == 401
         assert blocked_profile.data["error_code"] == "authentication_failed"
+        assert blocked_profile.data["message"] == "User is inactive"
         api_client.credentials()
         blocked_refresh = api_client.post(
             reverse("auth-token-refresh"), {"refresh": login.data["refresh"]}, format="json"

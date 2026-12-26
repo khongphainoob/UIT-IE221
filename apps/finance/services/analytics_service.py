@@ -478,7 +478,6 @@ class AnalyticsService:
             ),
             Decimal("0"),
         )
-        non_ess_dec = total_dec - ess_dec
 
         total_spent = _round_vnd_int(total_dec)
         essential_spent = _round_vnd_int(ess_dec)

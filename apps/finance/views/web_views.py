@@ -1,18 +1,19 @@
 """Hybrid MVT Presentation Layer (`web_views.py`):
-Renders `templates/finance/dashboard.html` with Chart.js visualizations
-for Student Expense Burn-Rate, Anomaly Detection & Financial Health Analytics.
+Renders `templates/finance/dashboard.html` for Student Expense Burn-Rate, Anomaly Detection & Financial Health Analytics.
 """
 from datetime import date
 
 from django.views.generic import TemplateView
+from rest_framework.exceptions import ValidationError
 
 from apps.finance.models import UserAccount
 from apps.finance.repositories import WalletRepository
+from apps.finance.serializers.analytics_serializers import validate_analysis_year
 from apps.finance.services import AnalyticsService
 
 
 class StudentDashboardTemplateView(TemplateView):
-    """[V - VIEW / T - TEMPLATE HTML] Render trang Web Dashboard trực quan (Chart.js).
+    """[V - VIEW / T - TEMPLATE HTML] Render trang Web Dashboard cho sinh viên.
 
     Hỗ trợ chọn sinh viên qua query `?student=24520001` (mặc định ưu tiên
     `24520001@gm.uit.edu.vn`) và tùy chọn `?reference_date=YYYY-MM-DD` để tái lập demo.
@@ -28,7 +29,8 @@ class StudentDashboardTemplateView(TemplateView):
         if ref_raw:
             try:
                 ref_date = date.fromisoformat(ref_raw)
-            except ValueError:
+                validate_analysis_year(ref_date)
+            except (ValueError, ValidationError):
                 ref_date = None
 
         student = None

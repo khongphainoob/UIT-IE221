@@ -3,9 +3,8 @@ from __future__ import annotations
 
 import csv
 import io
-from datetime import date, datetime, timedelta
+from datetime import date, datetime
 from decimal import Decimal
-from types import SimpleNamespace
 
 import pytest
 from openpyxl import load_workbook

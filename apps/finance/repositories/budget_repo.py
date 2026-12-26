@@ -2,11 +2,12 @@
 Budget & Alert Repository (Data Access Layer).
 Handles ORM queries for MonthlyBudget, ExpenseCategory, RecurringBill, and BudgetAlertLog.
 """
-from datetime import date
+from datetime import date, datetime, time
 from decimal import Decimal
 from typing import Optional
 from uuid import UUID
 from django.db.models import Q, QuerySet, Sum
+from django.utils import timezone
 from apps.finance.models import (
     BudgetAlertLog,
     ExpenseCategory,
@@ -140,12 +141,33 @@ class BudgetRepository(BaseRepository[MonthlyBudget]):
     def get_pending_fixed_bills_total(
         self, *, user_id: UUID | str, reference_date: date
     ) -> Decimal:
-        """Tính tổng tiền các hóa đơn định kỳ đang chờ (`PENDING`) có `due_day` từ hôm nay đến cuối tháng."""
+        """Tính tổng tiền các hóa đơn định kỳ chưa trả trong kỳ, có `due_day` từ hôm nay đến cuối tháng.
+
+        Hóa đơn `PAID` ở kỳ trước cũng được tính, vì sang kỳ mới sinh viên phải trả lại
+        (cùng quy tắc kỳ tháng / quý / nửa năm với `TransactionService.pay_recurring_bill`).
+        """
+        unpaid = Q(status=RecurringBill.BillStatus.PENDING)
+        for frequency, months in (
+            (RecurringBill.Frequency.MONTHLY, 1),
+            (RecurringBill.Frequency.QUARTERLY, 3),
+            (RecurringBill.Frequency.SEMESTER, 6),
+        ):
+            first_month = (reference_date.month - 1) // months * months + 1
+            period_start = datetime.combine(
+                date(reference_date.year, first_month, 1),
+                time.min,
+                tzinfo=timezone.get_current_timezone(),
+            )
+            unpaid |= Q(
+                status=RecurringBill.BillStatus.PAID,
+                frequency=frequency,
+                last_paid_at__lt=period_start,
+            )
         agg = RecurringBill.objects.filter(
+            unpaid,
             user_id=user_id,
             is_active=True,
             is_deleted=False,
-            status=RecurringBill.BillStatus.PENDING,
             due_day__gte=reference_date.day,
         ).aggregate(total=Sum("amount"))
         return agg["total"] or Decimal("0.00")

@@ -29,6 +29,7 @@ from apps.finance.serializers.budget_serializers import (
 from apps.finance.serializers.transaction_serializers import (
     ExpenseCategorySerializer,
     ExpenseTransactionSerializer,
+    TransactionFilterSerializer,
 )
 from apps.finance.serializers.wallet_serializers import (
     WalletSerializer,
@@ -43,6 +44,7 @@ __all__ = [
     "WalletTransferSerializer",
     "ExpenseCategorySerializer",
     "ExpenseTransactionSerializer",
+    "TransactionFilterSerializer",
     "MonthlyBudgetSerializer",
     "RecurringBillSerializer",
     "BudgetAlertLogSerializer",

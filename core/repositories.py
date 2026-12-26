@@ -2,7 +2,7 @@
 Generic BaseRepository implementing the Repository Pattern over Django ORM.
 Decouples business services from direct QuerySet manipulation.
 """
-from typing import Any, Dict, Generic, Optional, Type, TypeVar
+from typing import Any, Generic, Optional, Type, TypeVar
 from uuid import UUID
 from django.db.models import QuerySet
 from core.exceptions import ResourceNotFoundException

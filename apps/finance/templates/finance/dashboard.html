@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>UIT Student Expense Analytics - Hybrid MVT Dashboard (IE221)</title>
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         :root {
             --bg: #f8fafc;
@@ -12,6 +11,7 @@
             --primary: #1d4ed8;
             --danger: #dc2626;
             --success: #16a34a;
+            --warning: #b45309;
             --text: #0f172a;
             --muted: #475569;
             --border: #e2e8f0;
@@ -83,7 +83,6 @@
         </div>
         <div class="links">
             <a href="/api/schema/swagger/">Swagger UI (41 APIs)</a>
-            <a href="/api/v1/analytics/export/?export_format=xlsx" style="background: #0f766e;">Xuất Excel</a>
         </div>
     </div>
 
@@ -102,8 +101,8 @@
             <div class="metric-value">{{ burn_report.predicted_exhaustion_date|default:"An toàn" }}</div>
         </div>
         <div class="card">
-            <div class="metric-label">Điểm Sức Khỏe Tài Chính (ML)</div>
-            <div class="metric-value" style="color: var(--success);">
+            <div class="metric-label">Điểm Sức Khỏe Tài Chính</div>
+            <div class="metric-value" style="color: var({% if health_report.risk_level == 'SAFE' %}--success{% elif health_report.risk_level == 'WARNING' %}--warning{% else %}--danger{% endif %});">
                 {{ health_report.financial_health_score }}/100 ({{ health_report.risk_level }})
             </div>
         </div>

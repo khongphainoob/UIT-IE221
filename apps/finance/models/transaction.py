@@ -1,6 +1,6 @@
 """
 5. ExpenseTransaction Model (amount, is_anomaly).
-[DESIGN HOOK - ERD / CLASS DIAGRAM]: Gửi thiết kế chi tiết bảng ExpenseTransaction của bạn để tinh chỉnh thêm nếu cần.
+Mỗi bản ghi thuộc một sinh viên và một ví; category có thể trống.
 """
 from decimal import Decimal
 from django.conf import settings

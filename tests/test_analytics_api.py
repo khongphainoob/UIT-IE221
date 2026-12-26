@@ -107,6 +107,13 @@ class TestAnalyticsRestAPIs:
         assert res_anom.status_code == status.HTTP_200_OK
         assert res_anom.data["data"]["total_analyzed"] == 1
 
+        # Ngày quá xa làm phép lùi cửa sổ tràn số: phải trả 400, không được 500.
+        for route in ("burn-rate", "financial-health", "ml-risk", "spending-structure", "export"):
+            too_old = auth_client.get(
+                reverse(f"analytics-{route}"), {"reference_date": "0001-01-01"}
+            )
+            assert too_old.status_code == status.HTTP_400_BAD_REQUEST
+
     @pytest.mark.parametrize(
         ("route_name", "params"),
         [

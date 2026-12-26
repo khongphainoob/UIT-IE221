@@ -12,7 +12,8 @@ psycopg2-binary>=2.9.9
 # Data Processing, ML Serving & Export Engine
 pandas>=2.2.0
 numpy>=1.26.0
-scikit-learn>=1.4.0
+# Khóa đúng phiên bản đã huấn luyện artifacts/risk_rf_berka.joblib (bản khác không nạp được mô hình)
+scikit-learn==1.9.1
 joblib>=1.4.0
 openpyxl>=3.1.2
 

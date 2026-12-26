@@ -7,12 +7,13 @@ from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.response import Response
 from rest_framework.views import APIView
-from apps.finance.models import ExpenseCategory, RecurringBill
+from apps.finance.models import ExpenseCategory
 from apps.finance.repositories import BudgetRepository
 from apps.finance.serializers import (
     ExpenseCategorySerializer,
     ExpenseTransactionSerializer,
     RecurringBillSerializer,
+    TransactionFilterSerializer,
 )
 from apps.finance.services import TransactionService
 from core.exceptions import ResourceNotFoundException
@@ -100,36 +101,17 @@ class TransactionListCreateAPIView(APIView):
     transaction_service = TransactionService()
 
     @extend_schema(
-        responses={200: ExpenseTransactionSerializer(many=True)},
+        parameters=[TransactionFilterSerializer],
+        responses={200: ExpenseTransactionSerializer(many=True), 400: APIErrorSerializer},
         tags=["3. Categories, Transactions & Recurring Bills"],
         summary="Lọc lịch sử giao dịch (theo ngày, danh mục, khoảng tiền, cờ bất thường, từ khóa)",
     )
     def get(self, request):
-        wallet_id = request.query_params.get("wallet_id")
-        category_id = request.query_params.get("category_id")
-        tx_type = request.query_params.get("transaction_type")
-        start_date = request.query_params.get("start_date")
-        end_date = request.query_params.get("end_date")
-        min_amount = request.query_params.get("min_amount")
-        max_amount = request.query_params.get("max_amount")
-        is_anomaly_param = request.query_params.get("is_anomaly")
-        search = request.query_params.get("search")
-
-        is_anomaly = None
-        if is_anomaly_param is not None and is_anomaly_param != "":
-            is_anomaly = is_anomaly_param.lower() in ("true", "1", "yes")
-
+        params = {key: value for key, value in request.query_params.items() if value != ""}
+        filters = TransactionFilterSerializer(data=params)
+        filters.is_valid(raise_exception=True)
         transactions = self.transaction_service.list_user_transactions(
-            user_id=request.user.id,
-            wallet_id=wallet_id,
-            category_id=category_id,
-            transaction_type=tx_type,
-            start_date=start_date,
-            end_date=end_date,
-            min_amount=min_amount,
-            max_amount=max_amount,
-            is_anomaly=is_anomaly,
-            search=search,
+            user_id=request.user.id, **filters.validated_data
         )
         serializer = ExpenseTransactionSerializer(transactions, many=True)
         return Response({"success": True, "data": serializer.data})

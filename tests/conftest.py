@@ -5,7 +5,6 @@ Automatically switches test database to in-memory SQLite so tests run fast and i
 from datetime import timedelta
 from decimal import Decimal
 import pytest
-from django.conf import settings
 from django.utils import timezone
 from rest_framework.test import APIClient
 from apps.finance.models import (

@@ -141,7 +141,11 @@ def custom_exception_handler(exc, context):
             details = None
         elif isinstance(exc, (NotAuthenticated, AuthenticationFailed)):
             error_code = ErrorCode.AUTHENTICATION_FAILED
-            message = str(getattr(exc, "detail", "Chưa xác thực hoặc token không hợp lệ."))
+            detail = getattr(exc, "detail", "Chưa xác thực hoặc token không hợp lệ.")
+            # SimpleJWT trả detail dạng dict {"detail": ..., "code": ...}; chỉ lấy câu thông báo.
+            if isinstance(detail, dict):
+                detail = detail.get("detail", "Chưa xác thực hoặc token không hợp lệ.")
+            message = str(detail)
             details = None
         else:
             error_code = getattr(exc, "default_code", ErrorCode.BUSINESS_LOGIC_ERROR)

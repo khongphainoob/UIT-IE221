@@ -12,7 +12,7 @@ Kết hợp cả 2 hướng:
 import csv
 import os
 import random
-from datetime import date, timedelta
+from datetime import timedelta
 from decimal import Decimal, ROUND_HALF_UP
 from pathlib import Path
 from typing import Any, Dict, List, Tuple
@@ -1101,7 +1101,7 @@ class Command(BaseCommand):
                     transaction=a_tx,
                     alert_type=BudgetAlertLog.AlertType.ANOMALY,
                     message=(
-                        f"[AI ANOMALY v{anom_res.meta.version} - {stu.student_code}] "
+                        f"[CẢNH BÁO BẤT THƯỜNG v{anom_res.meta.version} - {stu.student_code}] "
                         f"{finding.reason} | {a_tx.note}"
                     ),
                     is_read=(idx >= 2),
