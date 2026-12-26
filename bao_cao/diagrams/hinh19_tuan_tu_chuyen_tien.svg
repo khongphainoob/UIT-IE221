@@ -38,10 +38,10 @@
 <text x="332.0" y="118" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">transfer_between_wallets()</text>
 <rect x="470.0" y="180.5" width="242.4" height="17.6" fill="#fff"/>
 <text x="474" y="194" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="start" fill="#1A1A1A">ví nguồn ≠ ví đích, số tiền &gt; 0</text>
-<rect x="474.9" y="206.5" width="106.3" height="17.6" fill="#fff"/>
-<text x="528.0" y="220" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví nguồn</text>
-<rect x="478.6" y="236.5" width="98.7" height="17.6" fill="#fff"/>
-<text x="528.0" y="250" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví đích</text>
+<rect x="444.6" y="206.5" width="166.8" height="17.6" fill="#fff"/>
+<text x="528.0" y="220" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví có ID nhỏ hơn</text>
+<rect x="467.3" y="236.5" width="121.4" height="17.6" fill="#fff"/>
+<text x="528.0" y="250" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">khóa ví còn lại</text>
 <rect x="256.2" y="296.5" width="151.6" height="17.6" fill="#fff"/>
 <text x="332.0" y="310" font-family="'Segoe UI', Arial, sans-serif" font-size="13.5" font-weight="400" text-anchor="middle" fill="#1A1A1A">InsufficientBalance</text>
 <rect x="104.8" y="326.5" width="68.5" height="17.6" fill="#fff"/>

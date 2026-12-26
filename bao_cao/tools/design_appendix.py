@@ -172,7 +172,8 @@ def write(P, H, SUB, FIG, TABLE, D):
     P("TransactionService giữ ba repository và BudgetService. Riêng bộ phát hiện bất thường được tạo mới ở mỗi lần ghi khoản chi vì cần ngày tham "
       "chiếu riêng. Serializer đánh dấu is_anomaly và anomaly_score là chỉ đọc, nên client không thể tự gỡ cờ. pay_recurring_bill() không tự trừ tiền mà gọi "
       "lại record_transaction(), nhờ đó quy tắc kiểm tra số dư chỉ nằm ở một chỗ. Serializer của giao dịch và của hóa đơn đều từ chối "
-      "danh mục riêng của sinh viên khác.")
+      "danh mục riêng của sinh viên khác. TransactionFilterSerializer kiểm tra các tham số lọc trước khi truy vấn, nên ngày hoặc số tiền "
+      "sai kiểu nhận mã 400.")
     P("Phân hệ ngân sách tách việc tính số đã chi và việc quyết định cảnh báo vào hai service [Hình 16].")
     FIG(D / "hinh16_lop_ngan_sach.png", "Hình 16. Sơ đồ lớp phân hệ ngân sách và cảnh báo", max_h=17.6)
     P("BudgetService không cộng dồn số đã chi mà luôn tính lại từ bảng giao dịch. Hàm sync_budgets_on_expense() chạy khi có "
@@ -198,7 +199,8 @@ def write(P, H, SUB, FIG, TABLE, D):
     FIG(D / "hinh19_tuan_tu_chuyen_tien.png", "Hình 19. Sơ đồ tuần tự chuyển tiền giữa hai ví", max_h=8.9)
     P("Vì toàn bộ nằm trong một giao dịch cơ sở dữ liệu, nếu có lỗi sau khi đã trừ ví nguồn thì khoản trừ đó cũng "
       "bị hủy, tổng tiền hai ví trước và sau luôn bằng nhau. Biên lai được lưu với loại TRANSFER nên không bị tính vào chi tiêu khi phân tích và khi cộng "
-      "hạn mức.")
+      "hạn mức. Hai ví luôn được khóa theo thứ tự ID; nếu khóa theo chiều chuyển, hai lệnh A → B và B → A chạy cùng lúc sẽ chờ lẫn nhau "
+      "(deadlock).")
     P("Thanh toán hóa đơn định kỳ phải chặn được việc trả hai lần trong cùng một kỳ [Hình 20].")
     FIG(D / "hinh20_luong_hoa_don.png", "Hình 20. Lưu đồ thanh toán hóa đơn định kỳ", max_h=9.6)
     P("Dòng hóa đơn bị khóa ngay từ đầu, nên khi sinh viên bấm hai lần liên tiếp, yêu cầu sau phải chờ và sẽ thấy hóa đơn đã được trả. Kỳ thanh toán tính "

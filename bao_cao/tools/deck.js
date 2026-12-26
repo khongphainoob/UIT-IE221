@@ -403,14 +403,14 @@ async function build() {
   pres.addSection({ title: "Demo và hỏi đáp" });
   s = pres.addSlide({ masterName: "DARK_BLANK", sectionTitle: "Demo và hỏi đáp" });
   s.addText("DEMO", { x: M + 0.2, y: 0.55, w: 6, h: 0.9, fontFace: "Cambria", fontSize: 44, bold: true, color: C.background1, margin: 0, isTextBox: true });
-  s.addText("8 phút · Swagger UI và trang dashboard", { x: M + 0.2, y: 1.45, w: 9, h: 0.45, fontSize: 18, color: C.accent2, margin: 0, isTextBox: true });
+  s.addText("8 phút · Postman, trang dashboard và terminal", { x: M + 0.2, y: 1.45, w: 9, h: 0.45, fontSize: 18, color: C.accent2, margin: 0, isTextBox: true });
   const demo = [
-    ["Khởi động", "docker compose up: migrate, nạp dữ liệu mẫu, chạy server"],
-    ["Đăng nhập", "Sinh viên 24520001 lấy JWT, Authorize trên Swagger UI"],
-    ["Ghi khoản chi lớn", "POST /transactions/ → số dư, ngân sách, cảnh báo cập nhật"],
+    ["Đăng ký, đăng nhập", "Tự gửi role ADMIN vẫn chỉ là sinh viên; nhận JWT"],
+    ["Ghi khoản chi", "Ngân sách từ 70% lên 82%: sinh đúng một cảnh báo"],
     ["Chi vượt số dư", "Trả 400 insufficient_balance, số dư giữ nguyên"],
-    ["Phân tích", "GET /analytics/burn-rate/ và /analytics/financial-health/"],
-    ["Xuất báo cáo", "GET /analytics/export/ ra Excel, mở trang /dashboard/"],
+    ["Bất thường và dự báo", "Khoản 1,5 triệu bị gắn cờ, tốc độ chi Huber không đổi"],
+    ["Phân quyền", "401, 403, 404; khóa tài khoản thì token cũ hết dùng"],
+    ["Kiểm chứng", "Hai khoản chi gửi cùng lúc và pytest chạy trực tiếp"],
   ];
   const dw = (W - 2 * M - 0.2 - 0.5) / 2;
   demo.forEach(([h, b], i) => {

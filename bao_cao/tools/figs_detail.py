@@ -264,14 +264,17 @@ def hinh15():
     z = s.cls(X3[0], y, 240, "ExpenseTransactionSerializer", ["wallet, category, amount", "transaction_type, note", "transaction_date",
                                                               "is_anomaly  {chỉ đọc}", "anomaly_score {chỉ đọc}"], ["+ validate_category()"], pal="yellow")
     s.line([(z["cx"] - 40, v[0]["b"]), (z["cx"] - 40, y)], end="open", dash=True)
+    f = s.cls(X3[0], z["b"] + 14, 240, "TransactionFilterSerializer", ["ví, danh mục, loại, từ khóa", "khoảng ngày, khoảng tiền"],
+              [], pal="yellow")
+    s.line([(256, v[0]["b"]), (256, f["cy"]), (f["r"], f["cy"])], end="open", dash=True)
     bus = y - 22
-    s.line([(v[0]["cx"] + 60, v[0]["b"]), (v[0]["cx"] + 60, bus), (v[2]["cx"], bus), (v[2]["cx"], v[2]["b"])])
+    s.line([(267, v[0]["b"]), (267, bus), (v[2]["cx"], bus), (v[2]["cx"], v[2]["b"])])
     s.line([(sv["cx"], v[1]["b"]), (sv["cx"], y)], end="open")
     d = s.cls(592, y, 240, "SpendingAnomalyDetector", [], ["+ evaluate_candidate()"], pal="teal")
     b = s.cls(592, y + 100, 240, "BudgetService", [], ["+ sync_budgets_on_expense()", "+ recalculate_period_", "      budgets()"], pal="orange")
     s.line([(sv["r"], y + 40), (592, y + 40)], end="open", dash=True)
     s.line([(sv["r"], y + 150), (592, y + 150)], end="open")
-    yr = sv["b"] + 42
+    yr = max(sv["b"], f["b"]) + 42
     rs = [s.cls(X3[0], yr, W3, "TransactionRepository", [], ["+ get_user_transactions()", "+ get_user_transaction_", "      for_update()",
                                                              "+ get_expense_history()"], pal="orange"),
           s.cls(X3[1], yr, W3, "WalletRepository", [], ["+ get_user_wallet_by_id(", "      for_update=True)"], pal="orange"),
@@ -448,7 +451,7 @@ def hinh19():
                                        ("Transaction", "Repository", 768, 116)], [
         ("msg", 0, 1, "POST /wallets/transfer/"), ("msg", 1, 2, "transfer_between_wallets()"),
         ("open", "critical: @transaction.atomic"), ("self", 2, "ví nguồn ≠ ví đích, số tiền > 0"),
-        ("msg", 2, 3, "khóa ví nguồn"), ("msg", 2, 3, "khóa ví đích"),
+        ("msg", 2, 3, "khóa ví có ID nhỏ hơn"), ("msg", 2, 3, "khóa ví còn lại"),
         ("open", "alt  [ví nguồn không đủ tiền]"), ("ret", 2, 1, "InsufficientBalance"), ("ret", 1, 0, "HTTP 400"),
         ("else", "[đủ tiền]"), ("msg", 2, 3, "trừ ví nguồn"), ("msg", 2, 3, "cộng ví đích"),
         ("msg", 2, 4, "tạo giao dịch loại TRANSFER"), ("close",), ("close",),

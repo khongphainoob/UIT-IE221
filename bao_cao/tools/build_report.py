@@ -245,7 +245,7 @@ cover = docx.table.Table(E[12], doc._body)
 _cell_text(cover.rows[0].cells[0], "Nhóm 5", bold=True, size=14, align=WD_ALIGN_PARAGRAPH.CENTER)
 _cell_text(cover.rows[1].cells[0], "Sinh viên thực hiện:", bold=True, size=13)
 members = [("1", "Trương Huy Hoàng", "24520574", "Công nghệ thông tin"),
-           ("2", "Phạm Nguyễn Nhật Huy", "24520691", "Công nghệ thông tin"),
+           ("2", "Phạm Nguyễn Nhật Huy", "24520691", "Công nghệ thông tin Việt Nhật"),
            ("3", "Lê Huy Hoàng", "24520541", "Công nghệ thông tin")]
 for i, m in enumerate(members, start=3):
     for j, v in enumerate(m):
@@ -253,8 +253,8 @@ for i, m in enumerate(members, start=3):
                    align=WD_ALIGN_PARAGRAPH.CENTER if j != 1 else WD_ALIGN_PARAGRAPH.LEFT)
 for r in list(cover.rows)[6:]:
     r._tr.getparent().remove(r._tr)
-# widen the Ngành column so "Công nghệ thông tin" stays on one line (total width unchanged, 13 cm)
-_widths = [Cm(1.2), Cm(5.3), Cm(2.3), Cm(4.2)]
+# widen the Ngành column so "Công nghệ thông tin Việt Nhật" stays on one line
+_widths = [Cm(1.2), Cm(5.1), Cm(2.3), Cm(6.4)]
 for gc, w in zip(cover._tbl.tblGrid, _widths):
     gc.set(qn("w:w"), str(int(w.twips)))
 for r in list(cover.rows)[2:]:
@@ -585,6 +585,7 @@ P("Trang dashboard của sinh viên 24520001 hiển thị số dư, tốc độ 
 FIG(SHOTS / "p3_dashboard_crop.png", "Hình 10. Trang dashboard của sinh viên", max_h=9, italic=False)
 P("Kết quả chạy toàn bộ bộ kiểm thử bằng pytest: 212 ca đều đạt [Hình 11].")
 FIG(SHOTS / "p4_pytest.png", "Hình 11. Kết quả chạy bộ kiểm thử tự động", max_h=12, italic=False)
+P("Mỗi dòng là một tệp kiểm thử, mỗi dấu chấm là một ca đạt; dòng cuối cho biết tổng số ca đạt và thời gian chạy.")
 
 # ----------------------------------------------------------------------------- appendix: code
 set_par_text(E[157], "Phụ lục trích ba đoạn mã tiêu biểu cho các nội dung đã trình bày ở mục 4.2 và 4.3.")

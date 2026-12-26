@@ -25,3 +25,9 @@ data/external/
 
 # Local blank instructor report/slide templates
 template/
+
+# Thư mục nộp bài do bao_cao/tools/dong_goi.py sinh ra
+nop_bai/
+
+# File khóa tạm của Word/PowerPoint
+~$*
