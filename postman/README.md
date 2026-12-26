@@ -9,6 +9,8 @@ Thư mục `postman/` chứa bộ API Test Automation cho toàn bộ hệ thốn
    - Collection JSON: [`IE221_Collection.json`](IE221_Collection.json)
    - Environment JSON: [`IE221_Environment.json`](IE221_Environment.json)
 
+3. **Bộ demo khi báo cáo**: [`IE221_Demo_Collection.json`](IE221_Demo_Collection.json), 29 request theo đúng thứ tự kịch bản, từ đăng ký tài khoản mới đến khóa tài khoản. Import một file là chạy được, không cần Environment.
+
 ---
 
 ## 1. Cấu trúc 10 Folder theo Chức năng (56 Requests + Assertions tự động, phủ đủ 41 APIs)
